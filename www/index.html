@@ -33,10 +33,12 @@
     <button id="btnMap" title="Mapa">🗺️</button>
     <button id="btnPass" title="Pasaporte">🏅</button>
   </div>
+  <button id="btnMe" title="Ver a Adrian">🎯</button>
 </div>
 
 <button id="action" hidden></button>
 <div id="toast"></div>
+<div id="note" hidden><span id="noteTxt"></span><button id="noteHear" title="Escuchar">🔊</button><button id="noteClose" title="Cerrar">✖</button></div>
 
 <!-- Generic panel -->
 <div id="panel" class="modal" hidden><div class="card" id="panelCard"></div></div>
@@ -60,21 +62,21 @@
   <div class="card titlecard">
     <div class="logo">🎢</div>
     <h1>Adrian en<br><span>PortAventura</span></h1>
-    <p>Pasea por el parque con Papá y Mamá, sube a las atracciones, come algo rico… ¡y no olvides ir al baño!</p>
+    <p>Pasea por el parque con Papá y Mamá, sube a las atracciones, come en el restaurante, ve al baño y disfruta del parque con los papás.</p>
     <h3>¿Cuánto mide Adrian?</h3>
     <div class="heights" id="heights"></div>
     <button class="btn big" id="btnStart">¡Entrar al parque! 🎟️</button>
     <details>
       <summary>Cómo se juega</summary>
       <ul>
-        <li>Arrastra el dedo por la pantalla para mover a Adrian (o usa las flechas del teclado).</li>
-        <li>Toca una atracción o usa el 🗺️ mapa para ir andando hasta ella.</li>
+        <li>Arrastra el dedo para mirar el parque. Con dos dedos acercas o alejas.</li>
+        <li>Toca dos veces seguidas un sitio y Adrian irá andando (o usa las flechas del teclado).</li>
+        <li>Toca dos veces una atracción o usa el 🗺️ mapa para ir hasta ella. El botón 🎯 te enseña dónde está Adrian.</li>
         <li>Algunas atracciones piden una altura mínima. ¡Con Papá o Mamá puedes subir con menos altura!</li>
         <li>Vigila la barriga 🍔 y las ganas de ir al baño 🚽.</li>
         <li>El parque cierra a las 20:00. ¡Consigue todos los sellos del pasaporte 🏅!</li>
       </ul>
     </details>
-    <p class="small">Juego no oficial hecho por fans. Dibujos originales inspirados en el parque.</p>
   </div>
 </div>
 

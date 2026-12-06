@@ -29,12 +29,13 @@ function outlinedText(c, s, x, y, size, col, stroke = '#000') { c.font = `900 ${
 function emoji(c, e, x, y, size) { c.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(e, x, y); }
 
 /* ---------- screen ---------- */
-let VW = 0, VH = 0, DPR = 1, ZOOM = 1;
+let VW = 0, VH = 0, DPR = 1, ZOOM = 1, BASE_ZOOM = 1, UZ = 1; // UZ = zoom con dos dedos
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   VW = window.innerWidth; VH = window.innerHeight;
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
-  ZOOM = clamp(Math.min(VW, VH) / 430, 0.8, 1.6);
+  BASE_ZOOM = clamp(Math.min(VW, VH) / 430, 0.8, 1.6);
+  ZOOM = BASE_ZOOM * UZ;
 }
 window.addEventListener('resize', resize); resize();
 
@@ -514,7 +515,7 @@ function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved))
 
 let S, A, PA, MA, cam, trail, npcs, bubbles, scene = null, parts = [];
 function newDay() {
-  S = { mode: 'world', t: 0, time: 600, money: 60, full: 80, bladder: 10, joy: 75, rides: [], eats: [], wc: 0, spent: 0, zone: null, chatT: 12, warn: {}, refill: false, height: saved.height };
+  S = { mode: 'world', t: 0, time: 600, money: 60, full: 80, bladder: 10, joy: 75, rides: [], eats: [], wc: 0, spent: 0, zone: null, chatT: 40, warn: {}, refill: false, height: saved.height, poo: 0, pooLoad: 0, lastDrink: 600 };
   A = { x: GATE.x, y: GATE.y - 200, face: 'up', walk: false, path: null, goal: null, target: null };
   PA = { x: A.x - 26, y: A.y + 34, face: 'up', walk: false }; MA = { x: A.x + 26, y: A.y + 40, face: 'up', walk: false };
   cam = { x: A.x, y: A.y };
@@ -534,9 +535,61 @@ function makeNpc() {
 const hudEl = $('#hud'), actionBtn = $('#action'), toastEl = $('#toast'), panel = $('#panel'), panelCard = $('#panelCard'), mapModal = $('#mapModal'), mapCv = $('#mapCv');
 let toastTimer = 0;
 function toast(msg, ms = 2600) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms); }
-function say(who, msg, dur = 3.2) { bubbles = bubbles.filter(b => b.who !== who); bubbles.push({ who, msg, until: S.t + dur }); }
+function say(who, msg) { showNote(who, msg); }
 const fmtTime = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
 const fmtH = h => h.toFixed(2).replace('.', ',') + ' m';
+
+/* ---------- voz: lee frases en voz alta ----------
+   En la app (Android/iOS) usa la voz del móvil con el plugin TextToSpeech;
+   en el navegador usa la voz del propio navegador. */
+const NATIVE_TTS = !!(window.Capacitor && window.Capacitor.nativePromise && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const forSpeech = s => String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
+// Voces: Mamá = mujer · Papá = hombre (si el móvil tiene; si no, voz más grave) · Adrian = voz aguda
+const VOICE_CFG = { mama: { g: 'f', pitch: 1.05 }, papa: { g: 'm', pitch: 0.9, pitchNoMale: 0.65 }, adrian: { g: 'f', pitch: 1.6 } };
+const voices = { f: null, m: null };
+const V_MALE = /eed|eef|jorge|pablo|diego|juan|enrique|carlos|[aá]lvaro|eddy|reed|rocko|grandpa/i, V_MALE_PREF = /jorge|pablo|diego|eed|eef/i;
+const V_FEMALE = /eea|eec|m[oó]nica|helena|laura|elvira|marisol|paulina|luc[ií]a|flo\b|sandy|shelley|grandma/i, V_FEMALE_PREF = /m[oó]nica|helena|laura|elvira|eea|eec/i;
+const V_FUNNY = /eddy|reed|rocko|grandpa|grandma|flo\b|sandy|shelley/i;
+function pickVoices(list) { // list: [{ id, name, lang, local }]
+  const es = list.filter(v => /^es/i.test(v.lang));
+  const score = (v, pref) => (/^es[-_]es/i.test(v.lang) ? 2 : 0) + (v.local ? 1 : 0) + (pref.test(v.name) ? 4 : 0) - (V_FUNNY.test(v.name) ? 6 : 0);
+  const best = (re, pref) => es.filter(v => re.test(v.name)).sort((a, b) => score(b, pref) - score(a, pref))[0] || null;
+  voices.m = best(V_MALE, V_MALE_PREF); voices.f = best(V_FEMALE, V_FEMALE_PREF);
+}
+try {
+  if (NATIVE_TTS) window.Capacitor.nativePromise('TextToSpeech', 'getSupportedVoices', {}).then(r => pickVoices((r && r.voices || []).map((v, i) => ({ id: i, name: `${v.name} ${v.voiceURI}`, lang: v.lang || '', local: v.localService })))).catch(() => { });
+  else if (window.speechSynthesis) {
+    const load = () => pickVoices(speechSynthesis.getVoices().map(v => ({ id: v, name: `${v.name} ${v.voiceURI}`, lang: v.lang || '', local: v.localService })));
+    load(); speechSynthesis.onvoiceschanged = load;
+  }
+} catch (e) { }
+function speak(msg, who = 'mama') {
+  const s = forSpeech(msg); if (!s) return;
+  const cfg = VOICE_CFG[who] || VOICE_CFG.mama;
+  const v = voices[cfg.g] || voices.f || voices.m;
+  const pitch = who === 'papa' && !voices.m ? cfg.pitchNoMale : cfg.pitch;
+  try {
+    if (NATIVE_TTS) {
+      const cap = window.Capacitor;
+      cap.nativePromise('TextToSpeech', 'stop', {}).catch(() => { })
+        .then(() => cap.nativePromise('TextToSpeech', 'speak', { text: s, lang: v ? v.lang : 'es-ES', rate: 0.9, pitch, volume: 1, voice: v ? v.id : -1, category: 'ambient' })).catch(() => { });
+    } else if (window.speechSynthesis) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(s); u.lang = v ? v.lang : 'es-ES'; u.rate = 0.9; u.pitch = pitch;
+      if (v) u.voice = v.id;
+      speechSynthesis.speak(u);
+    }
+  } catch (e) { }
+}
+// Solo voz (frases sueltas)
+function talk(who, msg) { speak(msg, who); }
+// Voz + texto corto con botones 🔊 (repetir) y ✖ (cerrar)
+const noteEl = $('#note'), noteTxt = $('#noteTxt');
+const WHO_EMOJI = { papa: '👨', mama: '👩', adrian: '🧒' };
+let noteLast = null;
+function showNote(who, msg) { noteLast = { who, msg }; noteTxt.textContent = `${WHO_EMOJI[who] || ''} ${msg}`; noteEl.hidden = false; speak(msg, who); }
+$('#noteHear').onclick = () => { if (noteLast) speak(noteLast.msg, noteLast.who); };
+$('#noteClose').onclick = () => { noteEl.hidden = true; };
 
 /* ---------- entrada ---------- */
 const keys = {};
@@ -546,23 +599,52 @@ window.addEventListener('keydown', e => {
   if (k === 'm' && S && S.mode === 'world') openMap();
 });
 window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-let joy = null;
+/* Control tipo Google Maps:
+   arrastrar = mover la pantalla · dos dedos = zoom · doble toque = Adrian anda hasta allí */
+let joy = null; // dedo que arrastra la pantalla
+const touches = new Map(); let pinch = null, lastTap = null;
 function screenToWorld(sx, sy) { return { x: (sx - VW / 2) / ZOOM + cam.x, y: (sy - VH / 2) / ZOOM + cam.y }; }
+function startPinch() {
+  const [a, b] = [...touches.values()];
+  pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, uz0: UZ };
+  if (joy) joy.moved = true; // ya no cuenta como toque
+}
 cv.addEventListener('pointerdown', e => {
   if (!S) return;
   if (S.mode === 'scene') { if (scene && scene.tap) scene.tap(); return; }
   if (S.mode !== 'world') return;
-  joy = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), moved: false };
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { cv.setPointerCapture(e.pointerId); } catch (_) { }
+  if (touches.size === 1) joy = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), moved: false };
+  else if (touches.size === 2) startPinch();
 });
 cv.addEventListener('pointermove', e => {
+  const tp = touches.get(e.pointerId); if (!tp) return;
+  const px = tp.x, py = tp.y; tp.x = e.clientX; tp.y = e.clientY;
+  if (S.mode !== 'world') return;
+  if (pinch && touches.size >= 2) {
+    const [a, b] = [...touches.values()];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, w = screenToWorld(mx, my);
+    UZ = clamp(pinch.uz0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0, 0.5, 2.2); ZOOM = BASE_ZOOM * UZ;
+    cam.x = w.x - (mx - VW / 2) / ZOOM; cam.y = w.y - (my - VH / 2) / ZOOM; // zoom alrededor de los dedos
+    S.camFollow = false; return;
+  }
   if (!joy || e.pointerId !== joy.id) return;
   joy.x = e.clientX; joy.y = e.clientY;
-  if (Math.hypot(joy.x - joy.sx, joy.y - joy.sy) > 12) { joy.moved = true; A.path = null; A.goal = null; A.target = null; }
+  if (!joy.moved && Math.hypot(joy.x - joy.sx, joy.y - joy.sy) > 10) joy.moved = true;
+  if (joy.moved) { cam.x -= (tp.x - px) / ZOOM; cam.y -= (tp.y - py) / ZOOM; S.camFollow = false; }
 });
 function endJoy(e) {
+  if (!touches.has(e.pointerId)) return;
+  touches.delete(e.pointerId);
+  if (touches.size < 2) pinch = null;
   if (!joy || e.pointerId !== joy.id) return;
-  if (!joy.moved && performance.now() - joy.t0 < 400 && S.mode === 'world') worldTap(screenToWorld(joy.x, joy.y));
+  const now = performance.now();
+  if (!joy.moved && now - joy.t0 < 350 && S.mode === 'world') {
+    // un toque no hace nada; dos toques seguidos en el mismo sitio = andar hasta allí
+    if (lastTap && now - lastTap.t < 400 && Math.hypot(joy.x - lastTap.x, joy.y - lastTap.y) < 40) { lastTap = null; worldTap(screenToWorld(joy.x, joy.y)); }
+    else lastTap = { t: now, x: joy.x, y: joy.y };
+  }
   joy = null;
 }
 cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
@@ -578,12 +660,16 @@ function placeAt(w) {
 function worldTap(w) {
   const p = placeAt(w);
   if (p) goTo(p);
-  else { A.path = null; A.goal = null; A.target = w; }
+  else if (Math.hypot(w.x - A.x, w.y - A.y) < 180) { A.path = null; A.goal = null; A.after = null; A.target = w; } // cerca: va directo
+  else { // lejos: va por los caminos y al final hasta el punto tocado
+    A.path = route(nearestNode(A.x, A.y), nearestNode(w.x, w.y)).map(i => ({ x: nodes[i].x, y: nodes[i].y }));
+    A.goal = null; A.target = null; A.after = w;
+  }
 }
 function goTo(p) {
   const from = nearestNode(A.x, A.y);
   const path = route(from, p.doorNode).map(i => ({ x: nodes[i].x, y: nodes[i].y }));
-  A.path = path; A.goal = p; A.target = null;
+  A.path = path; A.goal = p; A.target = null; A.after = null;
   toast(`🚶 Vamos a ${p.type === 'wc' ? 'los servicios' : p.name}`);
 }
 
@@ -597,12 +683,11 @@ function updateWorld(dt) {
   let mx = 0, my = 0;
   if (keys['arrowleft'] || keys['a']) mx -= 1; if (keys['arrowright'] || keys['d']) mx += 1;
   if (keys['arrowup'] || keys['w']) my -= 1; if (keys['arrowdown'] || keys['s']) my += 1;
-  if (mx || my) { A.path = null; A.goal = null; A.target = null; }
-  if (joy && joy.moved) { const dx = joy.x - joy.sx, dy = joy.y - joy.sy, m = Math.hypot(dx, dy); const f = Math.min(1, m / 50) / (m || 1); mx = dx * f; my = dy * f; }
+  if (mx || my) { A.path = null; A.goal = null; A.target = null; A.after = null; }
   let auto = false;
   if (!mx && !my && A.path) {
     while (A.path.length && Math.hypot(A.path[0].x - A.x, A.path[0].y - A.y) < 10) A.path.shift();
-    if (!A.path.length) { const g = A.goal; A.path = null; A.goal = null; if (g) { openPlace(g); return; } }
+    if (!A.path.length) { const g = A.goal; A.path = null; A.goal = null; if (g) { openPlace(g); return; } if (A.after) { A.target = A.after; A.after = null; } }
     else { const dx = A.path[0].x - A.x, dy = A.path[0].y - A.y, m = Math.hypot(dx, dy); mx = dx / m; my = dy / m; auto = true; }
   } else if (!mx && !my && A.target) {
     const dx = A.target.x - A.x, dy = A.target.y - A.y, m = Math.hypot(dx, dy);
@@ -623,8 +708,10 @@ function updateWorld(dt) {
   }
   followParent(PA, 12, dt, -24); followParent(MA, 22, dt, 24);
   // ---- cámara
+  // la pantalla sigue a Adrian mientras anda (o al pulsar 🎯); si se arrastra con el dedo, se queda donde la dejen
   const vw = VW / ZOOM, vh = VH / ZOOM;
-  cam.x = lerp(cam.x, A.x, Math.min(1, dt * 6)); cam.y = lerp(cam.y, A.y - 20, Math.min(1, dt * 6));
+  if (A.walk) S.camFollow = true;
+  if (S.camFollow !== false && !(joy && joy.moved) && !pinch) { cam.x = lerp(cam.x, A.x, Math.min(1, dt * 6)); cam.y = lerp(cam.y, A.y - 20, Math.min(1, dt * 6)); }
   cam.x = clamp(cam.x, vw / 2, Math.max(vw / 2, WW - vw / 2)); cam.y = clamp(cam.y, vh / 2, Math.max(vh / 2, WH - vh / 2));
   // ---- NPCs
   npcs.forEach(n => updateNpc(n, dt));
@@ -651,7 +738,9 @@ function passTime(gm) {
   let dj = -gm * .02;
   if (S.bladder > 85) dj -= gm * .35; if (S.full < 15) dj -= gm * .3;
   S.joy = clamp(S.joy + dj, 0, 100);
-  if (S.money < 5 && !S.refill) { S.refill = true; S.money += 20; say('papa', '¡Toma, 20 € más! 💶'); toast('Papá te da 20 € más 💶'); }
+  // caca (invisible): lo que come se va "digiriendo" poco a poco
+  const dg = Math.min(S.pooLoad, gm * .5); S.pooLoad -= dg; S.poo = clamp(S.poo + dg, 0, 100);
+  if (S.money < 5 && !S.refill) { S.refill = true; S.money += 20; say('papa', '¡Toma, 20 € más! 💶'); }
 }
 function collide(o) {
   o.x = clamp(o.x, 40, WW - 40); o.y = clamp(o.y, 70, WH - 30);
@@ -687,18 +776,32 @@ const IDLE = ['¡Qué guay es este parque!', '¿A cuál subimos ahora?', '¡Qué
 function chatter(dt) {
   S.chatT -= dt;
   const w = S.warn;
-  if (S.bladder > 62 && !w.b1) { w.b1 = 1; say('mama', 'Adrian, ¿tienes ganas de ir al baño? 🚻'); setTimeout(() => S && say('adrian', '¡Un poquito!'), 1600); }
-  if (S.bladder > 85 && !w.b2) { w.b2 = 1; say('adrian', '¡Me hago pis! 🚽'); setTimeout(() => S && say('papa', '¡Al servicio más cercano, rápido!'), 1500); toast('🚽 ¡Adrian necesita ir al baño YA! Usa el mapa → Servicio más cercano'); }
-  if (S.bladder >= 100 && !w.b3) { w.b3 = 1; say('adrian', '¡¡No aguanto más!! 😣'); }
+  // avisos: uno cada vez, con unos segundos entre uno y otro para que no se pisen
+  const free = S.t >= (S.talkT || 0), busy = () => { S.talkT = S.t + 6; };
+  if (!free) { }
+  else if (S.bladder >= 100 && !w.b3) { w.b3 = w.b2 = w.b1 = 1; busy(); say('adrian', '¡No aguanto más! 😣'); }
+  else if (S.bladder > 85 && !w.b2) { w.b2 = w.b1 = 1; busy(); say('adrian', '¡Tengo mucho pipí! 🚽'); setTimeout(() => S && say('papa', '¡Vamos al baño!'), 2200); }
+  else if (S.bladder > 62 && !w.b1) { w.b1 = 1; busy(); say('mama', '¿Quieres hacer pipí? 🚻'); setTimeout(() => S && say('adrian', 'Un poco'), 2200); }
+  else if (S.poo > 60 && !w.c1) { w.c1 = 1; busy(); say('adrian', 'Hacer caca 🚽'); setTimeout(() => S && say('mama', '¡Vamos al baño!'), 2200); }
+  else if (S.full < 12 && !w.f2) { w.f2 = w.f1 = 1; busy(); say('papa', '¡A comer ya! 🍔'); }
+  else if (S.full < 30 && !w.f1) { w.f1 = 1; busy(); say('adrian', 'Tengo hambre 🍔'); setTimeout(() => S && say('mama', 'Vamos a comer'), 2200); }
   if (S.bladder < 40) { w.b1 = w.b2 = w.b3 = 0; }
-  if (S.full < 30 && !w.f1) { w.f1 = 1; say('adrian', 'Tengo hambre... 🍔'); setTimeout(() => S && say('mama', '¡Vamos a comer algo!'), 1500); }
-  if (S.full < 12 && !w.f2) { w.f2 = 1; say('papa', 'Hay que comer ya, campeón.'); toast('🍔 ¡Adrian tiene mucha hambre!'); }
+  if (S.poo < 30) { w.c1 = 0; }
   if (S.full > 50) { w.f1 = w.f2 = 0; }
-  if (S.chatT <= 0) {
-    S.chatT = rnd(20, 35);
+  // frases sueltas: solo voz, más o menos cada minuto, según lo que pase
+  if (S.chatT <= 0 && S.t >= (S.talkT || 0)) {
+    S.chatT = rnd(50, 70);
     let near = null, nd = 1e9; RIDES.forEach(p => { const d = Math.hypot(p.x - A.x, p.y - A.y); if (d < nd) { nd = d; near = p; } });
-    if (near && nd < 450 && Math.random() < .6) say(pick(['adrian', 'papa', 'mama']), near.int >= 4 ? `¡Mira, ${near.name}! 😱` : `¿Subimos a ${near.name}?`);
-    else say(pick(['papa', 'mama', 'adrian']), pick(IDLE));
+    const par = pick(['papa', 'mama']), opts = [];
+    if (S.time - S.lastDrink > 60) { opts.push([par, '¿Quieres beber?']); opts.push(['adrian', 'Beber']); }
+    if (S.bladder > 50) { opts.push([par, '¿Quieres hacer pipí?']); opts.push(['adrian', 'Hacer pipí']); }
+    if (S.poo > 50) opts.push(['adrian', 'Hacer caca']);
+    if (S.full < 50 && S.time < 1140) { opts.push([par, '¿Quieres comer?']); opts.push(['adrian', 'Comer']); }
+    if (S.full < 70 && S.time >= 1140) { opts.push([par, '¿Quieres cenar?']); opts.push(['adrian', 'Cenar']); }
+    if (S.rides.length >= 3 || S.joy < 40) opts.push([par, '¿Quieres descansar?']);
+    if (near && nd < 450) { opts.push([par, `¿Quieres subir a ${near.name}?`]); opts.push(['adrian', `Subir a ${near.name}`]); }
+    if (!opts.length) opts.push([par, '¿Quieres beber?']);
+    const [who, msg] = pick(opts); talk(who, msg);
   }
 }
 
@@ -756,13 +859,7 @@ function renderWorld(t) {
   // bocadillos
   bubbles = bubbles.filter(b => b.until > S.t);
   bubbles.forEach(b => { const o = b.who === 'adrian' ? A : b.who === 'papa' ? PA : MA; const h = b.who === 'adrian' ? 66 : 54; drawBubble(ctx, o.x, o.y - h, b.msg, 12); });
-  // joystick
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (joy && joy.moved) {
-    ctx.fillStyle = 'rgba(255,255,255,.25)'; circ(ctx, joy.sx, joy.sy, 50);
-    const dx = joy.x - joy.sx, dy = joy.y - joy.sy, m = Math.hypot(dx, dy), f = Math.min(1, 50 / (m || 1));
-    ctx.fillStyle = 'rgba(255,255,255,.75)'; circ(ctx, joy.sx + dx * f, joy.sy + dy * f, 22);
-  }
 }
 function label(c, x, y, s, bg, sub) {
   c.font = '800 13px ui-rounded, "Segoe UI", system-ui, sans-serif';
@@ -780,16 +877,17 @@ function showPanel(html) { toastEl.classList.remove('show'); panelCard.innerHTML
 function closePanel() { panel.hidden = true; if (S.mode === 'panel') S.mode = 'world'; }
 panel.addEventListener('pointerdown', e => { if (e.target === panel && S.mode === 'panel') closePanel(); });
 
-function openPlace(p) {
+function openPlace(p, quiet) {
   S.mode = 'panel'; joy = null; A.path = null; A.goal = null; A.target = null;
   const z = ZONE[p.zone];
   if (p.type === 'ride') return rideCard(p);
   if (p.type === 'wc') {
-    const msg = S.bladder < 15 ? 'Adrian dice: “¡Ahora no tengo ganas!” 🙂' : S.bladder > 80 ? '¡Corre, que no llega! 🏃' : 'Mejor ir ahora antes de la próxima cola.';
+    const msg = S.bladder < 15 ? 'Ahora no quiero hacer pipí' : S.bladder > 80 ? 'Tengo mucho pipí' : 'Vamos ahora y pipí se acabó';
     showPanel(`<div class="big-emoji">🚻</div><h2>Servicios</h2><span class="zone-tag" style="background:#26a69a">${z.name}</span>
-      <div class="info ${S.bladder > 80 ? 'bad' : ''}">🚽 Ganas de ir al baño: <b>${Math.round(S.bladder)}%</b><br>${msg}</div>
+      <div class="info ${S.bladder > 80 ? 'bad' : ''}">🚽 Ganas de ir al baño: <b>${Math.round(S.bladder)}%</b><br>Adrian: “${msg}” <button data-act="hear" title="Escuchar" style="border:none;background:#fff;border-radius:50%;width:40px;height:40px;font-size:22px;vertical-align:middle;box-shadow:0 2px 4px rgba(0,0,0,.2)">🔊</button></div>
       <button class="btn" data-act="wc">🚽 Ir al servicio</button><button class="btn ghost" data-act="close">Volver al parque</button>`);
-    bindPanel({ wc: () => startWC(p) }); return;
+    bindPanel({ wc: () => startWC(p), hear: () => speak(msg, 'adrian') });
+    speak(msg, 'adrian'); return;
   }
   // comida
   const full = S.full >= 95;
@@ -798,21 +896,22 @@ function openPlace(p) {
     <div class="info">💶 Dinero: <b>${S.money} €</b> · 🍔 Barriga: <b>${Math.round(S.full)}%</b>${full ? '<br>¡Adrian está lleno! Solo puede beber algo.' : ''}</div>
     <div class="menu">${items}</div><p class="small">Las bebidas dan ganas de ir al baño 😉</p>
     <button class="btn ghost" data-act="close">Volver al parque</button>`);
-  panelCard.querySelectorAll('.menu button').forEach(b => b.onclick = () => startEat(p, p.menu[+b.dataset.i]));
+  panelCard.querySelectorAll('.menu button').forEach(b => b.onclick = () => { const m = p.menu[+b.dataset.i]; speak(m.n, 'adrian'); startEat(p, m); });
   bindPanel({});
+  if (!quiet) speak(`${p.name}. Elige qué quieres comprar. ${p.menu.map(m => m.n).join('. ')}`, 'mama');
 }
 function bindPanel(acts) {
   panelCard.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { const a = b.dataset.act; if (a === 'close') closePanel(); else if (acts[a]) acts[a](); });
 }
 function rideCard(p, again) {
   const z = ZONE[p.zone], h = S.height;
-  const okAlone = h >= p.min, okAdult = h >= p.minA;
-  let block = '';
-  if (S.bladder >= 85) block = '🚽 Adrian tiene muchísimas ganas de ir al baño. ¡Primero al servicio!';
-  else if (S.full <= 8) block = '🍔 Adrian tiene demasiada hambre para subir. ¡A comer algo!';
-  const req = p.minA > 0 && p.minA < p.min ? `${fmtH(p.min)} solo · ${fmtH(p.minA)} con un adulto` : p.min > 0 ? fmtH(p.min) : 'Sin altura mínima';
-  const heightMsg = !okAdult ? `<div class="info bad">📏 Adrian mide ${fmtH(h)} y necesita ${fmtH(p.minA)}. ¡Cuando crezca un poco podrá subir!</div>`
-    : !okAlone ? `<div class="info warn">📏 Adrian mide ${fmtH(h)}: solo puede subir acompañado de Papá o Mamá.</div>` : '';
+  const okAdult = h >= p.minA; // Adrian siempre sube con Papá y Mamá
+  let block = '', voice = 'Sube con Papá y Mamá';
+  if (S.bladder >= 85) { block = '🚽 Primero hacer pipí'; voice = 'Primero hacer pipí'; }
+  else if (S.full <= 8) { block = '🍔 Primero comer'; voice = 'Primero comer'; }
+  const req = p.minA > 0 ? fmtH(p.minA) : 'Sin altura mínima';
+  const heightMsg = !okAdult ? `<div class="info bad">📏 Adrian mide ${fmtH(h)} y necesita ${fmtH(p.minA)}. ¡Cuando crezca un poco podrá subir!</div>` : '';
+  if (!okAdult) voice = 'Eres pequeño. No puedes subir';
   const q = p.queue > 0 ? `⏳ Cola: <b>${p.queue} segundos</b> (${p.queue} personas delante)` : '✅ <b>¡Sin cola!</b> Pasa directamente';
   const times = saved.stamps[p.id] || 0;
   const dis = c => (block || !c) ? 'disabled' : '';
@@ -820,17 +919,16 @@ function rideCard(p, again) {
     <p>${p.desc}</p>
     <div class="info">📏 Altura: <b>${req}</b><br>${q}<br>⚡ Intensidad: ${'🔥'.repeat(p.int)}${times ? `<br>🏅 Has subido ${times} ${times === 1 ? 'vez' : 'veces'}` : ''}</div>
     ${heightMsg}${block ? `<div class="info bad">${block}</div>` : ''}
-    <button class="btn orange" data-act="solo" ${dis(okAlone)}>🧒 Subir solo</button>
-    <div class="row"><button class="btn blue" data-act="papa" ${dis(okAdult)}>👨 Con Papá</button><button class="btn purple" data-act="mama" ${dis(okAdult)}>👩 Con Mamá</button></div>
-    <button class="btn" data-act="both" ${dis(okAdult)}>👨‍👩‍👦 Con Papá y Mamá</button>
+    <button class="btn orange" data-act="both" ${dis(okAdult)}>👨‍👩‍👦 Subir con Papá y Mamá</button>
     <button class="btn ghost" data-act="close">Volver al parque</button>`);
-  bindPanel({ solo: () => startRide(p, []), papa: () => startRide(p, ['papa']), mama: () => startRide(p, ['mama']), both: () => startRide(p, ['papa', 'mama']) });
+  bindPanel({ both: () => startRide(p, ['papa', 'mama']) });
+  speak(`${p.name}. ${voice}`, 'mama');
 }
 
 /* =========================================================
    ESCENAS
    ========================================================= */
-function enterScene(sc) { toastEl.classList.remove('show'); scene = sc; S.mode = 'scene'; panel.hidden = true; actionBtn.hidden = true; hudEl.hidden = true; parts = []; }
+function enterScene(sc) { toastEl.classList.remove('show'); noteEl.hidden = true; scene = sc; S.mode = 'scene'; panel.hidden = true; actionBtn.hidden = true; hudEl.hidden = true; parts = []; }
 function leaveScene() { scene = null; S.mode = 'world'; hudEl.hidden = false; }
 function backToDoor(p) { A.x = p.door.x; A.y = p.door.y; A.face = 'down'; resetTrail(p.dir.x, p.dir.y); cam.x = A.x; cam.y = A.y; }
 
@@ -930,17 +1028,17 @@ function rideDone(p, comp) {
   saved.stamps[p.id] = (saved.stamps[p.id] || 0) + 1; persist();
   backToDoor(p);
   leaveScene(); S.mode = 'panel';
-  const quotes = p.int >= 5 ? ['¡¡Ha sido BRUTAL!!', '¡Casi me caigo de la emoción!', '¡Quiero repetir!'] : p.int >= 3 ? ['¡Qué pasada!', '¡Me ha encantado!', '¡Otra vez, otra vez!'] : ['¡Qué divertido!', '¡Me ha gustado mucho!', '¡Qué chulo!'];
+  const doneTxt = `${p.name} se acabó`;
   const famTxt = fam === 2 ? 'con Papá y Mamá' : fam ? `con ${comp[0] === 'papa' ? 'Papá' : 'Mamá'}` : 'solo';
   showPanel(`<div class="big-emoji">${p.emoji}</div><h2>¡${p.name}!</h2>
     <div class="stars">${'⭐'.repeat(Math.min(5, 2 + p.int))}</div>
-    <p style="text-align:center;font-size:20px;font-weight:800">Adrian: “${pick(quotes)}”</p>
+    <p style="text-align:center;font-size:20px;font-weight:800">Adrian: “${doneTxt}”</p>
     <p style="text-align:center">Ha subido ${famTxt}. 😊 Alegría +${Math.max(0, joy)}</p>
     ${first ? `<div class="info">🏅 ¡Nuevo sello en el pasaporte! (${Object.keys(saved.stamps).filter(id => RIDES.some(r => r.id === id)).length}/${RIDES.length})</div>` : ''}${extra}
     <button class="btn orange" data-act="again">🔁 ¡Otra vez!</button>
     <button class="btn" data-act="close">🚶 Seguir paseando</button>`);
   bindPanel({ again: () => rideCard(p, true) });
-  if (fam) say(comp[0], pick(['¡Qué bien lo hemos pasado!', '¡Uf, qué subidón!', '¡Eres muy valiente, Adrian!']));
+  speak(doneTxt, 'adrian');
 }
 function rideHUD(c, p, extra) { sceneTitle(c, `${p.emoji} ${p.name}`, extra); }
 function carRiders(c, riders, x0, dx, y, sc, hands, face = 'down') {
@@ -1232,20 +1330,27 @@ function boatsScene(p, comp) {
 function startWC(p) {
   const q = S.bladder > 40 && Math.random() < .45 ? rint(1, 3) : 0;
   const people = Array.from({ length: q }, () => randLook(Math.random() < .3));
-  const before = S.bladder; let T = 0;
+  const before = S.bladder, caca = S.poo > 50; let T = 0;
   enterScene({
     tap() { },
-    update(dt) { T += dt; if (T > q + 5) { S.bladder = 0; S.wc++; S.joy = clamp(S.joy + (before > 60 ? 6 : 2), 0, 100); passTime(5 + q); backToDoor(p); leaveScene(); toast('😌 ¡Qué alivio! Adrian ya está listo para más atracciones'); say('adrian', '¡Qué alivio! 😌'); S.warn = {}; } },
+    update(dt) { T += dt; if (T > q + 5) { S.bladder = 0; S.poo = 0; S.wc++; S.joy = clamp(S.joy + (before > 60 ? 6 : 2), 0, 100); passTime(5 + q); backToDoor(p); leaveScene(); S.warn = {}; say('adrian', caca ? 'Caca se acabó 🚽' : 'Pipí se acabó 🚽'); } },
     draw(c, t) {
-      const W = VW, H = VH, cs = clamp(Math.min(W, H) / 330, 1.1, 2);
+      const W = VW, H = VH, cs = clamp(Math.min(W, H) / 170, 1.6, 3.2);
+      const fl = H * .7; // línea entre pared y suelo
       c.fillStyle = '#e8f6f8'; c.fillRect(0, 0, W, H);
-      c.strokeStyle = '#cde7ec'; c.lineWidth = 2; for (let x = 0; x < W; x += 34) line(c, x, 0, x, H * .7); for (let y = 0; y < H * .7; y += 34) line(c, 0, y, W, y);
-      c.fillStyle = '#bfa58a'; c.fillRect(0, H * .7, W, H * .3);
-      const doors = 3, dw = Math.min(W * .22, 90 * cs);
+      c.strokeStyle = '#cde7ec'; c.lineWidth = 2; for (let x = 0; x < W; x += 34) line(c, x, 0, x, fl); for (let y = 0; y < fl; y += 34) line(c, 0, y, W, y);
+      c.fillStyle = '#bfa58a'; c.fillRect(0, fl, W, H - fl);
+      // puertas un poco más altas que Mamá
+      const doors = 3, dh = 66 * cs, dw = Math.min(W * .24, 38 * cs);
       const tq = T - q, inside = tq > .8 && tq < 3.6;
-      for (let i = 0; i < doors; i++) { const x = W * (.2 + i * .3) - dw / 2; c.fillStyle = '#3d5a80'; c.fillRect(x, H * .3, dw, H * .4); c.fillStyle = i === 1 && inside ? '#e63946' : '#06d6a0'; circ(c, x + dw - 12, H * .5, 6); }
-      emoji(c, '🚹', W * .2, H * .2, 32); emoji(c, '🚻', W * .5, H * .2, 32); emoji(c, '🚺', W * .8, H * .2, 32);
-      const gap = Math.min(34 * cs, (W * .4) / (q + 1.5)), qx = W * .5 + 24 * cs;
+      const signs = ['🚹', '🚻', '🚺'];
+      for (let i = 0; i < doors; i++) {
+        const cx = W * (.2 + i * .3), x = cx - dw / 2;
+        c.fillStyle = '#3d5a80'; c.fillRect(x, fl - dh, dw, dh);
+        c.fillStyle = i === 1 && inside ? '#e63946' : '#06d6a0'; circ(c, x + dw - 7 * cs, fl - dh * .45, 3 * cs);
+        c.fillStyle = '#fff'; circ(c, cx, fl - dh * .74, 11 * cs); emoji(c, signs[i], cx, fl - dh * .74, 14 * cs);
+      }
+      const qx = W * .5 + 22 * cs, gap = Math.min(30 * cs, (W - 20 * cs - qx) / (q + .5));
       people.forEach((L, i) => { const slot = i - Math.min(q, T); if (slot < -.6) return; c.globalAlpha = clamp(1 + slot * 1.6, 0, 1); drawPerson(c, qx + slot * gap, H * .86, Object.assign({}, L, { s: L.s * cs }), t, false, 'left'); c.globalAlpha = 1; });
       let ax;
       if (tq < 0) ax = qx + (q - Math.min(q, T)) * gap;
@@ -1255,13 +1360,14 @@ function startWC(p) {
       drawPerson(c, W * .14, H * .9, Object.assign({}, MAMA, { s: MAMA.s * cs }), t, false, 'right');
       if (tq < 0) sceneTitle(c, '🚻 Servicios', `Hay ${q} ${q === 1 ? 'persona' : 'personas'} esperando… ${Math.ceil(-tq)} s`);
       else if (inside) { sceneTitle(c, '🚻 Servicios', ''); outlinedText(c, tq < 2.6 ? '🎵 la la la…' : '¡FLUSSSH! 🌊', W / 2, H * .25, 26, '#fff', '#1d7fb8'); }
-      else if (tq >= 3.6) { sceneTitle(c, '🧼 ¡Lávate las manos!', ''); outlinedText(c, '¡Qué alivio! 😌', W / 2, H * .25, 30, '#fff', '#2a9d8f'); emoji(c, '🫧', W / 2 + Math.sin(t * 3) * 30, H * .62, 30); }
+      else if (tq >= 3.6) { sceneTitle(c, '🧼 ¡Lávate las manos!', ''); outlinedText(c, '¡Qué alivio! 😌', W / 2, H * .25, 30, '#fff', '#2a9d8f'); emoji(c, '🫧', W / 2 + Math.sin(t * 3) * 30, H * .62, 13 * cs); }
       else sceneTitle(c, '🚻 Servicios', '');
     }
   });
 }
 
 /* ---------- Comer ---------- */
+const DESSERTS = ['Crema catalana', 'Helado', 'Churros', 'Algodón de azúcar'];
 function startEat(p, item) {
   S.money -= item.p; S.spent += item.p;
   let T = 0;
@@ -1273,22 +1379,25 @@ function startEat(p, item) {
         S.full = clamp(S.full + item.f, 0, 100); S.joy = clamp(S.joy + item.j, 0, 100);
         S.bladder = clamp(S.bladder + (item.dr ? 18 : 4), 0, 100);
         S.eats.push(item.n); passTime(item.dr ? 6 : 20);
-        backToDoor(p); leaveScene(); openPlace(p);
-        toast(item.dr ? `${item.e} ¡Qué fresquito!` : `${item.e} ¡Ñam! Qué rico`);
+        if (item.dr) S.lastDrink = S.time; else S.pooLoad += item.f;
+        backToDoor(p); leaveScene(); openPlace(p, true);
+        const act = item.dr ? 'Beber' : DESSERTS.includes(item.n) ? 'Postre' : S.time >= 1140 ? 'Cenar' : 'Comer';
+        say('adrian', `${act} se acabó ${item.e}`);
       }
     },
     draw(c, t) {
-      const W = VW, H = VH, cs = clamp(Math.min(W, H) / 330, 1.1, 2.2);
+      const W = VW, H = VH, cs = clamp(Math.min(W, H) / 170, 1.6, 3.2); // misma escala que el baño
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffe8c2'); g.addColorStop(1, '#f3c98b'); c.fillStyle = g; c.fillRect(0, 0, W, H);
       c.fillStyle = '#c98b5a'; c.fillRect(0, H * .62, W, H * .38);
-      emoji(c, p.emoji, W * .15, H * .2, 40); emoji(c, '🪴', W * .88, H * .5, 44);
+      emoji(c, p.emoji, W * .15, Math.max(H * .2, 125), 40); emoji(c, '🪴', W * .88, H * .5, 22 * cs);
       const ty = H * .62;
-      [[MAMA, W / 2 - 80 * cs], [ADRIAN, W / 2], [PAPA, W / 2 + 80 * cs]].forEach(([L, x]) => drawPerson(c, x, ty - 4, Object.assign({}, L, { s: L.s * cs }), t, false, 'down'));
-      c.fillStyle = '#fff'; rr(c, W / 2 - 140 * cs, ty - 12 * cs, 280 * cs, 22 * cs, 6); c.fillStyle = '#8b5a2b'; c.fillRect(W / 2 - 130 * cs, ty + 10 * cs, 14, 70 * cs); c.fillRect(W / 2 + 120 * cs, ty + 10 * cs, 14, 70 * cs);
+      [[MAMA, W / 2 - 34 * cs], [ADRIAN, W / 2], [PAPA, W / 2 + 34 * cs]].forEach(([L, x]) => drawPerson(c, x, ty - 4, Object.assign({}, L, { s: L.s * cs }), t, false, 'down'));
+      // mesa a la medida de la familia
+      c.fillStyle = '#fff'; rr(c, W / 2 - 60 * cs, ty - 12 * cs, 120 * cs, 14 * cs, 3 * cs); c.fillStyle = '#8b5a2b'; c.fillRect(W / 2 - 54 * cs, ty + 2 * cs, 4 * cs, 34 * cs); c.fillRect(W / 2 + 50 * cs, ty + 2 * cs, 4 * cs, 34 * cs);
       const sz = Math.max(0, 1 - T / 3.6);
-      c.fillStyle = '#eee'; ell(c, W / 2, ty - 8 * cs, 26 * cs, 7 * cs);
-      if (sz > .05) emoji(c, item.e, W / 2, ty - 24 * cs, 46 * cs * (.3 + .7 * sz));
-      if (Math.floor(T * 2) % 2 === 0 && T < 3.6) outlinedText(c, item.dr ? '¡Glu, glu! 🥤' : '¡Ñam, ñam! 😋', W / 2, ty - 110 * cs, 22, '#fff', '#b5452b');
+      c.fillStyle = '#eee'; ell(c, W / 2, ty - 11 * cs, 11 * cs, 3 * cs);
+      if (sz > .05) emoji(c, item.e, W / 2, ty - 17 * cs, 16 * cs * (.3 + .7 * sz));
+      if (Math.floor(T * 2) % 2 === 0 && T < 3.6) outlinedText(c, item.dr ? '¡Glu, glu! 🥤' : '¡Ñam, ñam! 😋', W / 2, ty - 58 * cs, 22, '#fff', '#b5452b');
       sceneTitle(c, `${p.name}`, `${item.e} ${item.n} · ${item.p} €`);
     }
   });
@@ -1332,6 +1441,7 @@ $('#mapClose').onclick = closeMap;
 $('#mapWc').onclick = () => { closeMap(); goTo(nearestOf(p => p.type === 'wc')); };
 $('#mapFood').onclick = () => { closeMap(); goTo(nearestOf(p => p.type === 'food' || p.type === 'kiosk')); };
 $('#btnMap').onclick = openMap;
+$('#btnMe').onclick = () => { if (S && S.mode === 'world') S.camFollow = true; };
 actionBtn.onclick = () => { if (nearPlace && S.mode === 'world') openPlace(nearPlace); };
 
 /* ---------- Pasaporte ---------- */
@@ -1361,6 +1471,7 @@ function endDay() {
     <p style="font-weight:800">Adrian: “¡Ha sido el mejor día de mi vida! ¿Volvemos mañana?” 🥰</p>
     <button class="btn big orange" data-act="again">🎟️ ¡Volver otro día!</button>`);
   bindPanel({ again: () => { panel.hidden = true; newDay(); } });
+  noteEl.hidden = true; speak('PortAventura se acabó', 'adrian');
 }
 
 /* ---------- HUD ---------- */
@@ -1385,8 +1496,8 @@ const HEIGHTS = [1.00, 1.10, 1.20, 1.30, 1.40, 1.50];
   $('#btnStart').onclick = () => {
     $('#title').hidden = true; $('#title').classList.remove('show'); hudEl.hidden = false;
     newDay(); S.zone = null;
-    setTimeout(() => { say('papa', '¡Bienvenido a PortAventura, Adrian!'); setTimeout(() => S && say('adrian', '¡¡Bieeen!! 🎉'), 1800); }, 500);
-    toast('Arrastra para andar · Toca una atracción para ir', 4000);
+    setTimeout(() => { say('papa', '¡Bienvenido a PortAventura, Adrian!'); setTimeout(() => S && say('adrian', '¡Bien! 🎉'), 1800); }, 500);
+    toast('Arrastra para mirar · Toca dos veces para andar', 4000);
   };
 })();
 

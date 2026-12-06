@@ -17,11 +17,16 @@ button{font:inherit;cursor:pointer}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06);background:#ffe3e3}}
 .hud-btns{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 8px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 .hud-btns button{width:52px;height:52px;border-radius:16px;border:none;background:#fff;font-size:28px;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+#btnMe{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:56px;height:56px;border-radius:50%;border:none;background:#fff;font-size:30px;box-shadow:0 3px 8px rgba(0,0,0,.3);pointer-events:auto}
 
 #action{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:6;border:none;border-radius:20px;padding:14px 18px;font-size:18px;font-weight:900;background:linear-gradient(#ffd23f,#ff9f1c);color:#3a2200;box-shadow:0 5px 0 #c46d00,0 8px 16px rgba(0,0,0,.3);max-width:70vw;animation:bob 1s infinite alternate}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%) translateY(20px);background:rgba(20,20,20,.85);color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;font-size:16px;opacity:0;transition:.3s;z-index:20;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#note{position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(env(safe-area-inset-top) + 126px);z-index:8;display:flex;align-items:center;gap:8px;background:#fff;border:3px solid #333;border-radius:20px;padding:6px 6px 6px 14px;font-size:20px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:92vw}
+#note[hidden]{display:none}
+#note button{flex:none;border:none;border-radius:50%;width:44px;height:44px;font-size:22px;background:#eef6fb}
+#note #noteClose{background:#ffe3e3}
 
 /* Modals */
 .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,30,50,.45);z-index:10;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px)}

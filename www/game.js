@@ -3230,26 +3230,8 @@ const KIDS_EQ = {
   columpio: { id: 'columpio', name: 'Columpio', emoji: '🎠', secs: 30, fit: [150, 86] },
   // el tobogán tiene su propia escena (slidePlay): se elige entre 3 toboganes y se juega tocando la pantalla
   tobogan: { id: 'tobogan', name: 'Tobogán', emoji: '🎢', secs: 30 },
-  red: {
-    id: 'red', name: 'Red de cuerda', emoji: '🕸️', taps: 6, secs: 14, fit: [100, 84], rubber: 46, waitX: -50,
-    hint: 'Toca la pantalla para trepar', short: 'Toca para trepar', play: 'En lo alto',
-    tapSfx() { sfx.rustle(); },
-    frame(c, t, u, x0, y) {
-      const ax = x0, ay = y - 56 * u, l = x0 - 38 * u, r = x0 + 38 * u;
-      c.strokeStyle = '#f4a261'; c.lineWidth = .8 * u;
-      for (let i = 0; i <= 10; i++) line(c, ax, ay, lerp(l, r, i / 10), y);
-      for (let h = 8; h < 56; h += 8) { const q = h / 56; line(c, lerp(l, ax, q), y - h * u, lerp(r, ax, q), y - h * u); }
-      c.strokeStyle = '#8d5524'; c.lineWidth = 2.8 * u; c.lineCap = 'round'; line(c, l, y, ax, ay - 3 * u); line(c, r, y, ax, ay - 3 * u);
-      c.fillStyle = '#e63946'; circ(c, ax, ay - 4 * u, 2.5 * u);
-    },
-    actor(c, t, u, x0, y, L, st) {
-      const A2 = AT(L, u), at = h => ({ x: x0 - 38 * u + h / 56 * 38 * u + 3 * u, y: y - h * u });
-      if (st.auto == null) { const p = at(st.k * 50); drawPerson(c, p.x, p.y, A2, t, st.k < .99, 'up'); return; }
-      if (st.left == null) { const p = at(25 + 25 * Math.sin(st.auto * .7 - Math.PI / 2)); drawPerson(c, p.x, p.y, A2, t, true, 'up'); return; }
-      if (st.left > 3.5) { drawSeated(c, x0, y - 56 * u, L, L.s * u, t, { arms: 'wave' }); if (st.auto < 2.5) outlinedText(c, '¡Arriba! 🙌', x0, y - 88 * u, 4 * u + 9, '#fff', '#2a9d8f'); }
-      else { const p = at(50 * clamp((st.left - .4) / 3, 0, 1)); drawPerson(c, p.x, p.y, A2, t, true, 'up'); }
-    },
-  },
+  // la red tiene su propia escena (netPlay): se elige pirámide o pared y se sube tocando la pantalla (como la escalera del tobogán)
+  red: { id: 'red', name: 'Red de cuerda', emoji: '🕸️', secs: 30 },
   tirolina: {
     id: 'tirolina', name: 'Tirolina', emoji: '🚡', taps: 3, secs: 18, fit: [150, 82], rubber: 66, waitX: -72,
     hint: 'Toca la pantalla para subir a la tirolina', short: 'Toca: subir, agarrarse y ¡salir!', play: 'Tirolina',
@@ -3618,19 +3600,24 @@ function slideFront(c, sl, g, u) {
   const a0 = g.P(0), a1 = g.P(.85); c.strokeStyle = sl.dark; c.lineWidth = 2 * u; c.beginPath(); c.ellipse(a0.x, a0.y, 3.5 * u, 11 * u, 0, 0, TAU); c.stroke(); c.beginPath(); c.ellipse(a1.x, a1.y, 3.5 * u, 11 * u, 0, 0, TAU); c.stroke(); // bocas
   c.restore();
 }
+// trepar (escalera del tobogán o red): kv = por qué tramo va (con decimales). Rg(s) = dónde pone los pies en el tramo s;
+// hold(s) = dónde se agarra con las manos (puede pasar de N: barra o palo de arriba). Pies y manos se mueven por turnos.
+function drawClimbPose(c, kv, Rg, hold, N, u, L) {
+  const S2 = L.s * u, n = Math.floor(kv), f = kv - n, odd = n % 2;
+  const lead = n + smooth(f), trail = n + smooth(clamp((f - .35) / .65, 0, 1)), lift = Math.sin(f * Math.PI);
+  const ft = (s, up) => { const p = Rg(Math.min(s, N)); return { x: p.x - 1.5 * u - up * 3 * u, y: p.y - up * 2 * u }; };
+  const fL = ft(lead, lift), fT = ft(trail, 0), hL = hold(n + 2.6 + smooth(clamp(f * 1.6, 0, 1))), hT = hold(n + 2.6 + smooth(clamp((f - .35) * 1.6, 0, 1)));
+  const hip = { x: (fL.x + fT.x) / 2 - 6 * S2, y: Math.max(fL.y, fT.y) - 11 * S2 };
+  const loc = p => ({ x: (p.x - hip.x) / S2, y: (p.y - hip.y) / S2 });
+  const [f1, f2, h1, h2] = odd ? [fT, fL, hL, hT] : [fL, fT, hT, hL];
+  drawSideClimb(c, hip.x, hip.y, L, S2, { f1: loc(f1), f2: loc(f2), h1: loc(h1), h2: loc(h2) });
+}
 // un niño en el tobogán: subiendo, sentado arriba, bajando o volviendo andando
 function drawSlideKid(c, k, sl, g, u, t, L) {
   const S2 = L.s * u;
   if (k.ph === 'climb') {
-    const n = Math.floor(k.kv), f = k.kv - n, odd = n % 2;
-    const lead = n + smooth(f), trail = n + smooth(clamp((f - .35) / .65, 0, 1)), lift = Math.sin(f * Math.PI);
-    const ft = (s, up) => { const p = g.Rg(Math.min(s, g.N)); return { x: p.x - 1.5 * u - up * 3 * u, y: p.y - up * 2 * u }; };
     const hd = s => { if (s <= g.N) { const p = g.Rg(s); return { x: p.x - .5 * u, y: p.y }; } const p = g.Tp; return { x: p.x + Math.min(10, (s - g.N) * 8) * u / g.N - .5 * u, y: p.y - Math.min(9, (s - g.N) * 8) * u }; };
-    const fL = ft(lead, lift), fT = ft(trail, 0), hL = hd(n + 2.6 + smooth(clamp(f * 1.6, 0, 1))), hT = hd(n + 2.6 + smooth(clamp((f - .35) * 1.6, 0, 1)));
-    const hip = { x: (fL.x + fT.x) / 2 - 6 * S2, y: Math.max(fL.y, fT.y) - 11 * S2 };
-    const loc = p => ({ x: (p.x - hip.x) / S2, y: (p.y - hip.y) / S2 });
-    const [f1, f2, h1, h2] = odd ? [fT, fL, hL, hT] : [fL, fT, hT, hL];
-    drawSideClimb(c, hip.x, hip.y, L, S2, { f1: loc(f1), f2: loc(f2), h1: loc(h1), h2: loc(h2) });
+    drawClimbPose(c, k.kv, g.Rg, hd, g.N, u, L);
   } else if (k.ph === 'top') {
     drawSideSeated(c, g.PX - 1 * u, g.PY - 1.5 * u, L, S2, { kick: 1, hand: { x: 2, y: -7 } });
   } else if (k.ph === 'slide') {
@@ -3758,10 +3745,188 @@ function slidePlay(eq, sl) {
   });
 }
 
+/* ---------- RED DE CUERDA (vista de lado; pirámide o pared; se sube tocando, igual que la escalera del tobogán) ----------
+   Tocar = sube un tramo. Arriba saluda a Papá y Mamá ("¡Muy bien, Adrian!") y baja solo, despacio.
+   30 s desde el primer toque. Al acabar el tiempo: "Última vez" y se acaba al volver al suelo. */
+const NETS = {
+  piramide: { id: 'piramide', name: 'Pirámide de cuerda', btn: 'Pirámide', steps: 6, col: '#e63946', dark: '#8d1b24', fit: [150, 90], dx: 10 },
+  pared: { id: 'pared', name: 'Pared de cuerda', btn: 'Pared', steps: 5, col: '#f4a261', dark: '#a0582a', fit: [150, 94], dx: 10 },
+};
+// medidas: Rg(s) = dónde pone los pies en el tramo s (0 = suelo, N = arriba); hold(s) = dónde se agarra; sit = dónde se sienta arriba
+function netGeo(nt, u, x0, y) {
+  const N = nt.steps;
+  if (nt.id === 'piramide') {
+    const BL = { x: x0 - 45 * u, y }, BR = { x: x0 + 45 * u, y }, A = { x: x0, y: y - 62 * u };
+    const Rg = s => { const k = s / N * .86; return { x: lerp(BL.x, A.x, k), y: lerp(y, A.y, k) }; };
+    const top = Rg(N);
+    const hold = s => { if (s <= N) return Rg(s); const q = Math.min(1, (s - N) / 2.6); return { x: lerp(top.x, A.x - 1.5 * u, q), y: lerp(top.y, A.y - 3 * u, q) }; };
+    return { N, Rg, hold, BL, BR, A, sit: { x: top.x + 3 * u, y: top.y - 1 * u }, foot: BL.x - 8 * u, gy: y };
+  }
+  const D = { x: 22 * u, y: -11 * u }, Ab = { x: x0 - 34 * u, y }, B = { x: x0 - 20 * u, y: y - 50 * u }, dk = .3;
+  const Rg = s => { const k = s / N; return { x: lerp(Ab.x, B.x, k) + D.x * dk, y: lerp(Ab.y, B.y, k) + D.y * dk }; };
+  const top = Rg(N);
+  const hold = s => { if (s <= N) return Rg(s); const q = Math.min(1, (s - N) / 2.6); return { x: top.x + 4 * u * q, y: top.y - 11 * u * q }; };
+  return { N, Rg, hold, D, Ab, B, P2: { x: B.x + 30 * u, y: B.y }, sit: { x: top.x + 7 * u, y: top.y - 1 * u }, foot: Ab.x - 8 * u + D.x * dk, gy: y + D.y * dk };
+}
+// cuerda trenzada
+function rope(c, x1, y1, x2, y2, u, col, dark, w = 1) {
+  c.lineCap = 'round'; c.strokeStyle = dark; c.lineWidth = 1.5 * u * w; line(c, x1, y1, x2, y2);
+  c.strokeStyle = col; c.lineWidth = 1 * u * w; line(c, x1, y1, x2, y2);
+  c.setLineDash([1 * u, 1.2 * u]); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = .45 * u * w; line(c, x1, y1, x2, y2); c.setLineDash([]);
+}
+const knot = (c, x, y, u, col) => { c.fillStyle = col; circ(c, x, y, 1 * u); };
+// lo de detrás del niño: palo, cuerdas, nudos, marco y plataforma
+function netBack(c, nt, g, u, y) {
+  const MET = '#457b9d', MET2 = '#3b6787', HI = '#8ec5e6', W1 = '#a0522d', W2 = '#7a3e1d', W3 = '#c58b5a';
+  const tube = (x1, y1, x2, y2, w, col, hi) => { c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = w * u; line(c, x1, y1, x2, y2); if (hi) { c.strokeStyle = hi; c.lineWidth = w * .3 * u; line(c, x1 - w * .22 * u, y1, x2 - w * .22 * u, y2); } };
+  if (nt.id === 'piramide') {
+    const { A, BL, BR } = g;
+    c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, A.x, y + 1 * u, 52 * u, 3.5 * u);
+    tube(A.x, y, A.x, A.y - 8 * u, 3, MET, HI); c.fillStyle = '#6c757d'; ell(c, A.x, y, 4 * u, 1.3 * u); // palo del centro
+    const bx = j => lerp(BL.x, BR.x, j / 8);
+    for (let j = 1; j <= 8; j++) rope(c, A.x, A.y, bx(j), y, u, nt.col, nt.dark);
+    for (let i = 1; i <= g.N; i++) { const k = i / g.N * .86, yy = lerp(y, A.y, k); rope(c, lerp(BL.x, A.x, k), yy, lerp(BR.x, A.x, k), yy, u, nt.col, nt.dark); for (let j = 1; j < 8; j++) knot(c, lerp(bx(j), A.x, k), yy, u, nt.dark); }
+    for (let j = 0; j <= 8; j++) { c.fillStyle = '#495057'; ell(c, bx(j), y + .5 * u, 1.8 * u, .8 * u); } // anclajes
+    c.fillStyle = '#e63946'; circ(c, A.x, A.y - 9 * u, 2.8 * u); c.fillStyle = 'rgba(255,255,255,.5)'; circ(c, A.x - 1 * u, A.y - 10 * u, .9 * u); // bola de arriba
+    c.fillStyle = MET2; rr(c, A.x - 3 * u, A.y - 2 * u, 6 * u, 4 * u, 1.2 * u); // pieza donde se atan las cuerdas
+    return;
+  }
+  const { D, Ab, B, P2 } = g, gyB = y + D.y;
+  c.fillStyle = 'rgba(0,0,0,.14)'; poly(c, [Ab.x - 4 * u, y + 2 * u, P2.x + 4 * u, y + 2 * u, P2.x + D.x + 4 * u, gyB, Ab.x + D.x - 4 * u, gyB]);
+  // plataforma: postes del fondo, barandilla, suelo y frente de madera
+  [B, P2].forEach(p => tube(p.x + D.x, p.y + D.y - 12 * u, p.x + D.x, gyB, 2.6, W2));
+  tube(P2.x, P2.y - 12 * u, P2.x, y, 2.6, W1, W3);
+  c.strokeStyle = W2; c.lineWidth = 1.6 * u; line(c, B.x + D.x, B.y + D.y - 12 * u, P2.x + D.x, P2.y + D.y - 12 * u); line(c, B.x + D.x, B.y + D.y - 6 * u, P2.x + D.x, P2.y + D.y - 6 * u);
+  c.strokeStyle = W1; line(c, P2.x + D.x, P2.y + D.y - 12 * u, P2.x, P2.y - 12 * u); line(c, P2.x + D.x, P2.y + D.y - 6 * u, P2.x, P2.y - 6 * u);
+  c.fillStyle = W3; poly(c, [B.x, B.y, P2.x, P2.y, P2.x + D.x, P2.y + D.y, B.x + D.x, B.y + D.y]);
+  c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = .5 * u; for (let i = 1; i < 6; i++) { const q = i / 6; line(c, lerp(B.x, P2.x, q), B.y, lerp(B.x, P2.x, q) + D.x, B.y + D.y); } // tablas
+  c.fillStyle = W1; c.fillRect(B.x, B.y, P2.x - B.x, 3.5 * u); c.fillStyle = W2; c.fillRect(B.x, B.y + 2.6 * u, P2.x - B.x, .9 * u);
+  // pared de cuerda: marco (tronco arriba y abajo) y red
+  rope(c, Ab.x + D.x, gyB, B.x + D.x, B.y + D.y, u, nt.col, nt.dark, 1.4); // borde del fondo
+  for (let j = 1; j < 6; j++) { const q = j / 6; rope(c, Ab.x + D.x * q, y + D.y * q, B.x + D.x * q, B.y + D.y * q, u, nt.col, nt.dark); }
+  for (let i = 1; i < g.N; i++) { const k = i / g.N, a = { x: lerp(Ab.x, B.x, k), y: lerp(Ab.y, B.y, k) }; rope(c, a.x, a.y, a.x + D.x, a.y + D.y, u, nt.col, nt.dark); for (let j = 1; j < 6; j++) knot(c, a.x + D.x * j / 6, a.y + D.y * j / 6, u, nt.dark); }
+  c.lineCap = 'round'; c.strokeStyle = W2; c.lineWidth = 3.4 * u; line(c, Ab.x, y, Ab.x + D.x, gyB); c.strokeStyle = W1; c.lineWidth = 2.6 * u; line(c, Ab.x, y - .4 * u, Ab.x + D.x, gyB - .4 * u); // tronco del suelo
+  c.strokeStyle = W2; c.lineWidth = 3 * u; line(c, B.x, B.y - 1 * u, B.x + D.x, B.y + D.y - 1 * u); // tronco de arriba
+}
+// lo que tapa un poco al niño: el borde de delante de la red (y el poste de la plataforma)
+function netFront(c, nt, g, u, y) {
+  if (nt.id === 'piramide') { rope(c, g.BL.x, y, g.A.x, g.A.y, u, nt.col, nt.dark, 1.4); return; }
+  const { Ab, B } = g;
+  c.lineCap = 'round'; c.strokeStyle = '#7a3e1d'; c.lineWidth = 2.8 * u; line(c, B.x, B.y - 12 * u, B.x, y); c.strokeStyle = '#a0522d'; c.lineWidth = 2 * u; line(c, B.x, B.y - 12 * u, B.x, y); c.strokeStyle = '#c58b5a'; c.lineWidth = .6 * u; line(c, B.x - .5 * u, B.y - 12 * u, B.x - .5 * u, y); // poste
+  rope(c, Ab.x, y, B.x, B.y, u, nt.col, nt.dark, 1.4); // borde de delante
+}
+// un niño en la red: subiendo, arriba saludando o bajando
+function drawNetKid(c, k, g, u, t, L) {
+  if (k.ph === 'top') drawSeated(c, g.sit.x, g.sit.y, L, L.s * u, t, { arms: 'wave', face: 'down' });
+  else drawClimbPose(c, k.kv, g.Rg, g.hold, g.N, u, L);
+}
+function netKidUpdate(k, dt, nt, auto) {
+  k.t += dt;
+  if (k.ph === 'climb') {
+    k.kv = Math.min(k.step, k.kv + dt * 3);
+    if (auto && k.t > .5 && k.step < nt.steps) { k.step++; k.t = 0; }
+    if (k.kv >= nt.steps) { k.ph = 'top'; k.t = 0; return 'top'; }
+  } else if (k.ph === 'top') { if (k.t > 2.8) { k.ph = 'down'; k.t = 0; } }
+  else if (k.ph === 'down') {
+    const k0 = k.kv; k.kv = Math.max(0, k.kv - dt * nt.steps / 3); // baja en unos 3 s
+    if (!auto && Math.floor(k0) !== Math.floor(k.kv)) sfx.rustle();
+    if (k.kv <= 0) { k.ph = 'climb'; k.step = 0; k.t = 0; return 'ground'; }
+  }
+  return '';
+}
+// dibujo pequeño de cada red para los botones
+function netIcon(nt) {
+  let s = '';
+  if (nt.id === 'piramide') {
+    for (let j = 0; j <= 6; j++) s += `<line x1="46" y1="8" x2="${12 + j * 68 / 6}" y2="57"/>`;
+    for (let i = 1; i <= 4; i++) { const k = i / 5, yy = 57 - 49 * k; s += `<line x1="${12 + 34 * k}" y1="${yy}" x2="${80 - 34 * k}" y2="${yy}"/>`; }
+    return `<svg viewBox="0 0 92 62" width="92" height="62" style="flex:none;background:#dff3ff;border-radius:10px"><rect x="0" y="56" width="92" height="6" fill="#e07a5f"/><line x1="46" y1="57" x2="46" y2="4" stroke="#457b9d" stroke-width="3"/><g stroke="${nt.dark}" stroke-width="2">${s}</g><circle cx="46" cy="4" r="3.5" fill="#e63946"/></svg>`;
+  }
+  for (let j = 0; j <= 4; j++) s += `<line x1="${14 + j * 4}" y1="57" x2="${28 + j * 4}" y2="${14 - j * 2.4}"/>`;
+  for (let i = 1; i <= 4; i++) { const k = i / 5; s += `<line x1="${14 + 14 * k}" y1="${57 - 43 * k}" x2="${30 + 14 * k}" y2="${47.4 - 43 * k}"/>`; }
+  return `<svg viewBox="0 0 92 62" width="92" height="62" style="flex:none;background:#dff3ff;border-radius:10px"><rect x="0" y="56" width="92" height="6" fill="#e07a5f"/>
+    <polygon points="28,14 66,14 82,5 44,5" fill="#c58b5a"/><rect x="28" y="14" width="38" height="4" fill="#a0522d"/><line x1="66" y1="14" x2="66" y2="57" stroke="#a0522d" stroke-width="3"/><line x1="82" y1="5" x2="82" y2="52" stroke="#7a3e1d" stroke-width="3"/>
+    <g stroke="${nt.dark}" stroke-width="2">${s}</g><line x1="28" y1="14" x2="28" y2="57" stroke="#a0522d" stroke-width="3"/></svg>`;
+}
+// ventana para elegir la red
+function netPick(eq) {
+  if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
+  S.mode = 'panel';
+  const b = nt => `<button class="btn big" data-act="${nt.id}" style="display:flex;align-items:center;gap:12px;background:${nt.col};box-shadow:0 4px 0 ${nt.dark};color:${nt.id === 'pared' ? '#333' : '#fff'};margin-bottom:10px">${netIcon(nt)}<span>${nt.btn}</span></button>`;
+  showPanel(`<div class="big-emoji">🕸️</div><h2 style="text-align:center">¿A qué red quieres subir?</h2>
+    ${b(NETS.piramide)}${b(NETS.pared)}
+    <button class="btn ghost" data-act="close">Ahora no</button>`);
+  const go = id => () => { closePanel(); speak(NETS[id].name, 'adrian'); netPlay(eq, NETS[id]); };
+  bindPanel({ piramide: go('piramide'), pared: go('pared') });
+  speak('¿A qué red quieres subir? Pirámide o pared.', 'mama');
+}
+function netPlay(eq, nt) {
+  const HC = 'Toca la pantalla para subir la red';
+  const busy = Math.random() < .45, waitS = rint(5, 20), nextKid = randLook(true);
+  let other = busy ? Object.assign(slideNew(), { L: randLook(true) }) : null;
+  let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
+  const me = slideNew();
+  let idle = 0, hintOn = !busy, nextVoice = 10;
+  if (busy) say('mama', 'Hay un niño en la red. Hay que esperar el turno.'); else speak(HC, 'mama');
+  const finish = () => { ph = 'end'; endT = 0; say('adrian', `${eq.name} se acabó ${eq.emoji}`); };
+  enterScene({
+    tap() {
+      if (ph !== 'play' || me.ph !== 'climb' || me.step >= nt.steps || me.kv < me.step - .45) return;
+      me.step++; idle = 0; hintOn = false; tone(420 + me.step * 55, .09, { type: 'triangle', vol: .12 }); sfx.rustle();
+      if (!started) { started = true; T = 0; }
+    },
+    update(dt) {
+      T += dt;
+      if (ph === 'wait') {
+        netKidUpdate(other, dt, nt, true);
+        if (T > waitS && other.ph === 'climb' && other.step === 0) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); }
+        return;
+      }
+      if (ph === 'play') {
+        const ev = netKidUpdate(me, dt, nt, false);
+        if (ev === 'top') speak('¡Muy bien, Adrian!', 'mama');
+        if (me.ph === 'climb') { // si no toca: vuelve a salir la mano y Mamá lo repite
+          idle += dt;
+          if (!hintOn && idle > 5) { hintOn = true; nextVoice = idle + 10; speak(HC, 'mama'); }
+          else if (hintOn && idle > nextVoice) { nextVoice = idle + 10; speak(HC, 'mama'); }
+        } else { idle = 0; hintOn = false; }
+        if (started && T > eq.secs && !last) { last = true; if (me.ph === 'climb' && me.step === 0) finish(); else speak('Última vez', 'mama'); }
+        else if (last && ev === 'ground') finish();
+        return;
+      }
+      if (ph === 'end') {
+        endT += dt;
+        if (endT > 3.5 && !ended) { ended = true; leaveScene(); passTime(6); S.joy = clamp(S.joy + 8, 0, 100); backInRoom(eq.id); benchParents(); say('mama', 'Hay niños esperando su turno.'); }
+      }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, nt.fit[0], nt.fit[1], 165); const x0 = W / 2 + nt.dx * cs, g = netGeo(nt, cs, x0, y);
+      kidsBg(c, W, H, y, cs, 75);
+      netBack(c, nt, g, cs, y);
+      if (other) drawNetKid(c, other, g, cs, t, other.L);
+      if (ph === 'wait') drawPerson(c, g.foot - 16 * cs, g.gy + 1 * cs, AT(ADRIAN, cs), t, false, 'right');
+      else if (ph === 'end') drawPerson(c, g.foot, g.gy + 1 * cs, AT(ADRIAN, cs), t, false, 'down');
+      else drawNetKid(c, me, g, cs, t, ADRIAN);
+      netFront(c, nt, g, cs, y);
+      if (ph === 'end') { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, g.foot - 16 * cs, q), g.gy + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
+      if (ph === 'play' && hintOn && me.ph === 'climb') drawTapHint(c, Math.max(30, g.Rg(0).x - 30 * cs), g.Rg(g.N).y - 10 * cs, Math.min(cs, 2.2), t);
+      const sub = ph === 'wait' ? 'Hay otro niño. Esperar el turno…' : ph !== 'play' ? '' : me.ph === 'climb' ? `👆 Toca para subir (${me.step}/${nt.steps})` : me.ph === 'top' ? '👋 ¡Hola, Papá y Mamá!' : 'Bajando…';
+      sceneTitle(c, `🕸️ ${nt.name}`, sub);
+      if (ph === 'wait' || (ph === 'play' && started)) {
+        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
+        if (last) outlinedText(c, '¡Última vez!', W / 2, 115, 26, '#e63946', '#fff');
+        else { text(c, ph === 'wait' ? 'Esperando el turno' : 'Trepando', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff'); }
+      }
+    }
+  });
+}
+
 function kidsAct(id) {
   const eq = KIDS_EQ[id];
   if (id === 'columpio') return swingPlay(eq);
   if (id === 'tobogan') return slidePick(eq);
+  if (id === 'red') return netPick(eq);
   if (id !== 'balancin') return kidsPlay(eq);
   S.mode = 'panel';
   showPanel(`<div class="big-emoji">⚖️</div><h2 style="text-align:center">¿Con quién subes al balancín?</h2>

@@ -2460,6 +2460,10 @@ function hotelMenu() {
   const list = hotelObjs.filter(o => o.ask && o.label && o.label.length > 2 && !o.nolabel);
   if (S.harea === 'room') ['vater', 'lavabo', 'ducha'].forEach(id => { const o = hotelObjs.find(x => x.id === id); if (o && !list.includes(o)) list.push(o); });
   if (S.harea === 'floor' && saved.hotel) { const o = hotelObjs.find(x => x.id === 'd' + myRoom()); if (o) list.push(Object.assign({}, o, { label: `🚪 Habitación ${myRoom()}` })); }
+  if (S.harea === 'pool') { // piscinas: una sola "Ducha" en el menú, la más cercana a Adrian
+    const sh = list.filter(o => o.id.startsWith('ducha')), dd = o => Math.hypot(o.spot.x - A.x, o.spot.y - A.y);
+    if (sh.length > 1) { const near = sh.reduce((a, b) => dd(a) <= dd(b) ? a : b); for (let i = list.length - 1; i >= 0; i--) if (list[i].id.startsWith('ducha') && list[i] !== near) list.splice(i, 1); }
+  }
   const nm = { vater: '🚽 Váter', lavabo: '🚰 Lavabo', ducha: '🚿 Ducha' };
   showPanel(`<h2>🏨 ${HOTEL_NAME}</h2><p class="hint">¿A dónde vamos?</p>
     ${list.map((o, i) => `<button class="btn" data-go="${i}">${nm[o.id] || o.label}</button>`).join('')}

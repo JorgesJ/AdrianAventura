@@ -3224,7 +3224,7 @@ function kidsBg(c, W, H, y, cs, rubber) {
   }
 }
 
-// los 6 juegos: dibujo de la estructura (frame) y del niño que juega (actor) en la escena de lado
+// los 6 juegos del parque infantil: cada uno tiene su propia escena (ver kidsAct)
 const KIDS_EQ = {
   // el columpio tiene su propia escena (swingPlay): se juega arrastrando el dedo
   columpio: { id: 'columpio', name: 'Columpio', emoji: '🎠', secs: 30, fit: [150, 86] },
@@ -3240,39 +3240,6 @@ const KIDS_EQ = {
   arenero: { id: 'arenero', name: 'Arenero', emoji: '🏖️', secs: 30 },
 };
 
-// jugar: (esperar turno) → tocar la pantalla → jugar con contador → "X se acabó"
-function kidsPlay(eq, partner) {
-  if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
-  const busy = Math.random() < .45, other = randLook(true), other2 = randLook(true), waitS = rint(5, 20);
-  let ph = busy ? 'wait' : 'tap', T = 0, taps = 0, kv = 0, ended = false, lastTap = -9;
-  if (busy) say('mama', `Hay un niño en ${eq.id === 'red' ? 'la red' : eq.id === 'tirolina' ? 'la tirolina' : 'el ' + eq.name.toLowerCase()}. Hay que esperar el turno.`);
-  else speak(eq.hint, 'mama');
-  enterScene({
-    tap() { if (ph !== 'tap' || T - lastTap < .3 || taps >= eq.taps) return; lastTap = T; taps++; if (eq.tapSfx) eq.tapSfx(taps); },
-    update(dt) {
-      const T0 = T; T += dt;
-      if (ph === 'wait') { if (eq.playSfx) eq.playSfx(T0, T); if (T > waitS) { ph = 'tap'; T = 0; sndStopAll(); speak('Ahora te toca a ti. ' + eq.hint, 'mama'); } }
-      else if (ph === 'tap') { kv = Math.min(taps / eq.taps, kv + dt * 1.4); if (taps >= eq.taps && kv >= 1) { ph = 'play'; T = 0; } }
-      else if (ph === 'play') {
-        if (eq.playSfx) eq.playSfx(T0, T);
-        if (T > eq.secs + .5 && !ended) { ended = true; leaveScene(); passTime(6); S.joy = clamp(S.joy + 8, 0, 100); backInRoom(eq.id); benchParents(); say('adrian', `${eq.name} se acabó ${eq.emoji}`); }
-      }
-    },
-    draw(c, t) {
-      const W = VW, H = VH, cs = fitCs(W, H, eq.fit[0], eq.fit[1], 165), y = H * .86, x0 = W / 2;
-      kidsBg(c, W, H, y, cs, eq.rubber);
-      eq.frame(c, t, cs, x0, y);
-      if (ph === 'wait') { eq.actor(c, t, cs, x0, y, other, { k: 1, auto: T, left: null, partner: other2 }); drawPerson(c, x0 + eq.waitX * cs, y, AT(ADRIAN, cs), t, false, 'right'); }
-      else eq.actor(c, t, cs, x0, y, ADRIAN, { k: kv, auto: ph === 'play' ? T : null, left: ph === 'play' ? eq.secs - T : null, partner });
-      sceneTitle(c, `${eq.emoji} ${eq.name}`, ph === 'tap' ? `👆 ${eq.short} (${taps}/${eq.taps})` : ph === 'wait' ? 'Hay otro niño. Esperar el turno…' : '');
-      if (ph !== 'tap') {
-        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
-        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
-        text(c, ph === 'wait' ? 'Esperando el turno' : eq.play, W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff');
-      }
-    }
-  });
-}
 /* ---------- COLUMPIO (vista de lado, se juega con el dedo) ----------
    Arrastrar a la derecha → el columpio va a la derecha; a la izquierda → a la izquierda.
    Lento = columpio lento; rápido = más rápido y más alto. Si deja de mover el dedo, va frenando hasta pararse.
@@ -4361,7 +4328,6 @@ function kidsAct(id) {
   if (id === 'red') return netPick(eq);
   if (id === 'tirolina') return zipPick(eq);
   if (id === 'arenero') return sandPlay(eq);
-  if (id !== 'balancin') return kidsPlay(eq);
   S.mode = 'panel';
   showPanel(`<div class="big-emoji">⚖️</div><h2 style="text-align:center">¿Con quién subes al balancín?</h2>
     <div class="row"><button class="btn big blue" data-act="papa">👨 Papá</button><button class="btn big" data-act="mama">👩 Mamá</button></div>

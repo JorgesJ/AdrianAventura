@@ -3228,31 +3228,8 @@ function kidsBg(c, W, H, y, cs, rubber) {
 const KIDS_EQ = {
   // el columpio tiene su propia escena (swingPlay): se juega arrastrando el dedo
   columpio: { id: 'columpio', name: 'Columpio', emoji: '🎠', secs: 30, fit: [150, 86] },
-  tobogan: {
-    id: 'tobogan', name: 'Tobogán', emoji: '🎢', taps: 5, secs: 16, fit: [120, 78], rubber: 50, waitX: -54,
-    hint: 'Toca la pantalla para subir la escalera', short: 'Toca para subir un peldaño', play: 'Tirándose',
-    tapSfx(n) { tone(420 + n * 70, .09, { type: 'triangle', vol: .12 }); },
-    playSfx(T0, T) { if (T0 === 0 || Math.floor(T / 4.2) !== Math.floor(T0 / 4.2)) sfx.whoosh(1.2); },
-    P(u, x0, y, q) { const sm = q < .85 ? smooth(q / .85) : 1; return { x: x0 - 26 * u + 68 * u * q, y: y - 40 * u + 35 * u * sm }; },
-    frame(c, t, u, x0, y) {
-      const LX = x0 - 38 * u;
-      c.strokeStyle = '#6c757d'; c.lineWidth = 1.6 * u; line(c, LX - 5 * u, y, LX - 5 * u, y - 48 * u); line(c, LX + 5 * u, y, LX + 5 * u, y - 48 * u);
-      for (let i = 1; i <= 5; i++) line(c, LX - 5 * u, y - i * 8 * u, LX + 5 * u, y - i * 8 * u); // peldaños
-      c.fillStyle = '#457b9d'; c.fillRect(LX - 6 * u, y - 41 * u, 20 * u, 3 * u); // plataforma
-      c.strokeStyle = '#6c757d'; line(c, x0 - 24 * u, y - 40 * u, x0 - 24 * u, y);
-      c.lineCap = 'round'; c.strokeStyle = '#f4a261'; c.lineWidth = 6 * u; c.beginPath();
-      for (let i = 0; i <= 30; i++) { const p = this.P(u, x0, y, i / 30); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } c.stroke();
-      c.strokeStyle = '#ffd166'; c.lineWidth = 3.5 * u; c.stroke();
-    },
-    actor(c, t, u, x0, y, L, st) {
-      const LX = x0 - 38 * u, A2 = AT(L, u);
-      if (st.auto == null) { const h = st.k * 40 * u; drawPerson(c, LX, y - h, A2, t, st.k < .99, 'up'); return; }
-      const cy = st.auto % 4.2;
-      if (cy < 1.3) { const q = smooth(cy / 1.3), p = this.P(u, x0, y, q), p2 = this.P(u, x0, y, Math.min(1, q + .02)), ang = Math.atan2(p2.y - p.y, p2.x - p.x); c.save(); c.translate(p.x, p.y - 2 * u); c.rotate(ang * .6); drawSeated(c, 0, 0, L, L.s * u, t, { arms: 'up', kick: .6 }); c.restore(); if (cy < 1.1) outlinedText(c, '¡Yujuuu!', p.x, p.y - 40 * u, 4 * u + 8, '#fff', '#e76f51'); }
-      else if (cy < 2.1) drawPerson(c, lerp(x0 + 44 * u, LX + 2 * u, (cy - 1.3) / .8), y, A2, t, true, 'left');
-      else drawPerson(c, LX, y - (cy - 2.1) / 2.1 * 40 * u, A2, t, true, 'up');
-    },
-  },
+  // el tobogán tiene su propia escena (slidePlay): se elige entre 3 toboganes y se juega tocando la pantalla
+  tobogan: { id: 'tobogan', name: 'Tobogán', emoji: '🎢', secs: 30 },
   red: {
     id: 'red', name: 'Red de cuerda', emoji: '🕸️', taps: 6, secs: 14, fit: [100, 84], rubber: 46, waitX: -50,
     hint: 'Toca la pantalla para trepar', short: 'Toca para trepar', play: 'En lo alto',
@@ -3533,9 +3510,258 @@ function swingPlay(eq) {
   });
 }
 
+/* ---------- TOBOGÁN (vista de lado; 3 toboganes; se juega tocando) ----------
+   Tocar la pantalla = subir un escalón. Arriba, tocar = tirarse. Baja solo, aterriza y vuelve andando a la escalera.
+   30 s desde el primer toque. Al acabar el tiempo: "Última vez" y se acaba al aterrizar. */
+const SLIDES = {
+  normal: { id: 'normal', name: 'Tobogán normal', btn: 'Normal', steps: 5, len: 50, col: '#ffd166', dark: '#d9a400', dur: 1.3, fit: [150, 82] },
+  tubo: { id: 'tubo', name: 'Tobogán de tubo', btn: 'De tubo', steps: 6, len: 56, col: '#52b788', dark: '#2d6a4f', dur: 1.7, fit: [150, 92], tube: true, roof: true },
+  alto: { id: 'alto', name: 'Tobogán alto', btn: 'Alto', steps: 8, len: 70, col: '#e63946', dark: '#a4161a', dur: 2.0, fit: [152, 106], waves: true, roof: true },
+};
+const SLIDE_WIN = [[.22, .34], [.48, .6]]; // ventanitas del tubo
+// medidas de un tobogán: escalera (Rg), plataforma (PX, PY) y rampa (P)
+function slideGeo(sl, u, x0, y) {
+  const N = sl.steps, LX = x0 - 44 * u, Hh = N * 8 * u, PX = LX + 14 * u, PY = y - Hh, EX = PX + sl.len * u, EY = y - 6 * u;
+  const Rg = s => ({ x: LX - 8 * u + 8 * u * s / N, y: y - 8 * u * s }); // punto de la escalera en el escalón s (0 = suelo, N = plataforma)
+  const P = q => {
+    if (q > .85) return { x: EX + 14 * u * (q - .85) / .15, y: EY };
+    const k = q / .85; let py = lerp(PY, EY, smooth(k));
+    if (sl.waves) py -= 3.5 * u * Math.sin(k * Math.PI * 4) * Math.sin(k * Math.PI); // ondas del tobogán alto
+    return { x: lerp(PX, EX, k), y: py };
+  };
+  return { N, LX, Hh, PX, PY, EX, EY, Rg, P, B: Rg(0), Tp: Rg(N), foot: LX - 14 * u };
+}
+const slideWalkDur = sl => { const g = slideGeo(sl, 1, 0, 0); return (g.P(1).x + 3 - g.foot) / 34; };
+function slideQ(st, sl) { return st < sl.dur ? .85 * Math.pow(st / sl.dur, 1.6) : .85 + .15 * smooth(clamp((st - sl.dur) / .45, 0, 1)); }
+
+// el mismo muñeco de siempre, de lado mirando a la derecha, trepando: rodillas y codos que se doblan.
+// (x, y) = cadera; f1, f2 = pies; h1, h2 = manos (en unidades del muñeco, respecto a la cadera). El 1 es el del otro lado (detrás).
+function drawSideClimb(c, x, y, L, S2, o) {
+  c.save(); c.translate(x, y); c.scale(S2, S2); c.lineCap = 'round'; c.lineJoin = 'round';
+  const lean = .15, sh = { x: 12.5 * Math.sin(lean), y: -12.5 * Math.cos(lean) };
+  const leg = (f, dark) => {
+    c.strokeStyle = L.pants; c.lineWidth = 4.4; const e = limb2(c, 0, 0, f.x, f.y, 7, 7.5, -1);
+    if (dark) { c.strokeStyle = 'rgba(0,0,0,.22)'; limb2(c, 0, 0, f.x, f.y, 7, 7.5, -1); }
+    c.fillStyle = '#333'; ell(c, e.x + 1, e.y + .4, 3.2, 2.1);
+  };
+  const arm = (h, dx, dark) => {
+    c.strokeStyle = L.skin; c.lineWidth = 3.3; const e = limb2(c, sh.x + dx, sh.y, h.x, h.y, 6.2, 6.2, 1);
+    if (dark) { c.strokeStyle = 'rgba(0,0,0,.18)'; limb2(c, sh.x + dx, sh.y, h.x, h.y, 6.2, 6.2, 1); }
+    c.fillStyle = L.skin; circ(c, e.x, e.y, 1.9);
+  };
+  leg(o.f1, true); arm(o.h1, -.6, true);
+  c.save(); c.rotate(lean); c.fillStyle = L.shirt; rr(c, -5, -15.5, 10, 16.5, 4.5); c.fillStyle = 'rgba(0,0,0,.1)'; rr(c, -5, -15.5, 3, 16.5, 2);
+  c.translate(.8, -22.5); drawHeadAt(c, L, 'right'); c.restore();
+  leg(o.f2, false); arm(o.h2, .6, false);
+  c.restore();
+}
+// mano dibujada que enseña el gesto: tocar la pantalla (el dedo baja, toca y sale un círculo)
+function drawTapHint(c, x, y, u, t) {
+  const p = (t * 1.1) % 1, press = p < .25 ? p / .25 : p < .45 ? 1 : 1 - (p - .45) / .55, sz = 18 * u;
+  c.fillStyle = 'rgba(255,255,255,.8)'; circ(c, x, y, 7 * u);
+  if (p > .25 && p < .85) { const k = (p - .25) / .6; c.strokeStyle = `rgba(230,57,70,${1 - k})`; c.lineWidth = 1.5 * u; c.beginPath(); c.arc(x, y, 5 * u + k * 12 * u, 0, TAU); c.stroke(); }
+  emoji(c, '👆', x + 1.5 * u, y + sz * .5 + (1 - press) * 6 * u, sz);
+}
+// escalera, plataforma, barandillas y la parte de atrás de la rampa (antes del niño)
+function slideBack(c, sl, g, u, y) {
+  const MET = '#457b9d', MET2 = '#3b6787', HI = '#8ec5e6';
+  const tube = (x1, y1, x2, y2, w, col, hi) => { c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = w * u; line(c, x1, y1, x2, y2); if (hi) { c.strokeStyle = hi; c.lineWidth = w * .3 * u; line(c, x1 - w * .22 * u, y1, x2 - w * .22 * u, y2); } };
+  c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, (g.LX + g.EX) / 2, y + 1 * u, (g.EX - g.LX) / 2 + 16 * u, 3 * u); // sombra
+  // patas: dos bajo la plataforma, una al final de la rampa y otra en medio si es alto
+  [g.LX + 1 * u, g.PX - 1 * u].forEach(px => { tube(px, g.PY + 3 * u, px, y, 2.6, MET, HI); c.fillStyle = '#6c757d'; ell(c, px, y, 3 * u, 1.1 * u); });
+  const pe = g.P(.85); tube(pe.x - 4 * u, pe.y + 2 * u, pe.x - 4 * u, y, 2, MET, HI);
+  if (sl.steps > 6) { const pm = g.P(.4); tube(pm.x, pm.y + 3 * u, pm.x, y, 2.4, MET, HI); c.fillStyle = '#6c757d'; ell(c, pm.x, y, 3 * u, 1.1 * u); }
+  // escalera: barra del fondo, peldaños (la barra de delante se dibuja después del niño)
+  const top = { x: g.Tp.x + 10 * u / g.N, y: g.Tp.y - 10 * u };
+  tube(g.B.x + 3 * u, g.B.y - 2 * u, top.x + 3 * u, top.y - 2 * u, 1.8, MET2);
+  c.strokeStyle = '#adb5bd'; c.lineWidth = 1.4 * u; c.lineCap = 'round';
+  for (let i = 1; i < g.N; i++) { const p = g.Rg(i); line(c, p.x, p.y, p.x + 3 * u, p.y - 2 * u); }
+  // barandilla del fondo y tejadillo
+  tube(g.PX - 1 * u + 3 * u, g.PY - 2 * u, g.PX - 1 * u + 3 * u, g.PY - 13 * u, 1.6, MET2); tube(top.x + 3 * u, top.y - 2 * u, g.PX + 2 * u, g.PY - 13 * u, 1.4, MET2);
+  if (sl.roof) {
+    tube(g.LX + 1 * u, g.PY, g.LX + 1 * u, g.PY - 34 * u, 1.8, MET2); tube(g.PX - 1 * u, g.PY, g.PX - 1 * u, g.PY - 34 * u, 1.8, MET2);
+    c.fillStyle = sl.dark; poly(c, [g.LX - 5 * u, g.PY - 33 * u, g.PX + 5 * u, g.PY - 33 * u, (g.LX + g.PX) / 2, g.PY - 45 * u]);
+    c.fillStyle = sl.col; poly(c, [g.LX - 3 * u, g.PY - 34 * u, g.PX + 3 * u, g.PY - 34 * u, (g.LX + g.PX) / 2, g.PY - 44 * u]);
+    c.fillStyle = 'rgba(255,255,255,.35)'; poly(c, [g.LX - 1 * u, g.PY - 35 * u, (g.LX + g.PX) / 2 - 2 * u, g.PY - 35 * u, (g.LX + g.PX) / 2 - 1 * u, g.PY - 42 * u]);
+  }
+  // plataforma
+  c.fillStyle = MET2; rr(c, g.LX - 2 * u, g.PY, g.PX - g.LX + 3 * u, 3.5 * u, 1 * u); c.fillStyle = HI; c.fillRect(g.LX - 2 * u, g.PY, g.PX - g.LX + 3 * u, .8 * u);
+  c.fillStyle = '#ced4da'; [g.LX + 1 * u, g.PX - 2 * u].forEach(bx => circ(c, bx, g.PY + 2 * u, .6 * u)); // tornillos
+  // rampa: el fondo (si es de tubo, solo el final abierto)
+  const path = (q0, q1) => { c.beginPath(); for (let i = 0; i <= 40; i++) { const p = g.P(lerp(q0, q1, i / 40)); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } };
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  path(sl.tube ? .85 : 0, 1); c.strokeStyle = sl.dark; c.lineWidth = 7 * u; c.stroke();
+  c.save(); c.translate(0, -1.2 * u); c.strokeStyle = sl.col; c.lineWidth = 5 * u; c.stroke(); c.restore();
+}
+// lo que tapa al niño: la barra de delante de la escalera, el lateral de la rampa y el tubo (con ventanitas)
+function slideFront(c, sl, g, u) {
+  const MET = '#457b9d', HI = '#8ec5e6', top = { x: g.Tp.x + 10 * u / g.N, y: g.Tp.y - 10 * u };
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = MET; c.lineWidth = 1.9 * u; line(c, g.B.x, g.B.y, top.x, top.y); c.strokeStyle = HI; c.lineWidth = .6 * u; line(c, g.B.x - .4 * u, g.B.y, top.x - .4 * u, top.y);
+  c.strokeStyle = MET; c.lineWidth = 1.6 * u; line(c, top.x, top.y, g.PX - 1 * u, g.PY - 11 * u); line(c, g.PX - 1 * u, g.PY, g.PX - 1 * u, g.PY - 11 * u); // barandilla de delante
+  const path = (q0, q1) => { c.beginPath(); for (let i = 0; i <= 30; i++) { const p = g.P(lerp(q0, q1, i / 30)); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } };
+  // lateral de la rampa (tapa un poco al niño, como un tobogán de verdad)
+  path(sl.tube ? .85 : 0, 1);
+  c.save(); c.translate(0, -2.2 * u); c.strokeStyle = sl.col; c.lineWidth = 3.4 * u; c.stroke(); c.restore();
+  c.save(); c.translate(0, -3.9 * u); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = .8 * u; c.stroke(); c.restore();
+  c.save(); c.translate(0, -.6 * u); c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = .8 * u; c.stroke(); c.restore();
+  if (!sl.tube) return;
+  // tubo: trozos opacos y ventanitas transparentes por las que se ve al niño
+  c.save(); c.translate(0, -9 * u); c.lineCap = 'butt';
+  const cuts = [0, ...SLIDE_WIN.flat(), .85];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    path(cuts[i], cuts[i + 1]);
+    if (i % 2 === 0) { c.strokeStyle = sl.dark; c.lineWidth = 22 * u; c.stroke(); c.strokeStyle = sl.col; c.lineWidth = 20 * u; c.stroke(); c.save(); c.translate(0, -6.5 * u); c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 3 * u; c.stroke(); c.restore(); }
+    else { c.strokeStyle = 'rgba(200,245,225,.28)'; c.lineWidth = 20 * u; c.stroke(); c.save(); c.translate(0, -6.5 * u); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.2 * u; c.stroke(); c.restore(); } // ventanita (cristal con reflejo)
+  }
+  for (let q = .06; q < .85; q += .07) { if (SLIDE_WIN.some(([a, b]) => q > a - .01 && q < b + .01)) continue; const p = g.P(q), p2 = g.P(q + .01), an = Math.atan2(p2.y - p.y, p2.x - p.x) + Math.PI / 2; c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1 * u; line(c, p.x - Math.cos(an) * 10 * u, p.y - Math.sin(an) * 10 * u, p.x + Math.cos(an) * 10 * u, p.y + Math.sin(an) * 10 * u); } // anillos
+  const a0 = g.P(0), a1 = g.P(.85); c.strokeStyle = sl.dark; c.lineWidth = 2 * u; c.beginPath(); c.ellipse(a0.x, a0.y, 3.5 * u, 11 * u, 0, 0, TAU); c.stroke(); c.beginPath(); c.ellipse(a1.x, a1.y, 3.5 * u, 11 * u, 0, 0, TAU); c.stroke(); // bocas
+  c.restore();
+}
+// un niño en el tobogán: subiendo, sentado arriba, bajando o volviendo andando
+function drawSlideKid(c, k, sl, g, u, t, L) {
+  const S2 = L.s * u;
+  if (k.ph === 'climb') {
+    const n = Math.floor(k.kv), f = k.kv - n, odd = n % 2;
+    const lead = n + smooth(f), trail = n + smooth(clamp((f - .35) / .65, 0, 1)), lift = Math.sin(f * Math.PI);
+    const ft = (s, up) => { const p = g.Rg(Math.min(s, g.N)); return { x: p.x - 1.5 * u - up * 3 * u, y: p.y - up * 2 * u }; };
+    const hd = s => { if (s <= g.N) { const p = g.Rg(s); return { x: p.x - .5 * u, y: p.y }; } const p = g.Tp; return { x: p.x + Math.min(10, (s - g.N) * 8) * u / g.N - .5 * u, y: p.y - Math.min(9, (s - g.N) * 8) * u }; };
+    const fL = ft(lead, lift), fT = ft(trail, 0), hL = hd(n + 2.6 + smooth(clamp(f * 1.6, 0, 1))), hT = hd(n + 2.6 + smooth(clamp((f - .35) * 1.6, 0, 1)));
+    const hip = { x: (fL.x + fT.x) / 2 - 6 * S2, y: Math.max(fL.y, fT.y) - 11 * S2 };
+    const loc = p => ({ x: (p.x - hip.x) / S2, y: (p.y - hip.y) / S2 });
+    const [f1, f2, h1, h2] = odd ? [fT, fL, hL, hT] : [fL, fT, hT, hL];
+    drawSideClimb(c, hip.x, hip.y, L, S2, { f1: loc(f1), f2: loc(f2), h1: loc(h1), h2: loc(h2) });
+  } else if (k.ph === 'top') {
+    drawSideSeated(c, g.PX - 1 * u, g.PY - 1.5 * u, L, S2, { kick: 1, hand: { x: 2, y: -7 } });
+  } else if (k.ph === 'slide') {
+    const q = slideQ(k.t, sl), p = g.P(q), p2 = g.P(Math.min(1, q + .01)), ang = q < .85 ? Math.atan2(p2.y - p.y, p2.x - p.x) : 0;
+    c.save(); c.translate(p.x, p.y - 1.5 * u); c.rotate(ang * .8);
+    const inTube = sl.tube && q < .85; // dentro del tubo va echado hacia atrás
+    drawSideSeated(c, 0, 0, L, S2, { kick: 1, lean: inTube ? -1.05 : undefined, hand: inTube ? { x: -6, y: -4 } : q < .85 ? { x: -1, y: -24 } : { x: 3, y: -5 } }); c.restore();
+    if (q < .8 && !sl.tube) outlinedText(c, '¡Yujuuu!', p.x, p.y - 36 * u, 4 * u + 8, '#fff', '#e76f51');
+  } else { // walk
+    const x0 = g.P(1).x + 3 * u, q = clamp(k.t / slideWalkDur(sl), 0, 1);
+    drawPerson(c, lerp(x0, g.foot, q), g.B.y + 1 * u, AT(L, u), t, !k.stop && q < 1, k.stop ? 'down' : 'left');
+  }
+}
+// avanza al niño; auto = lo hace solo (otro niño)
+function slideKidUpdate(k, dt, sl, auto) {
+  k.t += dt;
+  if (k.ph === 'climb') {
+    k.kv = Math.min(k.step, k.kv + dt * 3);
+    if (auto && k.t > .5 && k.step < sl.steps) { k.step++; k.t = 0; }
+    if (k.kv >= sl.steps) { k.ph = 'top'; k.t = 0; return 'top'; }
+  } else if (k.ph === 'top') { if (auto && k.t > .8) { slideGo(k, sl); return 'go'; } }
+  else if (k.ph === 'slide') { if (k.t > sl.dur + .45) { k.ph = 'walk'; k.t = 0; tone(160, .15, { type: 'sine', vol: .2, to: 80 }); return 'land'; } }
+  else if (k.ph === 'walk' && !k.stop) { if (k.t > slideWalkDur(sl)) { k.ph = 'climb'; k.kv = 0; k.step = 0; k.t = 0; return 'foot'; } }
+  return '';
+}
+function slideGo(k, sl) {
+  k.ph = 'slide'; k.t = 0; sfx.whoosh(sl.dur + .3);
+  if (sl.tube) noise(sl.dur + .2, { f: 'bandpass', freq: 300, freqTo: 900, q: .8, vol: .22, a: .2 }); // retumba dentro del tubo
+}
+const slideNew = () => ({ ph: 'climb', kv: 0, step: 0, t: 0 });
+
+// dibujo pequeño de cada tobogán para los botones
+function slideIcon(sl) {
+  const top = sl.id === 'alto' ? 10 : sl.id === 'tubo' ? 20 : 26, ramp = sl.id === 'alto' ? 'M40 12 C50 12 50 26 58 28 S66 44 74 48 L88 56' : 'M40 ' + (top + 2) + ' Q58 ' + (top + 2) + ' 70 50 L88 56';
+  let rungs = ''; for (let yy = 54; yy > top + 4; yy -= 7) rungs += `<line x1="${16 + (58 - yy) * .12}" y1="${yy}" x2="${24 + (58 - yy) * .12}" y2="${yy}"/>`;
+  const chute = sl.tube ? `<path d="${ramp}" stroke="${sl.dark}" stroke-width="15" fill="none" stroke-linecap="round"/><path d="${ramp}" stroke="${sl.col}" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="54" cy="31" r="2.5" fill="#d8f3e6"/><circle cx="64" cy="44" r="2.5" fill="#d8f3e6"/>`
+    : `<path d="${ramp}" stroke="${sl.dark}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${ramp}" stroke="${sl.col}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+  const roof = sl.roof ? `<polygon points="14,${top - 8} 44,${top - 8} 29,${top - 18}" fill="${sl.col}" stroke="${sl.dark}" stroke-width="1.5"/><line x1="17" y1="${top}" x2="17" y2="${top - 8}" stroke="#3b6787" stroke-width="2"/><line x1="41" y1="${top}" x2="41" y2="${top - 8}" stroke="#3b6787" stroke-width="2"/>` : '';
+  return `<svg viewBox="0 0 92 62" width="92" height="62" style="flex:none;background:#dff3ff;border-radius:10px">
+    <rect x="0" y="56" width="92" height="6" fill="#e07a5f"/>${roof}
+    <line x1="17" y1="${top}" x2="17" y2="58" stroke="#457b9d" stroke-width="2.5"/><line x1="41" y1="${top}" x2="41" y2="58" stroke="#457b9d" stroke-width="2.5"/>
+    <g stroke="#457b9d" stroke-width="2"><line x1="14" y1="58" x2="${14 + (58 - top) * .12}" y2="${top}"/><line x1="22" y1="58" x2="${22 + (58 - top) * .12}" y2="${top}"/></g>
+    <g stroke="#adb5bd" stroke-width="1.6">${rungs}</g>
+    <rect x="14" y="${top}" width="28" height="3" fill="#3b6787"/>${chute}</svg>`;
+}
+// ventana para elegir el tobogán
+function slidePick(eq) {
+  if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
+  S.mode = 'panel';
+  const b = sl => `<button class="btn big" data-act="${sl.id}" style="display:flex;align-items:center;gap:12px;background:${sl.col};box-shadow:0 4px 0 ${sl.dark};color:${sl.id === 'normal' ? '#333' : '#fff'};margin-bottom:10px">${slideIcon(sl)}<span>${sl.btn}</span></button>`;
+  showPanel(`<div class="big-emoji">🎢</div><h2 style="text-align:center">¿A qué tobogán quieres subir?</h2>
+    ${b(SLIDES.normal)}${b(SLIDES.tubo)}${b(SLIDES.alto)}
+    <button class="btn ghost" data-act="close">Ahora no</button>`);
+  const go = id => () => { closePanel(); speak(SLIDES[id].name, 'adrian'); slidePlay(eq, SLIDES[id]); };
+  bindPanel({ normal: go('normal'), tubo: go('tubo'), alto: go('alto') });
+  speak('¿A qué tobogán quieres subir? Normal, de tubo o alto.', 'mama');
+}
+function slidePlay(eq, sl) {
+  const HC = 'Toca la pantalla para subir la escalera', HT = 'Toca para tirarte';
+  const busy = Math.random() < .45, waitS = rint(5, 20), nextKid = randLook(true);
+  let other = busy ? Object.assign(slideNew(), { L: randLook(true) }) : null;
+  let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
+  const me = slideNew();
+  let idle = 0, hintOn = !busy, nextVoice = 10, seenTop = false;
+  const hintVoice = () => speak(me.ph === 'top' ? HT : HC, 'mama');
+  if (busy) say('mama', 'Hay un niño en el tobogán. Hay que esperar el turno.'); else speak(HC, 'mama');
+  const finish = () => { ph = 'end'; endT = 0; me.stop = true; if (me.ph !== 'walk') { me.ph = 'walk'; me.t = 99; } say('adrian', `${eq.name} se acabó ${eq.emoji}`); };
+  enterScene({
+    tap() {
+      if (ph !== 'play') return;
+      if (me.ph === 'climb' && me.step < sl.steps && me.kv > me.step - .45) {
+        me.step++; idle = 0; hintOn = false; tone(420 + me.step * 55, .09, { type: 'triangle', vol: .12 }); sfx.clack();
+        if (!started) { started = true; T = 0; }
+      } else if (me.ph === 'top') { idle = 0; hintOn = false; slideGo(me, sl); }
+    },
+    update(dt) {
+      T += dt;
+      if (ph === 'wait') {
+        slideKidUpdate(other, dt, sl, true);
+        if (T > waitS && other.ph === 'walk') { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); }
+        return;
+      }
+      if (ph === 'play') {
+        const ev = slideKidUpdate(me, dt, sl, false);
+        if (ev === 'top' && !seenTop) { seenTop = true; hintOn = true; idle = 0; nextVoice = 10; speak(HT, 'mama'); }
+        if (me.ph === 'climb' || me.ph === 'top') { // si no toca: vuelve a salir la mano y Mamá lo repite
+          idle += dt;
+          if (!hintOn && idle > 5) { hintOn = true; nextVoice = idle + 10; hintVoice(); }
+          else if (hintOn && idle > nextVoice) { nextVoice = idle + 10; hintVoice(); }
+        } else { idle = 0; hintOn = false; }
+        if (started && T > eq.secs && !last) { last = true; if (me.ph === 'walk' || (me.ph === 'climb' && me.step === 0)) finish(); else speak('Última vez', 'mama'); }
+        else if (last && (ev === 'land' || (me.ph === 'climb' && me.step === 0))) finish();
+        return;
+      }
+      if (ph === 'end') {
+        endT += dt;
+        if (endT > 3.5 && !ended) { ended = true; leaveScene(); passTime(6); S.joy = clamp(S.joy + 8, 0, 100); backInRoom(eq.id); benchParents(); say('mama', 'Hay niños esperando su turno.'); }
+      }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, sl.fit[0], sl.fit[1], 165); const x0 = W / 2 + 6 * cs, g = slideGeo(sl, cs, x0, y);
+      kidsBg(c, W, H, y, cs, 75);
+      slideBack(c, sl, g, cs, y);
+      if (other && other.ph !== 'walk') drawSlideKid(c, other, sl, g, cs, t, other.L);
+      if (ph === 'wait') drawPerson(c, g.LX - 28 * cs, y + 1 * cs, AT(ADRIAN, cs), t, false, 'right');
+      else if (me.ph !== 'walk') drawSlideKid(c, me, sl, g, cs, t, ADRIAN);
+      slideFront(c, sl, g, cs);
+      if (other && other.ph === 'walk') drawSlideKid(c, other, sl, g, cs, t, other.L); // volviendo andando: por delante del tobogán
+      if (ph !== 'wait' && me.ph === 'walk') drawSlideKid(c, me, sl, g, cs, t, ADRIAN);
+      if (ph === 'end') { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, g.LX - 28 * cs, q), y + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
+      const hu = Math.min(cs, 2.2);
+      if (ph === 'play' && hintOn) {
+        if (me.ph === 'climb') drawTapHint(c, Math.max(30, g.LX - 34 * cs), y - g.Hh - 22 * cs, hu, t);
+        else if (me.ph === 'top') drawTapHint(c, g.PX + 26 * cs, g.PY - 20 * cs, hu, t);
+      }
+      const sub = ph === 'wait' ? 'Hay otro niño. Esperar el turno…' : ph !== 'play' ? '' : me.ph === 'climb' ? `👆 Toca para subir (${me.step}/${sl.steps})` : me.ph === 'top' ? `👆 ${HT}` : '';
+      sceneTitle(c, `🎢 ${sl.name}`, sub);
+      if (ph === 'wait' || (ph === 'play' && started)) {
+        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
+        if (last) outlinedText(c, '¡Última vez!', W / 2, 115, 26, '#e63946', '#fff');
+        else { text(c, ph === 'wait' ? 'Esperando el turno' : 'Tirándose', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff'); }
+      }
+    }
+  });
+}
+
 function kidsAct(id) {
   const eq = KIDS_EQ[id];
   if (id === 'columpio') return swingPlay(eq);
+  if (id === 'tobogan') return slidePick(eq);
   if (id !== 'balancin') return kidsPlay(eq);
   S.mode = 'panel';
   showPanel(`<div class="big-emoji">⚖️</div><h2 style="text-align:center">¿Con quién subes al balancín?</h2>

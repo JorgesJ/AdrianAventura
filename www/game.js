@@ -3502,6 +3502,265 @@ function poolBack(c, t) {
   emoji(c, '🏃', 550, 129.5, 9); c.strokeStyle = '#e63946'; c.lineWidth = 1.4; c.beginPath(); c.arc(550, 129.5, 6.5, 0, TAU); c.stroke(); line(c, 545.5, 125, 554.5, 134);
   text(c, 'NO', 570, 126, 5.2, '#e63946'); text(c, 'CORRER', 570, 133, 4.4, '#e63946');
 }
+/* ---------- BAR DE LA PISCINA (chiringuito, todo incluido) ----------
+   Abajo a la izquierda de la zona de piscinas: barra con techo de cañizo y terraza. De 10:00 a 19:00, se puede ir en bañador.
+   1) En la barra el camarero pregunta: Adrian elige 2 o 3 RACIONES para compartir y la bebida de Papá y Mamá (Coca-Cola o cerveza); él, agua.
+   2) Paga con la PULSERA (todo incluido): toca la pantalla → sube el brazo al lector → bip, luz verde. "Todo incluido. ¡Gracias!"
+   3) Se sientan en la terraza y comen: cada ración va bajando ("[ración] se acabó"), luego beben y "Comer se acabó".
+   Las escenas se dibujan en unidades (1 m ≈ 26) con el suelo en y = 0. */
+const TAPAS = [
+  { id: 'morro', n: 'Morro frito', e: '🥓', f: 14, j: 7 },
+  { id: 'calamares', n: 'Calamares a la romana', e: '🦑', f: 14, j: 8 },
+  { id: 'patatas', n: 'Patatas fritas', e: '🍟', f: 12, j: 8 },
+  { id: 'sepia', n: 'Sepia a la plancha', e: '🦑', f: 13, j: 6 },
+  { id: 'bravas', n: 'Patatas bravas', e: '🥔', f: 13, j: 8 },
+];
+const BAR_DRINKS = { coca: { id: 'coca', n: 'Coca-Cola', e: '🥤' }, cerveza: { id: 'cerveza', n: 'Cerveza', e: '🍺' }, agua: { id: 'agua', n: 'Agua', e: '💧' } };
+const barOpen = () => S.time >= 600 && S.time < 1140;
+// una ración en su plato: (x, y) centro del plato, r = radio; k = lo que queda (1 lleno, 0 vacío)
+function tapaDraw(c, id, x, y, r, k = 1) {
+  c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, x + r * .08, y + r * .1, r * 1.02, r * .34);
+  c.fillStyle = '#ffffff'; ell(c, x, y, r, r * .32); c.fillStyle = '#eef1f3'; ell(c, x, y + r * .03, r * .72, r * .22); c.strokeStyle = '#d0d5da'; c.lineWidth = r * .03; c.beginPath(); c.ellipse(x, y, r, r * .32, 0, 0, TAU); c.stroke();
+  const N = { morro: 14, calamares: 11, patatas: 22, sepia: 9, bravas: 13 }[id], vis = Math.ceil(N * clamp(k, 0, 1));
+  const pcs = []; for (let i = 0; i < N; i++) { const a = i * 2.39996, d = Math.sqrt((i + .5) / N) * .72; pcs.push({ i, px: x + Math.cos(a) * d * r * .82, py: y - r * .05 + Math.sin(a) * d * r * .2 - (1 - d) * r * .12 }); }
+  pcs.slice(0, vis).sort((a, b) => a.py - b.py).forEach(({ i, px, py }) => {
+    const rot = (i * 1.7) % TAU;
+    c.save(); c.translate(px, py); c.rotate(rot * .35 - .2);
+    if (id === 'morro') { // tiras de morro frito, doradas y rizadas, con sal
+      c.lineCap = 'round'; c.strokeStyle = '#8a4513'; c.lineWidth = r * .14; c.beginPath(); c.moveTo(-r * .16, 0); c.quadraticCurveTo(0, -r * .14, r * .16, r * .02); c.stroke();
+      c.strokeStyle = '#d98b3a'; c.lineWidth = r * .07; c.stroke(); c.fillStyle = '#fff'; circ(c, r * .03, -r * .07, r * .015);
+    } else if (id === 'calamares') { // anillas rebozadas
+      c.strokeStyle = '#c98f2e'; c.lineWidth = r * .1; c.beginPath(); c.ellipse(0, 0, r * .17, r * .1, 0, 0, TAU); c.stroke();
+      c.strokeStyle = '#f3d68a'; c.lineWidth = r * .04; c.beginPath(); c.ellipse(-r * .01, -r * .015, r * .16, r * .09, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+    } else if (id === 'patatas') { // palitos de patata frita
+      c.fillStyle = '#d9a400'; rr(c, -r * .26, -r * .05, r * .52, r * .1, r * .03); c.fillStyle = '#f7d046'; rr(c, -r * .26, -r * .05, r * .52, r * .06, r * .03);
+    } else if (id === 'sepia') { // trozos a la plancha con marcas, ajo y perejil
+      c.fillStyle = '#efe2c6'; rr(c, -r * .2, -r * .1, r * .4, r * .2, r * .07); c.strokeStyle = '#8d5524'; c.lineWidth = r * .03; for (let g = -1; g <= 1; g++) line(c, g * r * .1 - r * .04, -r * .08, g * r * .1 + r * .04, r * .08);
+      c.fillStyle = '#2d6a4f'; circ(c, -r * .08, -r * .03, r * .025); circ(c, r * .1, r * .02, r * .025); c.fillStyle = '#fff'; circ(c, r * .02, -r * .05, r * .02);
+    } else { // bravas: tacos dorados con salsa brava y alioli
+      c.fillStyle = '#c47f2c'; rr(c, -r * .12, -r * .1, r * .24, r * .2, r * .04); c.fillStyle = '#e8b05a'; rr(c, -r * .12, -r * .1, r * .24, r * .12, r * .04);
+      if (i % 3 !== 2) { c.fillStyle = '#c0392b'; ell(c, -r * .02, -r * .08, r * .1, r * .045); }
+      if (i % 2 === 0) { c.fillStyle = '#fffbe6'; circ(c, r * .06, -r * .1, r * .035); }
+    }
+    c.restore();
+  });
+  if (vis > N * .3 && (id === 'morro' || id === 'calamares' || id === 'sepia')) { c.fillStyle = '#ffd60a'; c.beginPath(); c.ellipse(x + r * .68, y - r * .02, r * .15, r * .08, -.4, 0, Math.PI); c.fill(); c.fillStyle = '#fff3a0'; c.beginPath(); c.ellipse(x + r * .68, y - r * .02, r * .11, r * .05, -.4, 0, Math.PI); c.fill(); } // limón
+}
+// dibujo de cada ración para los botones (se pinta en un lienzo pequeño)
+const TAPA_IMG = {};
+function tapaIcon(id) {
+  if (!TAPA_IMG[id]) { const cv2 = document.createElement('canvas'); cv2.width = 184; cv2.height = 124; const c2 = cv2.getContext('2d'); c2.scale(2, 2); c2.fillStyle = '#fff3e0'; c2.fillRect(0, 0, 92, 62); tapaDraw(c2, id, 46, 36, 38, 1); TAPA_IMG[id] = cv2.toDataURL(); }
+  return `<img src="${TAPA_IMG[id]}" width="92" height="62" style="flex:none;border-radius:10px">`;
+}
+// bebida en su vaso: (x, y) = base del vaso; k = lo que queda
+function drinkDraw(c, id, x, y, s = 1, k = 1) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, .4, .3, 2.6, .7);
+  if (id === 'cerveza') { // caña: vaso que se abre hacia arriba, cerveza dorada y espuma
+    const lv = -7 * k; c.fillStyle = '#e9a800'; poly(c, [-1.7, 0, 1.7, 0, 2.3 * (.3 + .7 * k) + .4, lv, -2.3 * (.3 + .7 * k) - .4, lv]);
+    if (k > .1) { c.fillStyle = '#fffbea'; rr(c, -2.4 - .3 * k, lv - 1.6, 4.8 + .6 * k, 1.9, .9); } c.fillStyle = 'rgba(255,255,255,.6)'; for (let b = 0; b < 4; b++) circ(c, -1 + b * .7, lv * (.3 + b * .15), .18);
+    c.strokeStyle = 'rgba(180,220,240,.9)'; c.lineWidth = .35; poly2(c, [-1.8, 0, -2.6, -8.5, 2.6, -8.5, 1.8, 0]);
+  } else if (id === 'coca') { // vaso con Coca-Cola, hielo, limón y pajita
+    const lv = -7.5 * k; c.fillStyle = '#3b1f12'; c.fillRect(-2.2, lv, 4.4, -lv); if (k > .2) { c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, -1.6, lv - .2, 1.4, 1.2, .3); rr(c, .3, lv + .4, 1.3, 1.2, .3); c.fillStyle = '#ffd60a'; c.beginPath(); c.arc(1.6, lv, 1.2, Math.PI, TAU); c.fill(); }
+    c.strokeStyle = '#e63946'; c.lineWidth = .4; line(c, -.6, -2, 1.4, -10.5); c.strokeStyle = 'rgba(180,220,240,.9)'; c.lineWidth = .35; poly2(c, [-2.3, 0, -2.3, -8.5, 2.3, -8.5, 2.3, 0]);
+  } else { // botellita de agua
+    c.fillStyle = 'rgba(190,230,250,.75)'; rr(c, -1.8, -7.5, 3.6, 7.5, .8); c.fillStyle = 'rgba(120,190,230,.8)'; c.fillRect(-1.8, -7.5 * k, 3.6, 7.5 * k);
+    c.fillStyle = 'rgba(190,230,250,.9)'; poly(c, [-1.8, -7.5, 1.8, -7.5, .9, -9.2, -.9, -9.2]); c.fillStyle = '#1d7fb8'; rr(c, -.9, -10.4, 1.8, 1.3, .3);
+    c.fillStyle = '#fff'; c.fillRect(-1.8, -5, 3.6, 2); c.fillStyle = '#1d7fb8'; c.fillRect(-1.8, -4.4, 3.6, .7);
+  }
+  c.restore();
+}
+function poly2(c, p) { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); }
+// fondo de las escenas del bar: cielo, piscina al fondo con su borde, palmera y suelo de baldosa
+function barBg(c, W, H, oy, u) {
+  sky(c, { sky: ['#8ecae6', '#dff3ff'] }, false);
+  const hz = oy - 40 * u;
+  c.fillStyle = '#4fb6e3'; c.fillRect(0, hz - 8 * u, W, 8 * u); c.fillStyle = 'rgba(255,255,255,.35)'; for (let x = (S.t * 8) % (24 * u) - 24 * u; x < W; x += 24 * u) c.fillRect(x, hz - 5 * u, 10 * u, .8 * u);
+  c.fillStyle = '#f8f9fa'; c.fillRect(0, hz, W, 2 * u);
+  c.fillStyle = '#efe6d6'; c.fillRect(0, hz + 2 * u, W, H); c.fillStyle = 'rgba(160,140,110,.22)'; for (let x = 0; x < W; x += 14 * u) c.fillRect(x, hz + 2 * u, .5 * u, H);
+  // palmeras al fondo, detrás de la piscina
+  [[.1, 1], [.9, -1], [.55, 1]].forEach(([f, d], i) => {
+    const bx = W * f, by = hz - 8 * u, hgt = (110 - i * 18) * u, tx = bx + d * 14 * u, ty = by - hgt;
+    c.strokeStyle = '#8d6e4a'; c.lineWidth = 6 * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + d * 2 * u, by - hgt * .5, tx, ty); c.stroke();
+    c.strokeStyle = '#a5825a'; c.lineWidth = 1 * u; for (let k = 1; k < 9; k++) { const q = k / 9, x = (1 - q) * (1 - q) * bx + 2 * (1 - q) * q * (bx + d * 2 * u) + q * q * tx, y = by - hgt * q; line(c, x - 3 * u, y, x + 3 * u, y); }
+    for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * .5 + Math.sin(S.t * .8 + k + i) * .04, L = 38 * u;
+      c.strokeStyle = k % 2 ? '#2d6a4f' : '#40916c'; c.lineWidth = 2 * u; c.beginPath(); c.moveTo(tx, ty); const ex = tx + Math.cos(a) * L * 1.1, ey = ty + Math.sin(a) * L * .5 + L * .35; c.quadraticCurveTo(tx + Math.cos(a) * L * .6, ty + Math.sin(a) * L * .6 - 6 * u, ex, ey); c.stroke();
+      c.lineWidth = 1.2 * u; for (let j = 1; j < 6; j++) { const q = j / 6, px = tx + (ex - tx) * q, py = ty + (ey - ty) * q - Math.sin(q * Math.PI) * 8 * u; line(c, px, py, px + Math.cos(a + 1.2) * 6 * u * (1 - q * .5), py + 5 * u); line(c, px, py, px + Math.cos(a - 1.2) * 6 * u * (1 - q * .5), py + 5 * u); } }
+    c.fillStyle = '#6b4226'; circ(c, tx - 2 * u, ty + 3 * u, 2.4 * u); circ(c, tx + 2.5 * u, ty + 3.5 * u, 2.4 * u);
+  });
+}
+const BARMAN = { s: 1.08, skin: '#e0ac69', hair: '#3b2a1a', shirt: '#48cae4', pants: '#1d3557', style: 'short', beard: true, ph: 1 };
+// el chiringuito visto de frente (escenas): barra de madera, grifos de cerveza, nevera, botellas, techo de cañizo
+function barFront(c, t, ok) {
+  c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, 95, 1, 80, 4);
+  c.fillStyle = '#c8a27a'; c.fillRect(32, -72, 126, 72); c.fillStyle = '#b58b5e'; for (let x = 36; x < 158; x += 8) c.fillRect(x, -72, 1, 72); // pared de tablas
+  [[-62, '#2a9d8f'], [-48, '#e63946']].forEach(([y]) => { c.fillStyle = '#7a4f33'; c.fillRect(40, y + 6, 60, 2); }); // estantes
+  for (let i = 0; i < 7; i++) { const bx = 44 + i * 8; c.fillStyle = ['#2d6a4f', '#9d0208', '#ffb703', '#1d7fb8', '#6a4c93', '#2d6a4f', '#e76f51'][i]; rr(c, bx, -64, 3, 8, 1); rr(c, bx + .8, -66, 1.4, 3, .4); rr(c, bx + 2, -50, 3, 8, 1); } // botellas
+  c.fillStyle = '#dee2e6'; rr(c, 116, -58, 30, 46, 2); c.fillStyle = 'rgba(160,210,240,.8)'; rr(c, 118, -56, 26, 40, 1.5); // nevera
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { c.fillStyle = ['#e63946', '#ffd166', '#06d6a0'][i]; rr(c, 120 + j * 6, -54 + i * 13, 4, 9, 1); }
+  drawPerson(c, 95, -4, BARMAN, t, false, 'down'); // camarero detrás de la barra
+  c.fillStyle = '#ffffff'; c.fillRect(89, -16, 12, 10); // delantal
+  // barra (1,1 m) de madera con encimera
+  c.fillStyle = '#8b5e3c'; c.fillRect(30, -29, 130, 29); c.fillStyle = '#7a4f33'; for (let x = 34; x < 160; x += 9) c.fillRect(x, -26, 1.2, 26);
+  c.fillStyle = '#f1e3c8'; rr(c, 27, -32, 136, 4, 1.2); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(29, -31.4, 132, .8);
+  // grifos de cerveza y lector de la pulsera
+  c.fillStyle = '#adb5bd'; c.fillRect(126, -42, 10, 10); [128, 134].forEach(x => { c.fillStyle = '#6c757d'; c.fillRect(x - .6, -46, 1.2, 6); c.fillStyle = '#212529'; rr(c, x - 1, -52, 2, 6, .6); });
+  c.fillStyle = '#212529'; rr(c, 47, -38, 8, 6, 1); c.fillStyle = '#495057'; rr(c, 48, -37, 6, 3, .5); c.fillStyle = ok ? '#06d6a0' : '#e63946'; circ(c, 53, -33.5, .8);
+  if (ok) { c.fillStyle = 'rgba(6,214,160,.35)'; circ(c, 53, -33.5, 2.5); }
+  // techo de cañizo con postes y cartel
+  c.fillStyle = '#8d6e4a'; c.fillRect(28, -86, 4, 86); c.fillRect(158, -86, 4, 86);
+  c.fillStyle = '#c9a66b'; c.fillRect(20, -92, 150, 9); c.strokeStyle = '#a8844c'; c.lineWidth = .6; for (let x = 21; x < 170; x += 2.2) line(c, x, -92, x + .5, -83);
+  c.fillStyle = '#d8b67a'; for (let x = 20; x < 170; x += 3) poly(c, [x, -83, x + 3, -83, x + 1.5, -79 - (x % 7) * .4]); // flecos de paja
+  c.fillStyle = '#1d7fb8'; rr(c, 76, -102, 38, 11, 3); text(c, 'BAR 🍹', 95, -96.5, 6.5, '#fff');
+}
+// 1) pedir en la barra (ventanas de siempre), 2) pagar con la pulsera, 3) comer en la terraza
+function barStart() {
+  if (!barOpen()) { say('camarero', 'El bar está cerrado. Abre mañana a las diez.'); return; }
+  const order = { tapas: [], drinks: { adrian: BAR_DRINKS.agua } };
+  say('camarero', '¡Hola! Todo incluido. ¿Qué queréis?');
+  const pickTapa = n => {
+    const left = TAPAS.filter(tp => !order.tapas.includes(tp));
+    const opts = left.map(tp => ({ id: tp.id, label: tp.n, icon: tapaIcon(tp.id), say: tp.n, style: 'background:#fff3e0;color:#333;box-shadow:0 4px 0 #e0c9a6;font-size:19px' }));
+    if (n >= 2) opts.push({ id: 'ya', label: '✅ Ya está', cls: 'orange', say: 'Ya está' });
+    const q = n === 0 ? '¿Qué ración quieres?' : n === 1 ? '¿Y otra ración?' : '¿Otra más o ya está?';
+    choicePanel('🍤', q, opts, id => {
+      if (id !== 'ya') order.tapas.push(TAPAS.find(tp => tp.id === id));
+      if (id === 'ya' || order.tapas.length >= 3) pickDrink('papa'); else pickTapa(order.tapas.length);
+    }, { noCancel: n > 0, voice: q + ' ' + left.map(tp => tp.n).join('. ') });
+  };
+  const pickDrink = who => {
+    const q = who === 'papa' ? '¿Qué bebe Papá?' : '¿Qué bebe Mamá?';
+    choicePanel(who === 'papa' ? '👨' : '👩', q, [{ id: 'coca', label: '🥤 Coca-Cola', say: 'Coca-Cola' }, { id: 'cerveza', label: '🍺 Cerveza', cls: 'orange', say: 'Cerveza' }], id => {
+      order.drinks[who] = BAR_DRINKS[id];
+      if (who === 'papa') pickDrink('mama'); else { say('camarero', 'Y para ti, agua.'); barPayScene(order); }
+    }, { noCancel: true, voice: q + ' Coca-Cola o cerveza.' });
+  };
+  pickTapa(0);
+}
+function barPayScene(order) {
+  let T = 0, tapT = -1, idle = 0, hintOn = true, nextVoice = 10, said = false;
+  const HC = 'Acerca la pulsera al lector';
+  enterScene({
+    tap() { if (tapT < 0 && T > 1.4) { tapT = T; hintOn = false; } },
+    update(dt) {
+      T += dt;
+      if (tapT < 0 && T > 1.4) { idle += dt; if (!hintOn && idle > 5) { hintOn = true; nextVoice = idle + 10; speak(HC, 'mama'); } else if (hintOn && idle > nextVoice) { nextVoice = idle + 10; speak(HC, 'mama'); } }
+      if (tapT >= 0) { const a0 = T - dt - tapT, a1 = T - tapT; if (cross(a0, a1, .8)) sfx.bip(); if (cross(a0, a1, 1.1) && !said) { said = true; say('camarero', 'Todo incluido. ¡Gracias! Os lo llevo a la mesa.'); } }
+      if (tapT >= 0 && T - tapT > 3.4) { leaveScene(); barEatScene(order); }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, u = fitCs(W, H, 190, 112, 165), oy = H * .86, ox = W / 2 - 95 * u;
+      barBg(c, W, H, oy, u);
+      c.save(); c.translate(ox, oy); c.scale(u, u);
+      const a = tapT >= 0 ? T - tapT : -1, ok = a > .8;
+      barFront(c, t, ok);
+      // la familia llega andando; Adrian acerca la pulsera al lector
+      const walk = smooth(clamp(T / 1.3, 0, 1));
+      [[MAMA, 4], [PAPA, 24], [ADRIAN, 52]].forEach(([L, bx], i) => {
+        const x = lerp(-ox / u - 20 - i * 14, bx, walk);
+        if (L === ADRIAN && a >= 0) {
+          const k = a < .7 ? smooth(a / .7) : a < 1.6 ? 1 : 1 - smooth(clamp((a - 1.6) / .5, 0, 1));
+          const hx = lerp(9, (52 - x) / L.s, k), hy = lerp(-15, (-36 - 0) / L.s, k);
+          const hand = drawPersonArm(c, x, 2, L, L.s, t, 1, hx, hy, 'right');
+          c.fillStyle = '#4361ee'; rr(c, hand.x - 1.6, hand.y + .6, 3.2, 2.4, .7); // pulsera
+        } else drawPerson(c, x, 2, L, t, walk < 1, walk < 1 ? 'right' : L === ADRIAN ? 'up' : 'right');
+      });
+      c.restore();
+      if (ok && a < 2.2) outlinedText(c, '¡Bip! ✅ Todo incluido', W / 2, oy - 120 * u, 24, '#fff', '#06a77d');
+      if (tapT < 0 && T > 1.4 && hintOn) drawTapHint(c, ox + 66 * u, oy - 52 * u, Math.min(u, 2.2), t);
+      sceneTitle(c, '🍹 Bar de la piscina', tapT < 0 && T > 1.4 ? '👆 Toca la pantalla para acercar la pulsera' : '');
+    }
+  });
+  speak(HC, 'mama');
+}
+// terraza: mesa con sombrilla; las raciones en el centro y cada uno coge con la mano; luego beben
+function barEatScene(order) {
+  const phases = [...order.tapas.map(tp => ({ k: 'tapa', tp })), { k: 'beb' }, { k: 'end' }];
+  let ph = 0, T = 0, wait = 0;
+  const left = order.tapas.map(() => 1);
+  const DUR = 4.5, BEB = 3;
+  enterScene({
+    tap() { },
+    update(dt) {
+      T += dt; const P = phases[ph];
+      if (P.k === 'end') { if (T > 2.6) { leaveScene(); backInRoom('bar'); poolParents(0, true); } return; }
+      const dur = P.k === 'beb' ? BEB : DUR;
+      if (!wait && T < dur - .3 && Math.floor(T / .6) !== Math.floor((T - dt) / .6)) P.k === 'beb' ? sfx.glu() : sfx.bite();
+      if (P.k === 'tapa') left[ph] = Math.max(0, 1 - T / (DUR - .3));
+      if (T > dur && !wait) {
+        wait = 1;
+        if (P.k === 'tapa') { S.full = clamp(S.full + P.tp.f, 0, 100); S.joy = clamp(S.joy + P.tp.j, 0, 100); S.bladder = clamp(S.bladder + 4, 0, 100); S.pooLoad += P.tp.f; S.eats.push(P.tp.n); passTime(10); say('adrian', `${P.tp.n} se acabó ${P.tp.e}`); }
+        else { S.bladder = clamp(S.bladder + 18, 0, 100); S.lastDrink = S.time; S.joy = clamp(S.joy + 3, 0, 100); S.eats.push('Agua'); passTime(5); say('adrian', 'Agua se acabó 💧'); }
+      }
+      if (wait && T > dur + 2.2) { ph++; T = 0; wait = 0; if (phases[ph].k === 'end') say('adrian', 'Comer se acabó 🍽️'); }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, u = fitCs(W, H, 140, 105, 165), oy = H * .86, ox = W / 2;
+      barBg(c, W, H, oy, u);
+      c.save(); c.translate(ox, oy); c.scale(u, u);
+      // sombrilla de la terraza
+      c.fillStyle = '#8d6e63'; c.fillRect(-1, -92, 2, 72); c.fillStyle = '#bcaaa4'; c.fillRect(-1, -92, .7, 72);
+      for (let i = 0; i < 10; i++) { const a0 = i / 10, a1 = (i + 1) / 10; c.fillStyle = i % 2 ? '#fff' : '#1d7fb8'; poly(c, [0, -104, -66 + a0 * 132, -86 + Math.sin(a0 * Math.PI) * 5, -66 + a1 * 132, -86 + Math.sin(a1 * Math.PI) * 5]); }
+      for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#1d7fb8' : '#fff'; c.beginPath(); c.arc(-66 + (i + .5) * 13.2, -86 + Math.sin((i + .5) / 10 * Math.PI) * 5, 3.3, 0, Math.PI); c.fill(); }
+      // sillas de terraza (respaldo de lamas) y la familia sentada
+      const seat = { mama: 14, adrian: 19, papa: 14 }, xs = { mama: -38, adrian: 0, papa: 38 }, L = { adrian: ADRIAN, papa: PAPA, mama: MAMA };
+      FAMILY.forEach(w => { const x = xs[w], sy = -seat[w]; c.fillStyle = '#9aa3ab'; rr(c, x - 10, sy - 22, 20, 24, 2); c.fillStyle = '#e9ecef'; for (let k = 0; k < 4; k++) rr(c, x - 8, sy - 20 + k * 4, 16, 2.6, 1); });
+      const P = phases[ph], top = -20, n = order.tapas.length, plates = order.tapas.map((tp, i) => ({ x: (i - (n - 1) / 2) * 20, tp, k: i < ph ? 0 : i === ph && P.k === 'tapa' ? left[i] : i < ph + 1 && P.k !== 'tapa' ? 0 : 1 }));
+      const eating = !wait && P.k !== 'end' && T < (P.k === 'beb' ? BEB : DUR) - .3;
+      const dx = { mama: -50, adrian: 10, papa: 50 };
+      FAMILY.forEach((w, wi) => {
+        const Lw = L[w], s = Lw.s, x = xs[w], y = -seat[w] + 13 * s, side = w === 'papa' ? -1 : 1;
+        const cyc = (t * 1.4 + wi * .33) % 1;
+        let tx, ty;
+        if (eating && P.k === 'tapa') { const pl = plates[ph], toMouth = cyc > .5; tx = toMouth ? side * 3 : (pl.x - x) / s; ty = toMouth ? -30 : (top - 2 - y) / s; }
+        else if (eating && P.k === 'beb') { const up = cyc > .4; tx = up ? side * 3 : (dx[w] - x) / s; ty = up ? -30 : (top - 5 - y) / s; }
+        else { tx = side * 9; ty = (top - 1 - y) / s; }
+        const hand = drawPersonArm(c, x, y, Lw, s, t, side, tx, ty, 'down');
+        if (eating && P.k === 'beb' && cyc > .4) drinkDraw(c, order.drinks[w].id, hand.x, hand.y + 2, .55, Math.max(.1, 1 - T / (BEB - .3)));
+      });
+      // mesa de terraza (75 cm) con mantel de cuadros azules
+      const tw = 124;
+      c.fillStyle = '#e9e9e9'; rr(c, -tw / 2, top, tw, 3, 1);
+      c.fillStyle = '#fff'; c.fillRect(-tw / 2, top + 1.5, tw, 14);
+      c.fillStyle = 'rgba(29,127,184,.55)'; for (let x = -tw / 2; x < tw / 2; x += 8) { c.fillRect(x, top + 1.5, 4, 14); } for (let yy = top + 3; yy < top + 15; yy += 6) c.fillRect(-tw / 2, yy, tw, 3);
+      c.fillStyle = '#adb5bd'; c.fillRect(-tw / 2 + 5, top + 15.5, 3, 4.5); c.fillRect(tw / 2 - 8, top + 15.5, 3, 4.5);
+      plates.forEach(pl => { if (pl.k > 0) tapaDraw(c, pl.tp.id, pl.x, top + .5, 8, pl.k); else { c.fillStyle = '#fff'; ell(c, pl.x, top + .5, 8, 2.6); c.fillStyle = '#eef1f3'; ell(c, pl.x, top + .6, 5.6, 1.8); } });
+      const drinking = eating && P.k === 'beb';
+      FAMILY.forEach((w, wi) => { if (drinking && ((t * 1.4 + wi * .33) % 1) > .4) return; const k = P.k === 'beb' ? Math.max(.1, 1 - T / (BEB - .3)) : P.k === 'end' ? .1 : 1; drinkDraw(c, order.drinks[w].id, dx[w], top + 1, .85, k); });
+      c.restore();
+      if (eating && Math.floor(t * 2) % 2 === 0) outlinedText(c, P.k === 'beb' ? '¡Glu, glu! 🥤' : '¡Ñam, ñam! 😋', W / 2, oy - 118 * u, 22, '#fff', '#b5452b');
+      sceneTitle(c, '🍹 Terraza del bar', P.k === 'tapa' ? P.tp.n : P.k === 'beb' ? 'A beber' : '');
+    }
+  });
+}
+// en la zona de piscinas (vista desde arriba): chiringuito con barra, techo de cañizo y terraza
+function barObjs(o) {
+  o.push({ id: 'bar', label: '🍹 Bar', ask: '¿Ir al bar?', hit: [56, 352, 196, 118], spot: { x: 155, y: 470 }, block: [64, 396, 182, 54], ys: 450, act: barStart, draw(c, t) {
+    c.fillStyle = SHADOW; poly(c, [70, 450, 250, 450, 268, 470, 88, 470]);
+    box3(c, 66, 396, 178, 12, 40, '#b58b5e', '#c8a27a'); // pared del fondo con estantes
+    for (let i = 0; i < 14; i++) { c.fillStyle = ['#2d6a4f', '#9d0208', '#ffb703', '#1d7fb8', '#6a4c93', '#e76f51', '#06d6a0'][i % 7]; rr(c, 76 + i * 11, 376, 4, 9, 1); }
+    c.fillStyle = '#dee2e6'; rr(c, 206, 368, 30, 38, 2); c.fillStyle = 'rgba(160,210,240,.85)'; rr(c, 208, 370, 26, 34, 1.5); // nevera
+    drawPerson(c, 150, 428, BARMAN, t, false, 'down'); c.fillStyle = '#fff'; c.fillRect(144.5, 415, 11, 6); // camarero con delantal
+    box3(c, 66, 436, 178, 14, 30, '#f1e3c8', '#8b5e3c'); c.fillStyle = '#7a4f33'; for (let x = 72; x < 244; x += 10) c.fillRect(x, 422, 1.2, 28); // barra
+    c.fillStyle = '#adb5bd'; c.fillRect(190, 406, 8, 9); c.fillStyle = '#212529'; rr(c, 191, 398, 2, 7, .6); rr(c, 195, 398, 2, 7, .6); // grifos
+    [96, 140, 184].forEach(x => { c.fillStyle = '#6c757d'; c.fillRect(x - .8, 452, 1.6, 12); c.fillStyle = '#e63946'; ell(c, x, 452, 6, 2.5); }); // taburetes
+    c.fillStyle = '#8d6e4a'; [62, 244].forEach(x => c.fillRect(x - 2, 352, 4, 98)); // postes
+    c.fillStyle = '#c9a66b'; c.fillRect(54, 346, 198, 12); c.strokeStyle = '#a8844c'; c.lineWidth = .6; for (let x = 55; x < 252; x += 2.4) line(c, x, 346, x + .6, 358); // techo de cañizo
+    c.fillStyle = '#d8b67a'; for (let x = 54; x < 252; x += 3) poly(c, [x, 358, x + 3, 358, x + 1.5, 362 + (x % 7) * .5]);
+    c.fillStyle = '#1d7fb8'; rr(c, 130, 336, 50, 13, 3); text(c, 'BAR 🍹', 155, 342.5, 8, '#fff');
+  } });
+  // terraza: mesas redondas con sillas y sombrilla; en una hay gente
+  const looks = S.poolLooks || [];
+  [[312, 462, true], [392, 462, false]].forEach(([x, y, busy], i) => o.push({ id: 'mesa' + i, block: [x - 12, y - 6, 24, 12], ys: y + 6, draw(c, t) {
+    c.fillStyle = SHADOW; ell(c, x + 10, y + 8, 28, 9);
+    [[-16, 0], [16, 0], [0, -12]].forEach(([dx, dy]) => { c.fillStyle = '#c9ccd1'; rr(c, x + dx - 5, y + dy - 10, 10, 12, 2); c.fillStyle = '#e9ecef'; rr(c, x + dx - 4, y + dy - 3, 8, 5, 1.5); });
+    if (busy && looks[3]) { drawSeated(c, x - 16, y - 3, looks[3], looks[3].s, t, { arms: 'front' }); drawSeated(c, x + 16, y - 3, looks[6] || looks[3], (looks[6] || looks[3]).s, t, { arms: 'front' }); }
+    c.fillStyle = '#adb5bd'; c.fillRect(x - 1.2, y - 10, 2.4, 14); c.fillStyle = '#f8f9fa'; ell(c, x, y - 10, 14, 5); c.fillStyle = '#dee2e6'; ell(c, x, y - 9, 14, 4.2); c.fillStyle = '#f8f9fa'; ell(c, x, y - 10.4, 13, 4.2);
+    if (busy) { tapaDraw(c, 'calamares', x - 3, y - 11, 5, .7); drinkDraw(c, 'cerveza', x + 7, y - 10, .6, .6); }
+    c.fillStyle = '#8d6e63'; c.fillRect(x - .8, y - 52, 1.6, 42);
+    for (let k = 0; k < 8; k++) { const a0 = k / 8, a1 = (k + 1) / 8; c.fillStyle = k % 2 ? '#fff' : (i ? '#e76f51' : '#1d7fb8'); poly(c, [x, y - 60, x - 26 + a0 * 52, y - 47 + Math.sin(a0 * Math.PI) * 3, x - 26 + a1 * 52, y - 47 + Math.sin(a1 * Math.PI) * 3]); }
+  } }));
+}
 function poolObjs(o) {
   const looks = S.poolLooks || (S.poolLooks = Array.from({ length: 7 }, (_, i) => { const L = randLook(i < 4); const tr = pick(['#264653', '#e9c46a', '#9b5de5', '#00bbf9', '#f15bb5', '#2a9d8f']); return Object.assign(L, { shirt: i % 3 === 2 ? tr : L.skin, pants: L.skin, trunks: tr }); }));
   o.push({ id: 'salida', label: '🏨 Hotel', ask: '¿Volver al hotel?', hit: [415, -66, 70, 76], spot: { x: 450, y: 22 }, act: exitPool });
@@ -3556,7 +3815,6 @@ function poolObjs(o) {
   tumb(POOL_TUMB.papa.x, POOL_TUMB.papa.y, '#90e0ef', '#457b9d', null, true); tumb(POOL_TUMB.mama.x, POOL_TUMB.mama.y, '#90e0ef', '#2a9d8f', null, true); umbrella(696, 446, '#e63946');
   tumb(780, 452, '#ffd6a5', '#f4a261', looks[4]); umbrella(806, 446, '#0077b6');
   [[70, 52], [140, 52], [210, 52]].forEach(([x, y], i) => { tumb(x, y, i < 3 ? '#caffbf' : '#ffd6a5', i % 3 === 1 ? '#e9c46a' : null, i === 1 ? looks[5] : i === 4 ? looks[6] : null); if (i % 2 === 0) umbrella(x + 60, y - 4, i < 3 ? '#2a9d8f' : '#e76f51'); });
-  [[90, 452], [160, 452], [230, 452]].forEach(([x, y]) => tumb(x, y, '#bde0fe', null));
   // palmeras: tronco curvo con anillos, hojas con foliolos, cocos y sombra de hojas en el suelo
   [[30, 470, 1], [870, 470, -1], [880, 245, -1], [30, 120, 1]].forEach(([x, y, lean], i) => o.push({ id: 'palmera' + i, block: [x - 5, y - 4, 10, 8], ys: y + 4, draw(c, t) {
     const tx = x + lean * 10, ty = y - 76;
@@ -3608,6 +3866,7 @@ function poolObjs(o) {
     const x = x0 + Math.sin(t * .5 + ph) * 18, y = y0 + Math.cos(t * .4 + ph) * 8;
     drawWading(c, x, y, looks[2 + i], t, true, Math.cos(t * .5 + ph) > 0 ? 'right' : 'left');
   } }));
+  barObjs(o); // chiringuito con barra y terraza (abajo a la izquierda)
   wsObjs(o); // torre de los toboganes de agua y su piscina de caída
 }
 /* ---------- TOBOGANES DE AGUA (piscinas, parte 2) ----------

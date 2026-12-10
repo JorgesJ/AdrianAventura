@@ -5692,12 +5692,26 @@ function updAsk(url) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && waitPerm) { waitPerm = false; go(); } });
 }
 
+/* ---------- Botón "Atrás" de Android: pregunta "¿Salir del juego?" (Sí/No) ---------- */
+function backAsk() {
+  const box = $('#quit'), card = $('#quitCard');
+  if (LOCKED) { exitApp(); return; } // bloqueado por el TIMER: se cierra sin preguntar
+  if (!box.hidden) { box.hidden = true; return; } // si ya está la pregunta, "Atrás" otra vez = No
+  card.innerHTML = `<div class="big-emoji">🚪</div><h2>¿Salir del juego?</h2>
+    <div class="row"><button class="btn big" data-p="yes">✅ Sí</button><button class="btn big ghost" data-p="no">❌ No</button></div>`;
+  box.hidden = false;
+  speak('¿Salir del juego?', 'mama');
+  card.querySelector('[data-p="yes"]').onclick = () => { box.hidden = true; persist(); exitApp(); };
+  card.querySelector('[data-p="no"]').onclick = () => { speak('No', 'adrian'); box.hidden = true; };
+}
+
 /* ---------- Pantalla de inicio ---------- */
 const HEIGHTS = [1.00, 1.10, 1.20, 1.30, 1.40, 1.50];
 (function title() {
   showKidInfo();
   $('#btnData').onclick = () => openProfile();
   setTimeout(checkUpdate, 1500); // ¿hay una versión nueva del juego?
+  try { if (isAndroid()) window.Capacitor.addListener('App', 'backButton', backAsk); } catch (e) { }
   $('#btnStart').onclick = () => {
     $('#title').hidden = true; $('#title').classList.remove('show'); hudEl.hidden = false;
     newDay(); S.zone = null;

@@ -85,6 +85,8 @@ details li{margin:4px 0}
 /* Mis datos */
 #profile{z-index:15}
 #upd{z-index:30}
+#quit{z-index:32}
+#quitCard h2{text-align:center}
 #updCard h2{text-align:center}
 #lock{z-index:40;background:rgba(0,30,50,.92)}
 #lockCard h2{text-align:center;font-size:30px;line-height:1.2;color:#e63946}

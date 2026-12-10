@@ -3236,34 +3236,8 @@ const KIDS_EQ = {
   tirolina: { id: 'tirolina', name: 'Tirolina', emoji: '🚡', secs: 30 },
   // el balancín tiene su propia escena (seesawPlay): se elige Papá o Mamá y cada toque = Adrian se impulsa y sube
   balancin: { id: 'balancin', name: 'Balancín', emoji: '⚖️', secs: 30 },
-  arenero: {
-    id: 'arenero', name: 'Arenero', emoji: '🏖️', taps: 5, secs: 15, fit: [100, 60], rubber: 0, waitX: -60,
-    hint: 'Toca la pantalla para llenar el cubo de arena', short: 'Toca para echar arena al cubo', play: 'Haciendo castillos',
-    tapSfx() { sfx.scratch(); noise(.25, { f: 'bandpass', freq: 2500, vol: .12, when: .05 }); },
-    playSfx(T0, T) { if (cross(T0, T, .1) || Math.floor((T - .1) / 4.5) !== Math.floor((T0 - .1) / 4.5)) sfx.thump(); else if (Math.floor(T / .7) !== Math.floor(T0 / .7)) sfx.scratch(); },
-    castle(c, x, y, u, g) {
-      if (g <= 0) return; c.save(); c.translate(x, y); c.scale(g, g);
-      c.fillStyle = '#d4a373'; poly(c, [-6 * u, 0, 6 * u, 0, 5 * u, -9 * u, -5 * u, -9 * u]);
-      for (let i = -1; i <= 1; i++) c.fillRect(i * 3.6 * u - 1.2 * u, -11.5 * u, 2.4 * u, 2.6 * u);
-      c.strokeStyle = '#555'; c.lineWidth = .5 * u; line(c, 0, -11.5 * u, 0, -17 * u); c.fillStyle = '#e63946'; poly(c, [0, -17 * u, 4 * u, -15.5 * u, 0, -14 * u]);
-      c.restore();
-    },
-    frame(c, t, u, x0, y) { c.fillStyle = '#f2d49b'; ell(c, x0, y - 9 * u, 48 * u, 3 * u); },
-    actor(c, t, u, x0, y, L, st) {
-      const dig = (st.auto == null ? st.k * 5 : st.auto * 2.2) * Math.PI;
-      drawSeated(c, x0 - 24 * u, y - 10 * u, L, L.s * u, t, { arms: 'dig', dig: dig + t * 3 });
-      if (st.auto == null || st.auto < .1) { // cubo que se va llenando
-        const bx = x0, by = y - 9 * u; c.fillStyle = '#4361ee'; poly(c, [bx - 5 * u, by, bx + 5 * u, by, bx + 6.5 * u, by - 10 * u, bx - 6.5 * u, by - 10 * u]);
-        c.fillStyle = '#d4a373'; const k = st.auto == null ? st.k : 1; if (k > .05) c.fillRect(bx - 6 * u, by - 10 * u, 12 * u, Math.min(1, k) * 2.5 * u);
-        c.strokeStyle = '#3a0ca3'; c.lineWidth = .6 * u; c.beginPath(); c.arc(bx, by - 10 * u, 6 * u, Math.PI, TAU); c.stroke();
-      } else {
-        const n = Math.min(3, 1 + Math.floor(st.auto / 4.5));
-        for (let i = 0; i < n; i++) this.castle(c, x0 + i * 16 * u, y - 9 * u, u, clamp((st.auto - i * 4.5) / .6, 0, 1));
-        c.fillStyle = '#4361ee'; poly(c, [x0 + 40 * u, y - 19 * u, x0 + 50 * u, y - 19 * u, x0 + 51.5 * u, y - 9 * u, x0 + 38.5 * u, y - 9 * u]); // cubo boca abajo
-      }
-      c.fillStyle = '#8d5524'; c.fillRect(x0 - 50 * u, y - 8 * u, 100 * u, 8 * u); c.fillStyle = '#a0522d'; c.fillRect(x0 - 50 * u, y - 8 * u, 100 * u, 2 * u); // borde de madera (tapa las piernas)
-    },
-  },
+  // el arenero tiene su propia escena (sandPlay): cada toque = una palada al cubo; lleno, un toque = castillo
+  arenero: { id: 'arenero', name: 'Arenero', emoji: '🏖️', secs: 30 },
 };
 
 // jugar: (esperar turno) → tocar la pantalla → jugar con contador → "X se acabó"
@@ -4213,12 +4187,180 @@ function seesawPlay(eq, partner) {
   });
 }
 
+/* ---------- ARENERO (vista de lado; se juega tocando) ----------
+   Cada toque = una palada de arena al cubo (4 paladas). Lleno: un toque = vuelca el cubo y sale un castillo.
+   Después Adrian se arrastra sentado un poco hacia atrás y empieza otro. A veces hay otro niño jugando al fondo (no se espera turno).
+   30 s desde el primer toque. Al acabar el tiempo: "Última vez" y se acaba al hacer ese castillo. */
+const SAND = { fills: 4, slots: 5, step: 14, dig: .9, castle: 1.7, scoot: .6 };
+// cubo: (x, base) = centro de abajo; fill 0..1; rot = girado (Math.PI = boca abajo)
+function drawBucket(c, x, base, u, fill, rot, col = '#4361ee', dark = '#2b3a9e') {
+  c.save(); c.translate(x, base - 4 * u); c.rotate(rot);
+  c.fillStyle = col; poly(c, [-3.2 * u, 4 * u, 3.2 * u, 4 * u, 4.3 * u, -4 * u, -4.3 * u, -4 * u]);
+  c.fillStyle = dark; poly(c, [-3.2 * u, 4 * u, -2 * u, 4 * u, -2.8 * u, -4 * u, -4.3 * u, -4 * u]); // sombra
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(1.2 * u, -3 * u, .8 * u, 6 * u); // brillo
+  c.fillStyle = dark; rr(c, -4.6 * u, -4.6 * u, 9.2 * u, 1.4 * u, .6 * u); // borde
+  c.fillStyle = '#1b2a6b'; ell(c, 0, -4.6 * u, 4 * u, .9 * u); // boca
+  if (fill > 0) { c.fillStyle = '#d9b26f'; ell(c, 0, -4.6 * u, 3.8 * u * Math.min(1, .5 + fill * .5), .8 * u); if (fill >= 1) { c.fillStyle = '#e8c88c'; c.beginPath(); c.ellipse(0, -4.8 * u, 3.6 * u, 1.6 * u, 0, Math.PI, TAU); c.fill(); } }
+  c.strokeStyle = '#ced4da'; c.lineWidth = .5 * u; c.beginPath(); c.ellipse(0, -4.4 * u, 4.4 * u, 4 * u, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); // asa
+  c.restore();
+}
+// castillo de arena (la forma del cubo, boca abajo, con almenas); g = cuánto se ve (0..1)
+function drawSandCastle(c, x, base, u, g) {
+  if (g <= 0) return; c.save(); c.globalAlpha = Math.min(1, g); c.translate(x, base);
+  c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, .8 * u, 0, 6 * u, 1.2 * u);
+  c.fillStyle = '#e0b878'; poly(c, [-4.3 * u, 0, 4.3 * u, 0, 3.2 * u, -8 * u, -3.2 * u, -8 * u]);
+  c.fillStyle = '#c99b55'; poly(c, [-4.3 * u, 0, -2.8 * u, 0, -2 * u, -8 * u, -3.2 * u, -8 * u]); // lado en sombra
+  c.strokeStyle = 'rgba(150,105,50,.35)'; c.lineWidth = .35 * u; line(c, -4 * u, -2.6 * u, 4 * u, -2.6 * u); line(c, -3.6 * u, -5.4 * u, 3.6 * u, -5.4 * u); // marcas del cubo
+  c.fillStyle = '#e0b878'; for (let i = -1; i <= 1; i++) c.fillRect(i * 2.3 * u - .9 * u, -9.6 * u, 1.8 * u, 1.8 * u); // almenas
+  c.fillStyle = '#7a5230'; c.fillRect(-.5 * u, -5.2 * u, 1 * u, 1.6 * u); // ventanita
+  c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(1.4 * u, -7.5 * u, .6 * u, 6.5 * u);
+  c.restore();
+}
+// pala de juguete: mango desde la mano con un ángulo; la arena va en la pala si carry
+function drawShovel(c, hx, hy, u, ang, carry) {
+  c.save(); c.translate(hx, hy); c.rotate(ang); c.lineCap = 'round';
+  c.strokeStyle = '#f4a261'; c.lineWidth = .9 * u; line(c, -1 * u, 0, 5.5 * u, 0);
+  c.fillStyle = '#e63946'; poly(c, [5 * u, -1.6 * u, 8.6 * u, -1.9 * u, 9 * u, 1.9 * u, 5 * u, 1.6 * u]);
+  if (carry) { c.fillStyle = '#d9b26f'; c.beginPath(); c.ellipse(7 * u, -1.6 * u, 2 * u, 1.1 * u, 0, Math.PI, TAU); c.fill(); }
+  c.restore();
+  return { x: hx + Math.cos(ang) * 7.5 * u, y: hy + Math.sin(ang) * 7.5 * u };
+}
+function sandPlay(eq) {
+  if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
+  const HC = 'Toca la pantalla para llenar el cubo', HT = 'Toca para hacer el castillo';
+  const friend = Math.random() < .5 ? randLook(true) : null;
+  let T = 0, started = false, last = false, endT = 0, ended = false, ph = 'play', cs = 1;
+  let fill = 0, anim = null, queued = false, slot = 0, idle = 0, hintOn = true, nextVoice = 10, seenFull = false;
+  const castles = []; // { i: posición, t: cuándo apareció }
+  speak(HC, 'mama');
+  const finish = () => { ph = 'end'; endT = 0; say('adrian', `${eq.name} se acabó ${eq.emoji}`); };
+  const dig = () => { anim = { k: 'dig', t: 0, poured: false }; sfx.scratch(); };
+  enterScene({
+    tap() {
+      if (ph !== 'play') return;
+      idle = 0; hintOn = false;
+      if (!started) { started = true; T = 0; }
+      if (!anim && fill < SAND.fills) dig();
+      else if (anim && anim.k === 'dig' && anim.t > SAND.dig * .65 && fill < SAND.fills - 1) queued = true;
+      else if (!anim && fill >= SAND.fills) { anim = { k: 'castle', t: 0, ev: 0 }; }
+    },
+    update(dt) {
+      T += dt;
+      if (ph === 'end') {
+        endT += dt;
+        if (endT > 3.5 && !ended) { ended = true; leaveScene(); passTime(6); S.joy = clamp(S.joy + 8, 0, 100); backInRoom(eq.id); benchParents(); say('mama', 'Hay que lavarse las manos.'); }
+        return;
+      }
+      if (anim) {
+        anim.t += dt;
+        if (anim.k === 'dig') {
+          if (!anim.poured && anim.t > SAND.dig * .8) { anim.poured = true; fill++; noise(.3, { f: 'bandpass', freq: 2500, vol: .12, a: .05 }); }
+          if (anim.t >= SAND.dig) {
+            anim = null;
+            if (fill >= SAND.fills && !seenFull) { seenFull = true; hintOn = true; idle = 0; nextVoice = 10; speak(HT, 'mama'); }
+            if (queued) { queued = false; if (fill < SAND.fills) dig(); }
+          }
+        } else if (anim.k === 'castle') {
+          const a = anim.t / SAND.castle;
+          if (anim.ev === 0 && a > .53) { anim.ev = 1; sfx.thump(); }
+          if (anim.ev === 1 && a > .6) { anim.ev = 2; tone(700, .06, { type: 'triangle', vol: .08 }); tone(700, .06, { type: 'triangle', vol: .08, when: .15 }); } // palmaditas
+          if (anim.ev === 2 && a > .72) { anim.ev = 3; const i = Math.min(slot, SAND.slots - 1); for (let j = castles.length - 1; j >= 0; j--) if (castles[j].i === i) castles.splice(j, 1); castles.push({ i, t: T }); noise(.2, { f: 'bandpass', freq: 1200, vol: .1 }); }
+          if (a >= 1) {
+            fill = 0;
+            if (last) { anim = null; finish(); return; }
+            if (slot < SAND.slots - 1) { anim = { k: 'scoot', t: 0 }; sfx.rustle(); } else anim = null;
+          }
+        } else if (anim.k === 'scoot' && anim.t >= SAND.scoot) { slot++; anim = null; }
+      } else if (ph === 'play') { // si no toca: vuelve a salir la mano y Mamá lo repite
+        idle += dt; const hv = () => speak(fill >= SAND.fills ? HT : HC, 'mama');
+        if (!hintOn && idle > 5) { hintOn = true; nextVoice = idle + 10; hv(); }
+        else if (hintOn && idle > nextVoice) { nextVoice = idle + 10; hv(); }
+      }
+      if (started && T > eq.secs && !last) {
+        last = true; queued = false;
+        if (!anim && fill === 0) finish();
+        else if (!(anim && anim.k === 'scoot')) speak('Última vez', 'mama');
+        else { anim = null; slot++; finish(); }
+      }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, 150, 62, 165); const u = cs, x0 = W / 2;
+      kidsBg(c, W, H, y, cs, 0);
+      const bx0 = x0 - 72 * u, bx1 = x0 + 58 * u, sy = y - 7 * u, backY = y - 15 * u;
+      // arenero: pared del fondo, arena con motitas
+      c.fillStyle = '#7a3e1d'; c.fillRect(bx0 + 6 * u, backY - 4 * u, bx1 - bx0 - 12 * u, 4 * u); c.fillStyle = '#a0522d'; c.fillRect(bx0 + 6 * u, backY - 4 * u, bx1 - bx0 - 12 * u, 1.2 * u);
+      c.fillStyle = '#e8c88c'; poly(c, [bx0 + 6 * u, backY, bx1 - 6 * u, backY, bx1, y - 4 * u, bx0, y - 4 * u]);
+      c.fillStyle = '#dcb877'; poly(c, [bx0 + 6 * u, backY, bx1 - 6 * u, backY, bx1 - 4 * u, backY + 3 * u, bx0 + 4 * u, backY + 3 * u]);
+      for (let i = 0; i < 120; i++) { const a = (i * .618) % 1, b = (i * .377) % 1; c.fillStyle = i % 3 ? '#cfa765' : '#f3dcab'; circ(c, lerp(bx0 + 6 * u, bx1 - 6 * u, a) + (b - .5) * 8 * u, lerp(backY + 1 * u, y - 4.5 * u, b), .35 * u); }
+      // el otro niño, al fondo, cavando con su cubo rojo y su castillo
+      if (friend) {
+        const fx = x0 + 46 * u, fy = backY + 2 * u, sc = friend.s * u * .9, dg = Math.sin(t * 4);
+        drawSandCastle(c, x0 + 27 * u, fy + 1 * u, u * .9, 1);
+        drawBucket(c, x0 + 37 * u, fy + 1 * u, u * .9, 0, 0, '#e63946', '#a4161a');
+        c.save(); c.translate(fx, fy); c.scale(-1, 1); drawSideSeated(c, 0, 0, friend, sc, { kick: .3, lean: .2, hand: { x: 9, y: -4 + dg * 3 } }); c.restore();
+      }
+      // dónde está Adrian (se arrastra hacia atrás después de cada castillo)
+      const sc0 = anim && anim.k === 'scoot' ? smooth(anim.t / SAND.scoot) : 0;
+      const hx = x0 + 4 * u - (slot + sc0) * SAND.step * u, hy = sy - .5 * u - (sc0 > 0 ? Math.sin(sc0 * Math.PI) * 1.2 * u : 0);
+      const spotX = i => x0 + 18 * u - i * SAND.step * u; // donde se hace el castillo i
+      castles.forEach(k => drawSandCastle(c, spotX(k.i), sy + .5 * u, u, 1));
+      // cubo, pala y manos según lo que esté haciendo
+      const bX = spotX(Math.min(slot, SAND.slots - 1)), S2 = ADRIAN.s * u;
+      let bucket = { x: bX, base: sy + .5 * u, rot: 0, fill: fill / SAND.fills }, hand = { x: hx + 9 * u, y: sy - 7 * u }, shovel = { ang: .5, carry: false, show: true }, lean = .05, pour = 0;
+      if (anim && anim.k === 'dig') {
+        const s = anim.t / SAND.dig, rest = { x: hx + 9 * u, y: sy - 7 * u }, dg = { x: hx + 7 * u, y: sy - 3 * u }, top = { x: bX - 9 * u, y: sy - 13 * u };
+        if (s < .3) { const k = smooth(s / .3); hand = { x: lerp(rest.x, dg.x, k), y: lerp(rest.y, dg.y, k) }; shovel.ang = lerp(.5, 1.1, k); lean = lerp(.05, .25, k); }
+        else if (s < .7) { const k = smooth((s - .3) / .4); hand = { x: lerp(dg.x, top.x, k), y: lerp(dg.y, top.y, k) - Math.sin(k * Math.PI) * 3 * u }; shovel.ang = lerp(1.1, .05, k); shovel.carry = true; lean = lerp(.25, .2, k); }
+        else { const k = (s - .7) / .3; hand = { x: lerp(top.x, rest.x, smooth(Math.max(0, k - .5) * 2)), y: lerp(top.y, rest.y, smooth(Math.max(0, k - .5) * 2)) }; shovel.ang = k < .5 ? lerp(.05, 1.4, smooth(k * 2)) : lerp(1.4, .5, smooth((k - .5) * 2)); shovel.carry = k < .3; pour = k < .6 ? k : 0; lean = .2; }
+      } else if (anim && anim.k === 'castle') {
+        const a = anim.t / SAND.castle; shovel.show = false; lean = .3;
+        let up = 0, rot = 0;
+        if (a < .2) up = smooth(a / .2) * 6;
+        else if (a < .45) { up = 6; rot = smooth((a - .2) / .25) * Math.PI; }
+        else if (a < .53) { up = 6 * (1 - smooth((a - .45) / .08)); rot = Math.PI; }
+        else if (a < .72) { up = 0; rot = Math.PI; }
+        else if (a < .88) { up = smooth((a - .72) / .16) * 12; rot = Math.PI; }
+        else { up = 12; rot = Math.PI * (1 - smooth((a - .88) / .12)); }
+        const pat = a >= .53 && a < .72 ? Math.abs(Math.sin((a - .53) / .19 * Math.PI * 2)) * 2 * u : 0;
+        bucket = { x: bX, base: sy + .5 * u - up * u, rot, fill: a < .5 ? 1 : 0 };
+        hand = { x: bX - 4.5 * u, y: sy - 4 * u - up * u - pat };
+      } else if (anim && anim.k === 'scoot') {
+        const nX = spotX(slot + 1), k = smooth(anim.t / SAND.scoot);
+        bucket = { x: lerp(bX, nX, k), base: sy + .5 * u - Math.sin(k * Math.PI) * 4 * u, rot: 0, fill: 0 };
+        hand = { x: bucket.x - 4.5 * u, y: bucket.base - 4 * u }; shovel.show = false;
+      }
+      const last2 = anim && anim.k === 'castle' && anim.t / SAND.castle >= .72; // al levantar el cubo se ve el castillo
+      if (last2) { const i = Math.min(slot, SAND.slots - 1); if (!castles.some(k => k.i === i)) drawSandCastle(c, spotX(i), sy + .5 * u, u, 1); }
+      drawBucket(c, bucket.x, bucket.base, u, bucket.fill, bucket.rot);
+      drawSideSeated(c, hx, hy, ADRIAN, S2, { kick: .25, lean, hand: { x: (hand.x - hx) / S2, y: (hand.y - hy) / S2 } });
+      if (shovel.show) {
+        const tip = drawShovel(c, hand.x, hand.y, u, shovel.ang, shovel.carry);
+        if (pour > 0) for (let i = 0; i < 6; i++) { const f = ((pour * 3 + i / 6) % 1); c.fillStyle = '#d9b26f'; circ(c, tip.x + (i % 3 - 1) * .6 * u, tip.y + f * 5 * u, .5 * u); } // arena cayendo
+      }
+      // pared de delante del arenero (tapa las piernas), con esquinas
+      c.fillStyle = '#7a3e1d'; c.fillRect(bx0, y - 5 * u, bx1 - bx0, 6.5 * u); c.fillStyle = '#a0522d'; c.fillRect(bx0, y - 5 * u, bx1 - bx0, 4.5 * u); c.fillStyle = '#c58b5a'; c.fillRect(bx0, y - 5 * u, bx1 - bx0, 1.1 * u);
+      c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = .35 * u; for (let xx = bx0 + 18 * u; xx < bx1; xx += 26 * u) line(c, xx, y - 3.9 * u, xx, y - .5 * u);
+      [bx0, bx1].forEach(xx => { c.fillStyle = '#6b3415'; c.fillRect(xx - 1.6 * u, y - 7 * u, 3.2 * u, 8.5 * u); c.fillStyle = '#8b4a22'; c.fillRect(xx - 1.6 * u, y - 7 * u, 3.2 * u, 1 * u); });
+      if (ph === 'play' && hintOn && !anim) drawTapHint(c, Math.min(W - 30, bX + 4 * u), sy - 30 * u, Math.min(cs, 2.2), t);
+      const sub = ph !== 'play' || anim ? '' : fill >= SAND.fills ? `👆 ${HT}` : `👆 Toca para llenar el cubo (${fill}/${SAND.fills})`;
+      sceneTitle(c, `${eq.emoji} ${eq.name}`, sub);
+      if (ph === 'play' && started) {
+        const left = Math.max(0, Math.ceil(eq.secs - T));
+        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
+        if (last) outlinedText(c, '¡Última vez!', W / 2, 115, 26, '#e63946', '#fff');
+        else { text(c, `Haciendo castillos: ${castles.length}`, W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff'); }
+      }
+    }
+  });
+}
+
 function kidsAct(id) {
   const eq = KIDS_EQ[id];
   if (id === 'columpio') return swingPlay(eq);
   if (id === 'tobogan') return slidePick(eq);
   if (id === 'red') return netPick(eq);
   if (id === 'tirolina') return zipPick(eq);
+  if (id === 'arenero') return sandPlay(eq);
   if (id !== 'balancin') return kidsPlay(eq);
   S.mode = 'panel';
   showPanel(`<div class="big-emoji">⚖️</div><h2 style="text-align:center">¿Con quién subes al balancín?</h2>

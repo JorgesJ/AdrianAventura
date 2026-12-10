@@ -29,13 +29,13 @@ function outlinedText(c, s, x, y, size, col, stroke = '#000') { c.font = `900 ${
 function emoji(c, e, x, y, size) { c.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(e, x, y); }
 
 /* ---------- screen ---------- */
-let VW = 0, VH = 0, DPR = 1, ZOOM = 1, BASE_ZOOM = 1, UZ = 1; // UZ = zoom con dos dedos
+let VW = 0, VH = 0, DPR = 1, ZOOM = 1, BASE_ZOOM = 1, UZ = 1, ZM = 1; // UZ = zoom con dos dedos · ZM = zoom de cada planta del hotel (1 en el parque)
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   VW = window.innerWidth; VH = window.innerHeight;
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   BASE_ZOOM = clamp(Math.min(VW, VH) / 430, 0.8, 1.6);
-  ZOOM = BASE_ZOOM * UZ;
+  ZOOM = BASE_ZOOM * UZ * ZM;
 }
 window.addEventListener('resize', resize); resize();
 
@@ -94,21 +94,33 @@ const PLACES = [
 
   // ---- COMIDA
   { id: 'racodemar', type: 'food', name: 'Racó de Mar', zone: 'med', a: 70, d: 1290, r: 80, wall: '#ffffff', roof: '#1d6fb8', emoji: '🥘',
-    menu: [M('Paella', '🥘', 14, 55, 0, 8), M('Fideuà', '🍤', 13, 50, 0, 6), M('Crema catalana', '🍮', 5, 15, 0, 8), M('Agua', '💧', 2, 0, 1, 2)] },
+    p1: [M('Paella', '🥘', 9, 30, 0, 6), M('Fideuá', '🍤', 9, 30, 0, 6), M('Ensalada', '🥗', 6, 25, 0, 4), M('Gazpacho', '🍅', 6, 25, 0, 4)],
+    p2: [M('Pescado frito', '🐟', 11, 35, 0, 6), M('Calamares', '🦑', 10, 35, 0, 6), M('Merluza a la plancha', '🐟', 12, 35, 0, 5), M('Pollo al horno', '🍗', 10, 35, 0, 6)],
+    pos: [M('Crema catalana', '🍮', 5, 12, 0, 8), M('Flan', '🍮', 4, 12, 0, 7), M('Helado de vainilla', '🍨', 4, 12, 0, 9), M('Fruta', '🍎', 3, 10, 0, 5)] },
   { id: 'heladeria', type: 'kiosk', name: 'Heladería del Port', zone: 'med', a: 78, d: 830, r: 45, color: '#ff8fab', emoji: '🍦',
     menu: [M('Helado', '🍦', 4, 10, 0, 12), M('Granizado', '🧊', 4, 5, 1, 10), M('Churros', '🥖', 5, 20, 0, 10), M('Agua', '💧', 2, 0, 1, 2)] },
   { id: 'charro', type: 'food', name: 'Hacienda El Charro', zone: 'mex', a: 60, d: 1300, r: 75, wall: '#f6d7a7', roof: '#b5452b', emoji: '🌯',
-    menu: [M('Fajitas', '🫓', 13, 50, 0, 7), M('Burrito', '🌯', 11, 45, 0, 7), M('Nachos', '🧀', 8, 25, 0, 8), M('Refresco', '🥤', 3, 0, 1, 5)] },
+    p1: [M('Nachos', '🧀', 7, 30, 0, 7), M('Sopa de tortilla', '🥣', 6, 25, 0, 4), M('Guacamole', '🥑', 6, 25, 0, 5), M('Ensalada', '🥗', 6, 25, 0, 4)],
+    p2: [M('Fajitas', '🫓', 12, 35, 0, 7), M('Burrito', '🌯', 11, 35, 0, 7), M('Chili con carne', '🌶️', 11, 35, 0, 5), M('Alitas al horno', '🍗', 10, 35, 0, 7)],
+    pos: [M('Churros', '🥖', 5, 12, 0, 9), M('Arroz con leche', '🍚', 4, 12, 0, 7), M('Helado de chocolate', '🍫', 4, 12, 0, 9), M('Flan', '🍮', 4, 12, 0, 7)] },
   { id: 'cantina', type: 'food', name: 'La Cantina', zone: 'mex', a: 45, d: 820, r: 70, wall: '#f2a65a', roof: '#2a9d8f', emoji: '🌮',
-    menu: [M('Tacos', '🌮', 10, 40, 0, 8), M('Quesadilla', '🧀', 9, 35, 0, 6), M('Guacamole', '🥑', 6, 15, 0, 5), M('Horchata', '🥛', 3, 3, 1, 5)] },
+    p1: [M('Macarrones', '🍝', 7, 30, 0, 7), M('Quesadilla', '🧀', 7, 30, 0, 6), M('Entremeses de fiambre', '🥓', 8, 25, 0, 5), M('Ensalada', '🥗', 6, 25, 0, 4)],
+    p2: [M('Tacos', '🌮', 10, 35, 0, 8), M('Enchiladas', '🌯', 10, 35, 0, 6), M('Pollo al horno', '🍗', 10, 35, 0, 6), M('Costillas', '🍖', 12, 35, 0, 7)],
+    pos: [M('Natillas', '🍮', 4, 12, 0, 7), M('Yogur', '🥛', 3, 10, 0, 5), M('Helado de fresa', '🍓', 4, 12, 0, 9), M('Fruta', '🍎', 3, 10, 0, 5)] },
   { id: 'reggae', type: 'food', name: 'Reggae Café', zone: 'pol', a: 133, d: 1320, r: 80, wall: '#d9b380', roof: '#4a7c2a', emoji: '🍍',
-    menu: [M('Bocadillo', '🥪', 8, 35, 0, 5), M('Ensalada tropical', '🥗', 9, 30, 0, 4), M('Zumo de piña', '🍍', 4, 5, 1, 7), M('Batido', '🥤', 5, 10, 1, 9)] },
+    p1: [M('Ensalada tropical', '🥗', 7, 25, 0, 5), M('Macarrones', '🍝', 7, 30, 0, 7), M('Crema de verduras', '🥣', 6, 25, 0, 4), M('Entremeses de fiambre', '🥓', 8, 25, 0, 5)],
+    p2: [M('Pollo al horno', '🍗', 10, 35, 0, 6), M('Brochetas', '🍢', 10, 35, 0, 7), M('Pescado frito', '🐟', 11, 35, 0, 6), M('Hamburguesa', '🍔', 10, 35, 0, 8)],
+    pos: [M('Piña', '🍍', 3, 10, 0, 6), M('Macedonia', '🍇', 4, 10, 0, 6), M('Helado de coco', '🥥', 4, 12, 0, 9), M('Yogur', '🥛', 3, 10, 0, 5)] },
   { id: 'granmuralla', type: 'food', name: 'Restaurante Gran Muralla', zone: 'chi', a: 235, d: 820, r: 70, wall: '#f4e1c1', roof: '#c1121f', emoji: '🥡',
-    menu: [M('Arroz tres delicias', '🍚', 10, 40, 0, 6), M('Noodles', '🍜', 11, 45, 0, 8), M('Rollitos', '🥟', 6, 20, 0, 6), M('Té frío', '🧋', 3, 0, 1, 5)] },
+    p1: [M('Arroz tres delicias', '🍚', 7, 30, 0, 6), M('Rollitos', '🥟', 6, 25, 0, 6), M('Sopa china', '🍜', 6, 25, 0, 5), M('Tallarines', '🍜', 7, 30, 0, 7)],
+    p2: [M('Pollo al limón', '🍗', 10, 35, 0, 6), M('Cerdo agridulce', '🥩', 10, 35, 0, 6), M('Ternera con verduras', '🥩', 11, 35, 0, 5), M('Gambas', '🦐', 12, 35, 0, 6)],
+    pos: [M('Helado frito', '🍨', 5, 12, 0, 9), M('Lichis', '🍒', 4, 10, 0, 6), M('Helado de vainilla', '🍨', 4, 12, 0, 9), M('Fruta', '🍎', 3, 10, 0, 5)] },
   { id: 'palomitas', type: 'kiosk', name: 'Kiosco de Palomitas', zone: 'ses', a: 250, d: 1250, r: 40, color: '#ffbe0b', emoji: '🍿',
     menu: [M('Palomitas', '🍿', 5, 15, 0, 9), M('Algodón de azúcar', '🍭', 4, 8, 0, 12), M('Refresco', '🥤', 3, 0, 1, 5), M('Agua', '💧', 2, 0, 1, 2)] },
   { id: 'saloon', type: 'food', name: 'Long Branch Saloon', zone: 'fw', a: 295, d: 820, r: 75, wall: '#b07a45', roof: '#6b3e1f', emoji: '🍔',
-    menu: [M('Hamburguesa', '🍔', 12, 50, 0, 8), M('Costillas BBQ', '🍖', 15, 55, 0, 8), M('Patatas fritas', '🍟', 4, 15, 0, 7), M('Limonada', '🍋', 3, 0, 1, 5)] },
+    p1: [M('Macarrones', '🍝', 7, 30, 0, 7), M('Sopa', '🥣', 6, 25, 0, 4), M('Ensalada', '🥗', 6, 25, 0, 4), M('Entremeses de fiambre', '🥓', 8, 25, 0, 5)],
+    p2: [M('Hamburguesa', '🍔', 10, 35, 0, 8), M('Alitas al horno', '🍗', 10, 35, 0, 7), M('Costillas', '🍖', 12, 35, 0, 7), M('Pollo al horno', '🍗', 10, 35, 0, 6)],
+    pos: [M('Brownie', '🍫', 5, 12, 0, 9), M('Tarta de manzana', '🥧', 5, 12, 0, 8), M('Helado de chocolate', '🍦', 4, 12, 0, 9), M('Tarta de queso', '🍰', 5, 12, 0, 8)] },
 
   // ---- SERVICIOS
   { id: 'wc_med', type: 'wc', name: 'Servicios', zone: 'med', a: 100, d: 830, r: 40 },
@@ -117,6 +129,17 @@ const PLACES = [
   { id: 'wc_chi', type: 'wc', name: 'Servicios', zone: 'chi', a: 215, d: 1290, r: 40 },
   { id: 'wc_ses', type: 'wc', name: 'Servicios', zone: 'ses', a: 266, d: 1270, r: 40 },
   { id: 'wc_fw', type: 'wc', name: 'Servicios', zone: 'fw', a: 340, d: 820, r: 40 },
+
+  // ---- HOTEL (fuera del parque, junto a la entrada; su camino sale de la puerta principal)
+  { id: 'hotel', type: 'hotel', name: 'Hotel Jaime I', zone: 'med', a: 117.9, d: 1711, r: 110, emoji: '🏨', link: 'gate' },
+
+  // ---- ZONAS DE FUMADORES (una en cada tierra)
+  { id: 'smk_mex', type: 'smoke', name: 'Zona de fumadores', zone: 'mex', a: 30, d: 1320, r: 35, emoji: '🚬' },
+  { id: 'smk_med', type: 'smoke', name: 'Zona de fumadores', zone: 'med', a: 89, d: 830, r: 35, emoji: '🚬' },
+  { id: 'smk_pol', type: 'smoke', name: 'Zona de fumadores', zone: 'pol', a: 148, d: 830, r: 35, emoji: '🚬' },
+  { id: 'smk_chi', type: 'smoke', name: 'Zona de fumadores', zone: 'chi', a: 225, d: 830, r: 35, emoji: '🚬' },
+  { id: 'smk_ses', type: 'smoke', name: 'Zona de fumadores', zone: 'ses', a: 252, d: 830, r: 35, emoji: '🚬' },
+  { id: 'smk_fw', type: 'smoke', name: 'Zona de fumadores', zone: 'fw', a: 307, d: 830, r: 35, emoji: '🚬' },
 ];
 const RIDES = PLACES.filter(p => p.type === 'ride');
 
@@ -150,7 +173,7 @@ PLACES.forEach(p => {
   p.door = { x: p.x + dx * (er + 22), y: p.y + dy * (er + 22) };
   p.dir = { x: dx, y: dy };
   p.doorNode = addNode(p.door.x, p.door.y, { place: p });
-  link(p.doorNode, (p.outer ? outer : inner).nodeAt(p.a));
+  link(p.doorNode, p.link === 'gate' ? gateNode : (p.outer ? outer : inner).nodeAt(p.a));
   p.seed = Math.random();
   p.queue = 0;
 });
@@ -490,6 +513,25 @@ function drawPlaceSprite(c, p, t) {
       c.fillStyle = '#fff'; rr(c, -18, -92, 36, 24, 6); emoji(c, '🚻', 0, -80, 18);
       p.topH = 100; break;
     }
+    case 'hotel': {
+      pad(c, r, '#d9c7a7');
+      c.fillStyle = 'rgba(0,0,0,.18)'; ell(c, 6, 4, r * .95, 18);
+      c.fillStyle = '#f1e3c2'; c.fillRect(-r * .8, -210, r * 1.6, 212);
+      c.fillStyle = '#e0cfa9'; c.fillRect(r * .55, -210, r * .25, 212);
+      for (let f = 0; f < 7; f++) for (let i = 0; i < 6; i++) { const wy = -40 - f * 24, wx = -r * .7 + i * r * 1.4 / 6 + 4; c.fillStyle = '#9fd8f5'; c.fillRect(wx, wy - 14, 16, 14); c.fillStyle = '#fff'; c.fillRect(wx, wy - 2, 16, 3); }
+      c.fillStyle = '#1d3557'; rr(c, -r * .62, -236, r * 1.24, 26, 6); text(c, 'HOTEL JAIME I', 0, -223, 17, '#ffd166');
+      c.fillStyle = '#9d0208'; c.fillRect(-34, -26, 68, 8); c.fillStyle = '#6c757d'; c.fillRect(-30, -18, 3, 18); c.fillRect(27, -18, 3, 18);
+      c.fillStyle = 'rgba(160,210,240,.9)'; c.fillRect(-24, -18, 48, 20); c.fillStyle = '#495057'; c.fillRect(-1, -18, 2, 20);
+      emoji(c, '🌴', -r * .95, -30, 46); emoji(c, '🌴', r * .95, -30, 46);
+      p.topH = 250; break;
+    }
+    case 'smoke': {
+      pad(c, r, '#d6d3cc');
+      c.fillStyle = '#8b5a2b'; c.fillRect(-26, -16, 34, 5); c.fillRect(-26, -26, 34, 4); c.fillRect(-24, -11, 3, 10); c.fillRect(4, -11, 3, 10); // banco
+      c.fillStyle = '#6c757d'; rr(c, 16, -22, 10, 22, 3); c.fillStyle = '#adb5bd'; ell(c, 21, -22, 6, 2.5); // cenicero
+      c.fillStyle = '#555'; c.fillRect(-1, -60, 3, 34); c.fillStyle = '#fff'; rr(c, -16, -76, 34, 20, 5); emoji(c, '🚬', 1, -66, 14);
+      p.topH = 80; break;
+    }
   }
 }
 
@@ -509,14 +551,15 @@ function drawGate(c, t) {
    ESTADO DEL JUEGO
    ========================================================= */
 const SAVE_KEY = 'adrianPA_v1';
-let saved = { stamps: {}, height: 1.20 };
+let saved = { stamps: {}, height: 1.20, name: '', surname: '', age: '' };
 try { saved = Object.assign(saved, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); } catch (e) { } }
 
 let S, A, PA, MA, cam, trail, npcs, bubbles, scene = null, parts = [];
 function newDay() {
-  S = { mode: 'world', t: 0, time: 600, money: 60, full: 80, bladder: 10, joy: 75, rides: [], eats: [], wc: 0, spent: 0, zone: null, chatT: 40, warn: {}, refill: false, height: saved.height, poo: 0, pooLoad: 0, lastDrink: 600 };
+  S = { mode: 'world', t: 0, time: 600, money: 60, full: 80, bladder: 10, joy: 75, rides: [], eats: [], wc: 0, spent: 0, zone: null, chatT: 40, warn: {}, refill: false, height: saved.height, poo: 0, pooLoad: 0, lastDrink: 600, bag: fullBag(), needT: rnd(150, 200) };
   A = { x: GATE.x, y: GATE.y - 200, face: 'up', walk: false, path: null, goal: null, target: null };
+  S.loc = 'park'; ZM = 1; ZOOM = BASE_ZOOM * UZ; S.pijama = false; Object.assign(ADRIAN, ROPA);
   PA = { x: A.x - 26, y: A.y + 34, face: 'up', walk: false }; MA = { x: A.x + 26, y: A.y + 40, face: 'up', walk: false };
   cam = { x: A.x, y: A.y };
   resetTrail(0, 1);
@@ -525,7 +568,9 @@ function newDay() {
   RIDES.forEach(rollQueue);
 }
 function resetTrail(dx, dy) { trail = []; for (let i = 0; i < 40; i++) trail.push({ x: A.x + dx * (40 - i) * 3, y: A.y + dy * (40 - i) * 3 }); const a = trail[trail.length - 13], b = trail[trail.length - 23]; PA.x = a.x - 24; PA.y = a.y; MA.x = b.x + 24; MA.y = b.y; }
-function rollQueue(p) { p.queue = Math.random() < .45 ? 0 : rint(2, 3 + Math.round(p.pop * 1.4)); p.qT = rnd(40, 90); }
+// cola en segundos: a veces sin cola; si no, de 10 s a 1 minuto (más larga en las más famosas)
+function rollQueue(p) { p.queue = Math.random() < .3 ? 0 : rint(10, Math.min(60, 20 + p.pop * 10)); p.qT = rnd(40, 90); }
+const queuePeople = w => w ? clamp(Math.round(w / 4), 2, 15) : 0; // personas delante (avanza una cada pocos segundos)
 function makeNpc() {
   const e = edges[(Math.random() * edges.length) | 0];
   return { a: e[0], b: e[1], u: Math.random(), off: rnd(-18, 18), L: randLook(Math.random() < .3), sp: rnd(35, 65), x: 0, y: 0, face: 'down', prev: -1 };
@@ -536,16 +581,16 @@ const hudEl = $('#hud'), actionBtn = $('#action'), toastEl = $('#toast'), panel 
 let toastTimer = 0;
 function toast(msg, ms = 2600) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function say(who, msg) { showNote(who, msg); }
-const fmtTime = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
+const fmtTime = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
 const fmtH = h => h.toFixed(2).replace('.', ',') + ' m';
 
 /* ---------- voz: lee frases en voz alta ----------
    En la app (Android/iOS) usa la voz del móvil con el plugin TextToSpeech;
    en el navegador usa la voz del propio navegador. */
 const NATIVE_TTS = !!(window.Capacitor && window.Capacitor.nativePromise && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const forSpeech = s => String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
+const forSpeech = s => String(s).replace(/Jaime I\b/g, 'Jaime primero').replace(/\bAdrian\b/g, 'Adrián').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
 // Voces: Mamá = mujer · Papá = hombre (si el móvil tiene; si no, voz más grave) · Adrian = voz aguda
-const VOICE_CFG = { mama: { g: 'f', pitch: 1.05 }, papa: { g: 'm', pitch: 0.9, pitchNoMale: 0.65 }, adrian: { g: 'f', pitch: 1.6 } };
+const VOICE_CFG = { mama: { g: 'f', pitch: 1.05 }, papa: { g: 'm', pitch: 0.9, pitchNoMale: 0.65 }, adrian: { g: 'f', pitch: 1.6 }, camarero: { g: 'm', pitch: 1.05, pitchNoMale: 0.8 }, recep: { g: 'f', pitch: 1.25 } };
 const voices = { f: null, m: null };
 const V_MALE = /eed|eef|jorge|pablo|diego|juan|enrique|carlos|[aá]lvaro|eddy|reed|rocko|grandpa/i, V_MALE_PREF = /jorge|pablo|diego|eed|eef/i;
 const V_FEMALE = /eea|eec|m[oó]nica|helena|laura|elvira|marisol|paulina|luc[ií]a|flo\b|sandy|shelley|grandma/i, V_FEMALE_PREF = /m[oó]nica|helena|laura|elvira|eea|eec/i;
@@ -563,29 +608,40 @@ try {
     load(); speechSynthesis.onvoiceschanged = load;
   }
 } catch (e) { }
+// Cola de voz: una frase no empieza hasta que termina la anterior (así no se pisan)
+const speakQ = []; let speakBusy = false;
 function speak(msg, who = 'mama') {
   const s = forSpeech(msg); if (!s) return;
-  const cfg = VOICE_CFG[who] || VOICE_CFG.mama;
+  const last = speakQ[speakQ.length - 1]; if (last && last.s === s && last.who === who) return; // no repetir la misma frase seguida
+  speakQ.push({ s, who });
+  if (!speakBusy) nextSpeak();
+}
+function nextSpeak() {
+  const it = speakQ.shift(); if (!it) { speakBusy = false; return; }
+  speakBusy = true;
+  let done = false, tm = 0;
+  const fin = () => { if (done) return; done = true; clearTimeout(tm); setTimeout(nextSpeak, 250); };
+  // solo por si el móvil nunca avisa de que ha terminado: margen grande, porque la primera frase puede tardar en arrancar (carga de la voz)
+  tm = setTimeout(fin, 15000 + it.s.length * 150);
+  const cfg = VOICE_CFG[it.who] || VOICE_CFG.mama;
   const v = voices[cfg.g] || voices.f || voices.m;
-  const pitch = who === 'papa' && !voices.m ? cfg.pitchNoMale : cfg.pitch;
+  const pitch = cfg.pitchNoMale && !voices.m ? cfg.pitchNoMale : cfg.pitch;
   try {
     if (NATIVE_TTS) {
-      const cap = window.Capacitor;
-      cap.nativePromise('TextToSpeech', 'stop', {}).catch(() => { })
-        .then(() => cap.nativePromise('TextToSpeech', 'speak', { text: s, lang: v ? v.lang : 'es-ES', rate: 0.9, pitch, volume: 1, voice: v ? v.id : -1, category: 'ambient' })).catch(() => { });
+      window.Capacitor.nativePromise('TextToSpeech', 'speak', { text: it.s, lang: v ? v.lang : 'es-ES', rate: 0.9, pitch, volume: 1, voice: v ? v.id : -1, category: 'ambient' }).then(fin, fin);
     } else if (window.speechSynthesis) {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(s); u.lang = v ? v.lang : 'es-ES'; u.rate = 0.9; u.pitch = pitch;
+      const u = new SpeechSynthesisUtterance(it.s); u.lang = v ? v.lang : 'es-ES'; u.rate = 0.9; u.pitch = pitch;
       if (v) u.voice = v.id;
+      u.onend = fin; u.onerror = fin;
       speechSynthesis.speak(u);
-    }
-  } catch (e) { }
+    } else fin();
+  } catch (e) { fin(); }
 }
 // Solo voz (frases sueltas)
 function talk(who, msg) { speak(msg, who); }
 // Voz + texto corto con botones 🔊 (repetir) y ✖ (cerrar)
 const noteEl = $('#note'), noteTxt = $('#noteTxt');
-const WHO_EMOJI = { papa: '👨', mama: '👩', adrian: '🧒' };
+const WHO_EMOJI = { papa: '👨', mama: '👩', adrian: '🧒', camarero: '🧑‍🍳', recep: '👩‍💼' };
 let noteLast = null;
 function showNote(who, msg) { noteLast = { who, msg }; noteTxt.textContent = `${WHO_EMOJI[who] || ''} ${msg}`; noteEl.hidden = false; speak(msg, who); }
 $('#noteHear').onclick = () => { if (noteLast) speak(noteLast.msg, noteLast.who); };
@@ -595,8 +651,8 @@ $('#noteClose').onclick = () => { noteEl.hidden = true; };
 const keys = {};
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); keys[k] = true;
-  if ((k === 'e' || k === ' ' || k === 'enter') && S && S.mode === 'world' && nearPlace) { e.preventDefault(); openPlace(nearPlace); }
-  if (k === 'm' && S && S.mode === 'world') openMap();
+  if ((k === 'e' || k === ' ' || k === 'enter') && S && S.mode === 'world' && S.loc !== 'hotel' && nearPlace) { e.preventDefault(); openPlace(nearPlace); }
+  if (k === 'm' && S && S.mode === 'world' && S.loc !== 'hotel') openMap();
 });
 window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 /* Control tipo Google Maps:
@@ -611,7 +667,7 @@ function startPinch() {
 }
 cv.addEventListener('pointerdown', e => {
   if (!S) return;
-  if (S.mode === 'scene') { if (scene && scene.tap) scene.tap(); return; }
+  if (S.mode === 'scene') { if (scene && scene.tap) scene.tap(e.clientX, e.clientY); return; }
   if (S.mode !== 'world') return;
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { cv.setPointerCapture(e.pointerId); } catch (_) { }
@@ -625,7 +681,7 @@ cv.addEventListener('pointermove', e => {
   if (pinch && touches.size >= 2) {
     const [a, b] = [...touches.values()];
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, w = screenToWorld(mx, my);
-    UZ = clamp(pinch.uz0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0, 0.5, 2.2); ZOOM = BASE_ZOOM * UZ;
+    UZ = clamp(pinch.uz0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0, 0.5, 2.2); ZOOM = BASE_ZOOM * UZ * ZM;
     cam.x = w.x - (mx - VW / 2) / ZOOM; cam.y = w.y - (my - VH / 2) / ZOOM; // zoom alrededor de los dedos
     S.camFollow = false; return;
   }
@@ -641,8 +697,10 @@ function endJoy(e) {
   if (!joy || e.pointerId !== joy.id) return;
   const now = performance.now();
   if (!joy.moved && now - joy.t0 < 350 && S.mode === 'world') {
-    // un toque no hace nada; dos toques seguidos en el mismo sitio = andar hasta allí
-    if (lastTap && now - lastTap.t < 400 && Math.hypot(joy.x - lastTap.x, joy.y - lastTap.y) < 40) { lastTap = null; worldTap(screenToWorld(joy.x, joy.y)); }
+    // un toque en un sitio = pregunta "¿Ir a…?"; dos toques seguidos en el suelo = andar hasta allí
+    const inHotel = S.loc === 'hotel', tp = inHotel ? hotelSpotAt(screenToWorld(joy.x, joy.y)) : placeAt(screenToWorld(joy.x, joy.y));
+    if (tp) { lastTap = null; inHotel ? hotelAsk(tp) : askGo(tp); }
+    else if (lastTap && now - lastTap.t < 400 && Math.hypot(joy.x - lastTap.x, joy.y - lastTap.y) < 40) { lastTap = null; (S.loc === 'hotel' ? hotelWalk : worldTap)(screenToWorld(joy.x, joy.y)); }
     else lastTap = { t: now, x: joy.x, y: joy.y };
   }
   joy = null;
@@ -657,20 +715,45 @@ function placeAt(w) {
   });
   return best;
 }
+// camino más corto: mira en qué calle está Adrian y en qué calle está el destino, y elige por qué extremo
+// de cada calle salir y llegar (así no vuelve hacia atrás para luego ir hacia delante)
+function nearestEdge(p) {
+  let best = null, bd = 1e9;
+  edges.forEach(([a, b]) => { const n1 = nodes[a], n2 = nodes[b], dx = n2.x - n1.x, dy = n2.y - n1.y, l2 = dx * dx + dy * dy || 1, q = clamp(((p.x - n1.x) * dx + (p.y - n1.y) * dy) / l2, 0, 1), d = Math.hypot(n1.x + dx * q - p.x, n1.y + dy * q - p.y); if (d < bd) { bd = d; best = [a, b]; } });
+  return best;
+}
+const pathLen = ids => ids.reduce((s, id, i) => i ? s + Math.hypot(nodes[id].x - nodes[ids[i - 1]].x, nodes[id].y - nodes[ids[i - 1]].y) : 0, 0);
+function bestRoute(from, to, toIds) {
+  let best = null, bc = Infinity;
+  nearestEdge(from).forEach(s => toIds.forEach(e => {
+    const ids = route(s, e), c = Math.hypot(nodes[s].x - from.x, nodes[s].y - from.y) + pathLen(ids) + (to ? Math.hypot(nodes[e].x - to.x, nodes[e].y - to.y) : 0);
+    if (c < bc) { bc = c; best = ids; }
+  }));
+  return best.map(i => ({ x: nodes[i].x, y: nodes[i].y }));
+}
 function worldTap(w) {
   const p = placeAt(w);
   if (p) goTo(p);
   else if (Math.hypot(w.x - A.x, w.y - A.y) < 180) { A.path = null; A.goal = null; A.after = null; A.target = w; } // cerca: va directo
   else { // lejos: va por los caminos y al final hasta el punto tocado
-    A.path = route(nearestNode(A.x, A.y), nearestNode(w.x, w.y)).map(i => ({ x: nodes[i].x, y: nodes[i].y }));
+    A.path = bestRoute(A, w, nearestEdge(w));
     A.goal = null; A.target = null; A.after = w;
   }
 }
+// ventana "¿Ir a …?" con Sí / No
+let askT = 0;
+function askGo(p) {
+  S.mode = 'panel'; askT = performance.now();
+  const name = p.type === 'wc' ? 'al baño' : p.type === 'smoke' ? 'a la zona de fumadores' : p.type === 'hotel' ? `al ${p.name}` : `a ${p.name}`;
+  showPanel(`<div class="big-emoji">${p.type === 'wc' ? '🚻' : p.emoji}</div><h2 style="text-align:center">¿Ir ${name}?</h2>
+    <div class="row"><button class="btn big" data-act="yes">✅ Sí</button><button class="btn big ghost" data-act="close">❌ No</button></div>`);
+  bindPanel({ yes: () => { closePanel(); goTo(p); } });
+  speak(`¿Ir ${name}?`, 'mama');
+}
 function goTo(p) {
-  const from = nearestNode(A.x, A.y);
-  const path = route(from, p.doorNode).map(i => ({ x: nodes[i].x, y: nodes[i].y }));
+  const path = bestRoute(A, null, [p.doorNode]);
   A.path = path; A.goal = p; A.target = null; A.after = null;
-  toast(`🚶 Vamos a ${p.type === 'wc' ? 'los servicios' : p.name}`);
+  toast(`🚶 Vamos ${p.type === 'wc' ? 'a los servicios' : p.type === 'smoke' ? 'a la zona de fumadores' : p.type === 'hotel' ? 'al ' + p.name : 'a ' + p.name}`);
 }
 
 /* =========================================================
@@ -708,7 +791,7 @@ function updateWorld(dt) {
   }
   followParent(PA, 12, dt, -24); followParent(MA, 22, dt, 24);
   // ---- cámara
-  // la pantalla sigue a Adrian mientras anda (o al pulsar 🎯); si se arrastra con el dedo, se queda donde la dejen
+  // la pantalla sigue a Adrian mientras anda ; si se arrastra con el dedo, se queda donde la dejen
   const vw = VW / ZOOM, vh = VH / ZOOM;
   if (A.walk) S.camFollow = true;
   if (S.camFollow !== false && !(joy && joy.moved) && !pinch) { cam.x = lerp(cam.x, A.x, Math.min(1, dt * 6)); cam.y = lerp(cam.y, A.y - 20, Math.min(1, dt * 6)); }
@@ -718,7 +801,7 @@ function updateWorld(dt) {
   // ---- colas
   RIDES.forEach(p => { p.qT -= dt; if (p.qT <= 0) rollQueue(p); });
   // ---- reloj y necesidades
-  const gm = dt * 0.8; // minutos de juego por segundo
+  const gm = dt * 0.4; // minutos de juego por segundo (la mitad que antes: el día dura más)
   passTime(gm);
   // ---- zona
   const z = zoneAt(A.x, A.y);
@@ -726,13 +809,19 @@ function updateWorld(dt) {
   // ---- lugar cercano
   nearPlace = null; let bd = 1e9;
   PLACES.forEach(p => { const d = Math.hypot(A.x - p.door.x, A.y - p.door.y); const dx = (A.x - p.x) / p.r, dy = (A.y - p.y) / (p.r * .55); if ((d < 70 || dx * dx + dy * dy < 1.6) && d < bd) { bd = d; nearPlace = p; } });
-  if (nearPlace) { actionBtn.hidden = false; const p = nearPlace; actionBtn.textContent = p.type === 'ride' ? `🎢 Subir a ${p.name}` : p.type === 'wc' ? '🚻 Ir al servicio' : `🍴 Entrar en ${p.name}`; }
+  if (nearPlace) { actionBtn.hidden = false; const p = nearPlace; actionBtn.textContent = p.type === 'ride' ? `🎢 Subir a ${p.name}` : p.type === 'wc' ? '🚻 Ir al servicio' : p.type === 'smoke' ? '🚬 Zona de fumadores' : p.type === 'hotel' ? '🏨 Entrar en el hotel' : `🍴 Entrar en ${p.name}`; }
   else actionBtn.hidden = true;
   chatter(dt);
-  if (S.time >= 1200) endDay();
+  // el parque va a cerrar: aviso para buscar la salida e ir al hotel (se repite cada 2,5 min)
+  if (S.time >= 1170 && S.t >= (S.closeT || 0) && S.t >= (S.talkT || 0)) {
+    S.closeT = S.t + 150; S.talkT = S.t + 8;
+    say('papa', S.time >= 1200 ? 'El parque está cerrado. Hay que ir al hotel. Busca la salida del parque.' : 'El parque va a cerrar. Hay que ir al hotel. Busca la salida del parque.');
+  }
 }
 function passTime(gm) {
   S.time += gm;
+  // 19:00: empieza a anochecer (una vez al día)
+  if (S.time >= 1140 && S.time < 1200 && !S.duskWarn) { S.duskWarn = true; say('papa', 'Se está haciendo de noche. El parque va a cerrar pronto.'); }
   S.full = clamp(S.full - gm * .3, 0, 100);
   S.bladder = clamp(S.bladder + gm * .24, 0, 100);
   let dj = -gm * .02;
@@ -779,29 +868,36 @@ function chatter(dt) {
   // avisos: uno cada vez, con unos segundos entre uno y otro para que no se pisen
   const free = S.t >= (S.talkT || 0), busy = () => { S.talkT = S.t + 6; };
   if (!free) { }
-  else if (S.bladder >= 100 && !w.b3) { w.b3 = w.b2 = w.b1 = 1; busy(); say('adrian', '¡No aguanto más! 😣'); }
-  else if (S.bladder > 85 && !w.b2) { w.b2 = w.b1 = 1; busy(); say('adrian', '¡Tengo mucho pipí! 🚽'); setTimeout(() => S && say('papa', '¡Vamos al baño!'), 2200); }
-  else if (S.bladder > 62 && !w.b1) { w.b1 = 1; busy(); say('mama', '¿Quieres hacer pipí? 🚻'); setTimeout(() => S && say('adrian', 'Un poco'), 2200); }
-  else if (S.poo > 60 && !w.c1) { w.c1 = 1; busy(); say('adrian', 'Hacer caca 🚽'); setTimeout(() => S && say('mama', '¡Vamos al baño!'), 2200); }
-  else if (S.full < 12 && !w.f2) { w.f2 = w.f1 = 1; busy(); say('papa', '¡A comer ya! 🍔'); }
-  else if (S.full < 30 && !w.f1) { w.f1 = 1; busy(); say('adrian', 'Tengo hambre 🍔'); setTimeout(() => S && say('mama', 'Vamos a comer'), 2200); }
+  else if (S.bladder >= 100 && !w.b3) { if (needPopup('pipi', 'adrian', '¡No aguanto más!')) { w.b3 = w.b2 = w.b1 = 1; busy(); } }
+  else if (S.bladder > 85 && !w.b2) { if (needPopup('pipi', 'adrian', '¡Tengo mucho pipí!')) { w.b2 = w.b1 = 1; busy(); } }
+  else if (S.bladder > 62 && !w.b1) { if (needPopup('pipi', 'mama', '¿Quieres hacer pipí?')) { w.b1 = 1; busy(); } }
+  else if (S.poo > 60 && !w.c1) { if (needPopup('caca', 'adrian', 'Hacer caca')) { w.c1 = 1; busy(); } }
+  else if (S.full < 12 && !w.f2) { if (needPopup('comer', 'papa', '¡A comer ya!')) { w.f2 = w.f1 = 1; busy(); } }
+  else if (S.full < 30 && !w.f1) { if (needPopup('comer', 'adrian', 'Tengo hambre')) { w.f1 = 1; busy(); } }
   if (S.bladder < 40) { w.b1 = w.b2 = w.b3 = 0; }
   if (S.poo < 30) { w.c1 = 0; }
   if (S.full > 50) { w.f1 = w.f2 = 0; }
-  // frases sueltas: solo voz, más o menos cada minuto, según lo que pase
+  // preguntas de beber / comer / pipí / caca: con ventana de opciones, más o menos cada 3 minutos
+  S.needT -= dt;
+  if (S.needT <= 0 && S.t >= (S.talkT || 0)) {
+    const par = pick(['papa', 'mama']), opts = [];
+    if (S.time - S.lastDrink > 60) { opts.push(['beber', par, '¿Quieres beber?']); opts.push(['beber', 'adrian', 'Beber']); }
+    if (S.bladder > 50) { opts.push(['pipi', par, '¿Quieres hacer pipí?']); opts.push(['pipi', 'adrian', 'Hacer pipí']); }
+    if (S.poo > 50) opts.push(['caca', 'adrian', 'Hacer caca']);
+    if (S.full < 50 && S.time < 1140) { opts.push(['comer', par, '¿Quieres comer?']); opts.push(['comer', 'adrian', 'Comer']); }
+    if (S.full < 70 && S.time >= 1140) { opts.push(['comer', par, '¿Quieres cenar?']); opts.push(['comer', 'adrian', 'Cenar']); }
+    if (!opts.length) opts.push(['beber', par, '¿Quieres beber?']);
+    const [kind, who, msg] = pick(opts);
+    if (needPopup(kind, who, msg)) { S.needT = rnd(160, 200); busy(); S.chatT = Math.max(S.chatT, 30); }
+  }
+  // frases sueltas: solo voz, más o menos cada minuto (subir a una atracción, descansar)
   if (S.chatT <= 0 && S.t >= (S.talkT || 0)) {
     S.chatT = rnd(50, 70);
     let near = null, nd = 1e9; RIDES.forEach(p => { const d = Math.hypot(p.x - A.x, p.y - A.y); if (d < nd) { nd = d; near = p; } });
     const par = pick(['papa', 'mama']), opts = [];
-    if (S.time - S.lastDrink > 60) { opts.push([par, '¿Quieres beber?']); opts.push(['adrian', 'Beber']); }
-    if (S.bladder > 50) { opts.push([par, '¿Quieres hacer pipí?']); opts.push(['adrian', 'Hacer pipí']); }
-    if (S.poo > 50) opts.push(['adrian', 'Hacer caca']);
-    if (S.full < 50 && S.time < 1140) { opts.push([par, '¿Quieres comer?']); opts.push(['adrian', 'Comer']); }
-    if (S.full < 70 && S.time >= 1140) { opts.push([par, '¿Quieres cenar?']); opts.push(['adrian', 'Cenar']); }
     if (S.rides.length >= 3 || S.joy < 40) opts.push([par, '¿Quieres descansar?']);
     if (near && nd < 450) { opts.push([par, `¿Quieres subir a ${near.name}?`]); opts.push(['adrian', `Subir a ${near.name}`]); }
-    if (!opts.length) opts.push([par, '¿Quieres beber?']);
-    const [who, msg] = pick(opts); talk(who, msg);
+    if (opts.length) { const [who, msg] = pick(opts); talk(who, msg); }
   }
 }
 
@@ -846,6 +942,7 @@ function renderWorld(t) {
   text(ctx, 'Adrian', A.x, my - 9, 11, '#fff');
   // destino
   if (A.goal) { const d = A.goal.door; ctx.strokeStyle = 'rgba(255,210,63,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(d.x, d.y, 26 + Math.sin(t * 6) * 4, 14, 0, 0, TAU); ctx.stroke(); }
+  parkNight(t, vis);
   // carteles
   PLACES.forEach(p => {
     if (!vis(p.x, p.y, p.r + 80)) return;
@@ -854,7 +951,7 @@ function renderWorld(t) {
     let sub = '';
     if (p.type === 'ride') sub = p.queue > 0 ? `⏳ ${p.queue} s` : '✅ Sin cola';
     if (p.type === 'wc') { label(ctx, p.x, y + 26, '🚻 Servicios', '#26a69a', ''); return; }
-    label(ctx, p.x, y, (p.emoji ? p.emoji + ' ' : '') + p.name, p.type === 'ride' ? '#0b3a5c' : '#b5452b', sub);
+    label(ctx, p.x, y, (p.emoji ? p.emoji + ' ' : '') + p.name, p.type === 'ride' ? '#0b3a5c' : p.type === 'smoke' ? '#6c757d' : p.type === 'hotel' ? '#6a4c93' : '#b5452b', sub);
   });
   // bocadillos
   bubbles = bubbles.filter(b => b.until > S.t);
@@ -875,12 +972,14 @@ function label(c, x, y, s, bg, sub) {
    ========================================================= */
 function showPanel(html) { toastEl.classList.remove('show'); panelCard.innerHTML = html; panel.hidden = false; actionBtn.hidden = true; panelCard.scrollTop = 0; }
 function closePanel() { panel.hidden = true; if (S.mode === 'panel') S.mode = 'world'; }
-panel.addEventListener('pointerdown', e => { if (e.target === panel && S.mode === 'panel') closePanel(); });
+panel.addEventListener('pointerdown', e => { if (e.target === panel && S.mode === 'panel' && performance.now() - askT > 600) closePanel(); });
 
 function openPlace(p, quiet) {
   S.mode = 'panel'; joy = null; A.path = null; A.goal = null; A.target = null;
   const z = ZONE[p.zone];
   if (p.type === 'ride') return rideCard(p);
+  if (p.type === 'smoke') return startSmoke(p);
+  if (p.type === 'hotel') return enterHotel();
   if (p.type === 'wc') {
     const msg = S.bladder < 15 ? 'Ahora no quiero hacer pipí' : S.bladder > 80 ? 'Tengo mucho pipí' : 'Vamos ahora y pipí se acabó';
     showPanel(`<div class="big-emoji">🚻</div><h2>Servicios</h2><span class="zone-tag" style="background:#26a69a">${z.name}</span>
@@ -889,15 +988,16 @@ function openPlace(p, quiet) {
     bindPanel({ wc: () => startWC(p), hear: () => speak(msg, 'adrian') });
     speak(msg, 'adrian'); return;
   }
-  // comida
-  const full = S.full >= 95;
-  const items = p.menu.map((m, i) => `<button data-i="${i}" ${S.money < m.p || (full && !m.dr) ? 'disabled' : ''}><span class="e">${m.e}</span>${m.n}<br><span class="p">${m.p} €</span></button>`).join('');
+  if (p.type === 'food') return restaurant(p);
+  // kioscos (el dinero o la barriga ya no impiden comprar)
+  const items = p.menu.map((m, i) => `<button data-i="${i}"><span class="e">${m.e}</span>${m.n}<br><span class="p">${m.p} €</span></button>`).join('');
   showPanel(`<div class="big-emoji">${p.emoji}</div><h2>${p.name}</h2><span class="zone-tag" style="background:#b5452b">${z.name}</span>
-    <div class="info">💶 Dinero: <b>${S.money} €</b> · 🍔 Barriga: <b>${Math.round(S.full)}%</b>${full ? '<br>¡Adrian está lleno! Solo puede beber algo.' : ''}</div>
+    <div class="info">💶 Dinero: <b>${S.money} €</b> · 🍔 Barriga: <b>${Math.round(S.full)}%</b></div>
     <div class="menu">${items}</div><p class="small">Las bebidas dan ganas de ir al baño 😉</p>
+    <button class="btn blue" data-act="refill">🎒 Llenar la mochila</button>
     <button class="btn ghost" data-act="close">Volver al parque</button>`);
   panelCard.querySelectorAll('.menu button').forEach(b => b.onclick = () => { const m = p.menu[+b.dataset.i]; speak(m.n, 'adrian'); startEat(p, m); });
-  bindPanel({});
+  bindPanel({ refill: refillBag });
   if (!quiet) speak(`${p.name}. Elige qué quieres comprar. ${p.menu.map(m => m.n).join('. ')}`, 'mama');
 }
 function bindPanel(acts) {
@@ -907,12 +1007,13 @@ function rideCard(p, again) {
   const z = ZONE[p.zone], h = S.height;
   const okAdult = h >= p.minA; // Adrian siempre sube con Papá y Mamá
   let block = '', voice = 'Sube con Papá y Mamá';
-  if (S.bladder >= 85) { block = '🚽 Primero hacer pipí'; voice = 'Primero hacer pipí'; }
+  if (S.time >= 1200) { block = '🌙 El parque está cerrado'; voice = 'El parque está cerrado. Vamos al hotel.'; }
+  else if (S.bladder >= 85) { block = '🚽 Primero hacer pipí'; voice = 'Primero hacer pipí'; }
   else if (S.full <= 8) { block = '🍔 Primero comer'; voice = 'Primero comer'; }
   const req = p.minA > 0 ? fmtH(p.minA) : 'Sin altura mínima';
   const heightMsg = !okAdult ? `<div class="info bad">📏 Adrian mide ${fmtH(h)} y necesita ${fmtH(p.minA)}. ¡Cuando crezca un poco podrá subir!</div>` : '';
-  if (!okAdult) voice = 'Eres pequeño. No puedes subir';
-  const q = p.queue > 0 ? `⏳ Cola: <b>${p.queue} segundos</b> (${p.queue} personas delante)` : '✅ <b>¡Sin cola!</b> Pasa directamente';
+  if (!okAdult && S.time < 1200) voice = 'Eres pequeño. No puedes subir';
+  const q = p.queue > 0 ? `⏳ Cola: <b>${p.queue} segundos</b> (${queuePeople(p.queue)} personas delante)` : '✅ <b>¡Sin cola!</b> Pasa directamente';
   const times = saved.stamps[p.id] || 0;
   const dis = c => (block || !c) ? 'disabled' : '';
   showPanel(`<div class="big-emoji">${p.emoji}</div><h2>${p.name}</h2><span class="zone-tag">${z.emoji} ${z.name}</span>
@@ -928,14 +1029,18 @@ function rideCard(p, again) {
 /* =========================================================
    ESCENAS
    ========================================================= */
-function enterScene(sc) { toastEl.classList.remove('show'); noteEl.hidden = true; scene = sc; S.mode = 'scene'; panel.hidden = true; actionBtn.hidden = true; hudEl.hidden = true; parts = []; }
-function leaveScene() { scene = null; S.mode = 'world'; hudEl.hidden = false; }
+function enterScene(sc) { sndStopAll(); toastEl.classList.remove('show'); noteEl.hidden = true; scene = sc; S.mode = 'scene'; panel.hidden = true; actionBtn.hidden = true; hudEl.hidden = true; parts = []; }
+function leaveScene() { sndStopAll(); scene = null; S.mode = 'world'; hudEl.hidden = false; if (S.loc === 'hotel') actionBtn.hidden = true; }
 function backToDoor(p) { A.x = p.door.x; A.y = p.door.y; A.face = 'down'; resetTrail(p.dir.x, p.dir.y); cam.x = A.x; cam.y = A.y; }
 
 function sky(c, z, dark) {
+  const DL = dayLight();
+  if (DL.night) { nightSky(c, VW, VH, S.t); return; }
   const g = c.createLinearGradient(0, 0, 0, VH);
   g.addColorStop(0, dark ? '#0b1d3a' : z.sky[0]); g.addColorStop(1, dark ? '#29466b' : z.sky[1]);
   c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+  if (!dark && DL.warm > .01) { const g2 = c.createLinearGradient(0, 0, 0, VH); g2.addColorStop(0, `rgba(90,40,120,${.5 * DL.warm})`); g2.addColorStop(1, `rgba(255,120,40,${.6 * DL.warm})`); c.fillStyle = g2; c.fillRect(0, 0, VW, VH); }
+  if (!dark && DL.dark > .01) { c.fillStyle = `rgba(8,16,48,${DL.dark * .8})`; c.fillRect(0, 0, VW, VH); }
   if (!dark) { c.fillStyle = 'rgba(255,255,255,.8)'; const t = S.t; for (let i = 0; i < 4; i++) { const x = ((i * 260 + t * 12) % (VW + 200)) - 100, y = 60 + i * 37; ell(c, x, y, 40, 14); ell(c, x + 25, y - 8, 26, 12); } }
 }
 function sceneTitle(c, s, sub) {
@@ -955,7 +1060,7 @@ function splash(x, y, n, power = 1) { for (let i = 0; i < n; i++) { const a = -M
 /* ---------- Cola ---------- */
 function startRide(p, comp) {
   S.mode = 'scene';
-  const wait = p.queue, N = wait;
+  const wait = p.queue, N = queuePeople(wait), step = wait ? wait / N : 1;
   const people = Array.from({ length: N }, () => randLook(Math.random() < .3));
   const z = ZONE[p.zone];
   const fam = ridersOf(comp);
@@ -965,7 +1070,7 @@ function startRide(p, comp) {
     update(dt) {
       elapsed += dt;
       if (wait === 0 ? elapsed > 1.6 : elapsed >= wait + .5) {
-        passTime(wait * 1.5);
+        passTime(wait * .5);
         rollQueue(p);
         enterScene(makeRideScene(p, comp));
       }
@@ -988,10 +1093,10 @@ function startRide(p, comp) {
       const segL = []; let tot = 0; for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); segL.push(l); tot += l; }
       const at = d => { if (d < 0) return { x: pts[0][0] - d, y: pts[0][1], face: 'right' }; for (let i = 0; i < segL.length; i++) { if (d <= segL[i]) { const q = d / segL[i]; const x = lerp(pts[i][0], pts[i + 1][0], q), y = lerp(pts[i][1], pts[i + 1][1], q); const dx = pts[i][0] - pts[i + 1][0], dy = pts[i][1] - pts[i + 1][1]; return { x, y, face: Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down') }; } d -= segL[i]; } return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1], face: 'right' }; };
       const sp = 26 * cs;
-      const e = Math.min(elapsed, wait); const fr = e % 1; const st = Math.floor(e) + smooth(Math.min(1, fr / .45));
+      const e = Math.min(elapsed, wait) / step; const fr = e % 1; const st = Math.floor(e) + smooth(Math.min(1, fr / .45));
       const draws = [];
-      people.forEach((L, i) => { const slot = i - st; if (slot < -1.2) return; const q = at(slot * sp); draws.push({ y: q.y, f: () => { c.globalAlpha = clamp(1 + slot, 0, 1); drawPerson(c, q.x, q.y, Object.assign({}, L, { s: L.s * cs }), t, fr < .45 && e < wait, q.face); c.globalAlpha = 1; } }); });
-      fam.forEach((L, j) => { const slot = N + j - st + (wait === 0 ? -Math.min(1, elapsed) * 1.5 : 0); const q = at(slot * sp); draws.push({ y: q.y + .1, f: () => drawPerson(c, q.x, q.y, Object.assign({}, L, { s: L.s * cs }), t, fr < .45 && e < wait, q.face) }); });
+      people.forEach((L, i) => { const slot = i - st; if (slot < -1.2) return; const q = at(slot * sp); draws.push({ y: q.y, f: () => { c.globalAlpha = clamp(1 + slot, 0, 1); drawPerson(c, q.x, q.y, Object.assign({}, L, { s: L.s * cs }), t, fr < .45 && elapsed < wait, q.face); c.globalAlpha = 1; } }); });
+      fam.forEach((L, j) => { const slot = N + j - st + (wait === 0 ? -Math.min(1, elapsed) * 1.5 : 0); const q = at(slot * sp); draws.push({ y: q.y + .1, f: () => drawPerson(c, q.x, q.y, Object.assign({}, L, { s: L.s * cs }), t, fr < .45 && elapsed < wait, q.face) }); });
       draws.sort((a, b) => a.y - b.y).forEach(d => d.f());
       const a0 = at((N - st) * sp); outlinedText(c, '⬇ Adrian', a0.x, a0.y - 70 * cs * .84, 13 * cs * .9, '#ffd23f');
       // texto
@@ -1072,6 +1177,7 @@ function trackScene(p, comp) {
   function posAt(s) { s = clamp(s, 0, total); const i = idxAt(s); const q = (s - L[i]) / ((L[i + 1] - L[i]) || 1); return { x: lerp(pts[i][0], pts[i + 1][0], q), y: lerp(pts[i][1], pts[i + 1][1], q), a: Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]) }; }
   const poolStart = water ? x0 + (x1 - x0) * .66 : 1e9;
   let s = 0, v = 0, E = 0, launched = false, wait = 1.0, end = 0, splashed = false, shake = 0, maxv = 1;
+  let sR = null, sW = null, ck = 0; // sonidos: traqueteo, viento, clac-clac de la subida
   const carLen = 40 * cs;
   const others = [randLook(), randLook(true), randLook(), randLook()];
   const z = ZONE[p.zone];
@@ -1079,17 +1185,21 @@ function trackScene(p, comp) {
     tap() { },
     update(dt) {
       if (wait > 0) { wait -= dt; return; }
-      if (end) { end += dt; v = Math.max(0, v - v * 3 * dt); s = Math.min(total, s + v * dt); if (end > 1.6) rideDone(p, comp); return; }
+      if (!sR) { sR = loopNoise({ freq: 160, vol: .05 }); sW = loopNoise({ f: 'bandpass', freq: 800, q: .6, vol: .0001 }); }
+      if (end) { sR.set(.02); sW.set(.0001); end += dt; v = Math.max(0, v - v * 3 * dt); s = Math.min(total, s + v * dt); if (end > 1.6) rideDone(p, comp); return; }
       const h = hAt(s);
       if (launch) {
+        if (!launched && v === 0) sfx.whoosh(1.4);
         if (!launched) { const v0 = Math.sqrt(2 * g * (maxh * kk - h)) * 1.05 + 120; v += v0 / .7 * dt; if (v >= v0) { launched = true; E = .5 * v * v + g * h; } }
         else v = Math.sqrt(Math.max(2 * (E - g * h), (H * .12) ** 2));
       } else if (s < L[iPeak]) { v = chain; }
       else { if (!E) E = .5 * chain * chain + g * (base - pts[iPeak][1]); v = Math.sqrt(Math.max(2 * (E - g * h), (H * .1) ** 2)); }
       if (E) E -= E * .02 * dt;
       const pos = posAt(s);
-      if (water && pos.x > poolStart) { if (!splashed) { splashed = true; splash(pos.x, base, 90, cs); shake = .5; } v = Math.max(H * .08, v - v * 2.2 * dt); E = .5 * v * v + g * h; }
+      if (water && pos.x > poolStart) { if (!splashed) { splashed = true; splash(pos.x, base, 90, cs); shake = .5; sfx.splash(1.3); } v = Math.max(H * .08, v - v * 2.2 * dt); E = .5 * v * v + g * h; }
       s += v * dt; maxv = Math.max(maxv, v);
+      { const sp = Math.min(1, v / H); sR.set(.04 + .2 * sp, 110 + 260 * sp); sW.set(Math.max(.0001, (sp - .45) * .3), 500 + 1500 * sp); }
+      if (!launch && s < L[iPeak]) { ck -= dt; if (ck <= 0) { ck = .16; sfx.clack(); } }
       if (s >= total - 1) { s = total; end = .001; }
       if (v > H * .9) shake = Math.max(shake, .1);
       shake = Math.max(0, shake - dt);
@@ -1150,7 +1260,7 @@ function towerScene(p, comp) {
   const others = Array.from({ length: 6 }, () => randLook());
   return {
     tap() { },
-    update(dt) { T += dt; if (T > 8.6) rideDone(p, comp); },
+    update(dt) { const T0 = T; T += dt; if (cross(T0, T, .8)) this.hm = loopTone(65, { vol: .09, lp: 260 }); if (cross(T0, T, 4.8) && this.hm) this.hm.stop(); [4.8, 5.3, 5.8].forEach(k => { if (cross(T0, T, k)) sfx.beep(); }); if (cross(T0, T, 6.4)) sfx.whoosh(.7); if (cross(T0, T, 7)) sfx.thump(); if (T > 8.6) rideDone(p, comp); },
     draw(c, t) {
       const W = VW, H = VH, base = H * .9, top = H * .24, cs = clamp(Math.min(W, H) / 380, 1, 2);
       let y, txt = '';
@@ -1184,7 +1294,7 @@ function rapidsScene(p, comp) {
   const seats = [...riders, ...Array.from({ length: 6 - riders.length }, () => randLook(Math.random() < .4))];
   return {
     tap() { },
-    update(dt) { T += dt; rot += dt * (.6 + Math.sin(T * 1.3) * .9); sp += dt; if (Math.random() < dt * 2.2) splash(VW / 2 + rnd(-80, 80), VH * .6 + rnd(-30, 30), 14, .6); if (T > 4 && !wf) { wf = true; } if (wf && T < 5.5) for (let i = 0; i < 3; i++) parts.push({ x: VW / 2 + rnd(-60, 60), y: VH * .2, vx: rnd(-20, 20), vy: rnd(100, 300), life: 1, r: rnd(2, 5), col: '#cfefff' }); updParts(dt); if (T > 9) rideDone(p, comp); },
+    update(dt) { if (!this.w) { this.w = loopNoise({ freq: 1100, vol: .11 }); this.d = loopDrops(24, [250, 1000], .045); } if (cross(T, T + dt, 4)) sfx.splash(1.4); T += dt; rot += dt * (.6 + Math.sin(T * 1.3) * .9); sp += dt; if (Math.random() < dt * 2.2) splash(VW / 2 + rnd(-80, 80), VH * .6 + rnd(-30, 30), 14, .6); if (T > 4 && !wf) { wf = true; } if (wf && T < 5.5) for (let i = 0; i < 3; i++) parts.push({ x: VW / 2 + rnd(-60, 60), y: VH * .2, vx: rnd(-20, 20), vy: rnd(100, 300), life: 1, r: rnd(2, 5), col: '#cfefff' }); updParts(dt); if (T > 9) rideDone(p, comp); },
     draw(c, t) {
       const W = VW, H = VH, cs = clamp(Math.min(W, H) / 380, 1, 2);
       c.fillStyle = '#a0522d'; c.fillRect(0, 0, W, H);
@@ -1210,7 +1320,7 @@ function swingScene(p, comp) {
   const seats = [randLook(), ...riders, randLook(), randLook(true)].slice(0, 5);
   return {
     tap() { },
-    update(dt) { T += dt; const amp = T < 6 ? Math.min(1.3, .1 + T * .25) : Math.max(0, 1.3 - (T - 6) * .5); ang = amp * Math.sin(T * 1.9); if (T > 9.2) rideDone(p, comp); },
+    update(dt) { T += dt; const amp = T < 6 ? Math.min(1.3, .1 + T * .25) : Math.max(0, 1.3 - (T - 6) * .5); ang = amp * Math.sin(T * 1.9); const ph = Math.cos(T * 1.9); if (this.ph !== undefined && Math.sign(ph) !== Math.sign(this.ph)) { if (amp > .4) sfx.whoosh(.6); else sfx.creak(); } this.ph = ph; if (T > 9.2) rideDone(p, comp); },
     draw(c, t) {
       const W = VW, H = VH, cs = clamp(Math.min(W, H) / 380, 1, 2), px = W / 2, py = H * .2, Lr = H * .45, base = H * .92;
       sky(c, z, false);
@@ -1236,7 +1346,7 @@ function spinScene(p, comp) {
   const n = 8, cars = Array.from({ length: n }, (_, i) => i === 0 ? riders : [randLook(Math.random() < .5), randLook()].slice(0, 1 + (i % 2)));
   return {
     tap() { },
-    update(dt) { T += dt; const w = T < 5 ? Math.min(2.4, T * .7) : Math.max(0, 2.4 - (T - 5) * .9); ang += w * dt * (p.int >= 3 ? 1.2 : .8); if (T > 8.2) rideDone(p, comp); },
+    update(dt) { if (!this.m) { this.m = loopMusic(FAIR, .2, .06); this.mo = loopTone(55, { vol: .05, lp: 200 }); } T += dt; const w = T < 5 ? Math.min(2.4, T * .7) : Math.max(0, 2.4 - (T - 5) * .9); this.mo.set(.02 + w * .02, 45 + w * 15); ang += w * dt * (p.int >= 3 ? 1.2 : .8); if (T > 8.2) rideDone(p, comp); },
     draw(c, t) {
       const W = VW, H = VH, cs = clamp(Math.min(W, H) / 380, 1, 2), cx = W / 2, cy = H * .62, R = Math.min(W * .4, H * .32);
       sky(c, z, false);
@@ -1270,7 +1380,7 @@ function domeScene(p, comp) {
   const fish = Array.from({ length: 14 }, () => ({ e: pick(sea ? ['🐠', '🐟', '🐡', '🦀', '🐙', '🪼', '🐢'] : ['🚕', '🚌', '🚗', '🎈', '⭐', '🔎', '🧩']), y: rnd(.15, .85), sp: rnd(.08, .25), o: Math.random(), s: rnd(24, 46) }));
   return {
     tap() { },
-    update(dt) { T += dt; if (T > 8.5) rideDone(p, comp); },
+    update(dt) { if (!this.m) this.m = loopMusic(CARTOON, .28, .05); T += dt; if (T > 8.5) rideDone(p, comp); },
     draw(c, t) {
       const W = VW, H = VH, cs = clamp(Math.min(W, H) / 380, 1, 2);
       c.fillStyle = '#0d0d1a'; c.fillRect(0, 0, W, H);
@@ -1305,8 +1415,8 @@ function domeScene(p, comp) {
 function boatsScene(p, comp) {
   const riders = ridersOf(comp), z = ZONE.chi; let T = 0, shots = 0;
   return {
-    tap() { shots++; const cs = clamp(Math.min(VW, VH) / 380, 1, 2); for (let i = 0; i < 20; i++) parts.push({ x: VW * .5 + 50 * cs, y: VH * .62, vx: rnd(250, 420), vy: rnd(-420, -250), life: 1, r: rnd(2, 5), col: '#cfefff', g: 700 }); },
-    update(dt) { T += dt; if (Math.random() < dt * 1.5) for (let i = 0; i < 18; i++) parts.push({ x: VW * rnd(.7, .95), y: VH * .35, vx: rnd(-380, -200), vy: rnd(-200, 0), life: 1.2, r: rnd(2, 5), col: '#cfefff', g: 600 }); updParts(dt); if (T > 9) rideDone(p, comp); },
+    tap() { shots++; sfx.splash(.6); const cs = clamp(Math.min(VW, VH) / 380, 1, 2); for (let i = 0; i < 20; i++) parts.push({ x: VW * .5 + 50 * cs, y: VH * .62, vx: rnd(250, 420), vy: rnd(-420, -250), life: 1, r: rnd(2, 5), col: '#cfefff', g: 700 }); },
+    update(dt) { if (!this.w) { this.w = loopNoise({ freq: 700, vol: .08 }); this.d = loopDrops(14, [250, 900], .04); } T += dt; if (Math.random() < dt * 1.5) for (let i = 0; i < 18; i++) parts.push({ x: VW * rnd(.7, .95), y: VH * .35, vx: rnd(-380, -200), vy: rnd(-200, 0), life: 1.2, r: rnd(2, 5), col: '#cfefff', g: 600 }); updParts(dt); if (T > 9) rideDone(p, comp); },
     draw(c, t) {
       const W = VW, H = VH, cs = clamp(Math.min(W, H) / 380, 1, 2);
       sky(c, z, false);
@@ -1326,55 +1436,271 @@ function boatsScene(p, comp) {
   };
 }
 
+/* ---------- Zona de fumadores: Mamá fuma un cigarro (20 segundos) ---------- */
+const SMOKE_T = 20;
+function startSmoke(p) {
+  let T = 0; const puffs = [];
+  // ciclo de 5 s: sube la mano (0-0,6), calada (0,6-2), baja la mano (2-2,6), echa el humo (2,6-3,8)
+  const handAt = tt => { const k = tt % 5; return k < .6 ? smooth(k / .6) : k < 2 ? 1 : k < 2.6 ? 1 - smooth((k - 2) / .6) : 0; };
+  enterScene({
+    tap() { },
+    update(dt) {
+      if (!T) sfx.lighter();
+      T += dt;
+      const W = VW, H = VH, k = Math.min(W * .7, H * .55) / 48, s = MAMA.s * k, fx = W / 2, fy = H * .86;
+      const h = handAt(T), hx = fx + lerp(13, 4.5, h) * s, hy = fy + lerp(-17, -31.5, h) * s;
+      const tip = { x: hx + (h > .5 ? 3.5 : 4) * s, y: hy - (h > .5 ? .2 : 1.6) * s }; // punta encendida
+      if (T < SMOKE_T && Math.random() < dt * 4) puffs.push({ x: tip.x, y: tip.y, r: .5 * s, vx: rnd(-.3, .6) * s, vy: -2.2 * s, gr: .5 * s, life: 0, max: 2.5 });
+      const ex = (T % 5) - 2.6; // echa el humo por la boca
+      if (T < SMOKE_T && ex > 0 && ex < 1.2 && Math.random() < dt * 14) puffs.push({ x: fx + 3 * s, y: fy - 31 * s, r: .7 * s, vx: rnd(3, 5) * s, vy: rnd(-.6, .2) * s, gr: 1.2 * s, life: 0, max: 2.2 });
+      puffs.forEach(o => { o.life += dt; o.x += o.vx * dt; o.y += o.vy * dt; o.r += o.gr * dt; });
+      for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i].life > puffs[i].max) puffs.splice(i, 1);
+      if (T > SMOKE_T + 1) { passTime(7); backToDoor(p); leaveScene(); say('mama', 'Fumar se acabó 🚬'); }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, z = ZONE[p.zone];
+      sky(c, z, false);
+      c.fillStyle = z.ground; c.fillRect(0, H * .72, W, H);
+      const k = Math.min(W * .7, H * .55) / 48, s = MAMA.s * k, fx = W / 2, fy = H * .86;
+      // banco, cenicero y cartel (a la misma escala que Mamá)
+      c.fillStyle = '#8b5a2b'; c.fillRect(fx - 33 * k, fy - 32 * k, 21 * k, 3 * k); c.fillRect(fx - 33 * k, fy - 24 * k, 21 * k, 3.5 * k); c.fillRect(fx - 31 * k, fy - 21 * k, 2 * k, 13 * k); c.fillRect(fx - 16 * k, fy - 21 * k, 2 * k, 13 * k);
+      c.fillStyle = '#6c757d'; rr(c, fx + 16 * k, fy - 26 * k, 7 * k, 22 * k, 2 * k); c.fillStyle = '#adb5bd'; ell(c, fx + 19.5 * k, fy - 26 * k, 4.5 * k, 1.6 * k);
+      c.fillStyle = '#555'; c.fillRect(fx + 27 * k, fy - 50 * k, 1.6 * k, 42 * k); c.fillStyle = '#fff'; rr(c, fx + 20 * k, fy - 60 * k, 15 * k, 11 * k, 2 * k); emoji(c, '🚬', fx + 27.5 * k, fy - 54.5 * k, 7 * k);
+      // Mamá de cuerpo entero (como drawPerson, con el brazo del cigarro movido)
+      const L = MAMA, h = handAt(T);
+      c.save(); c.translate(fx, fy); c.scale(s, s);
+      c.fillStyle = 'rgba(0,0,0,.22)'; ell(c, 0, 0, 9, 3.2);
+      c.lineCap = 'round'; c.strokeStyle = L.pants; c.lineWidth = 4.4; line(c, -3, -13, -3, -2); line(c, 3, -13, 3, -2);
+      c.fillStyle = '#333'; circ(c, -3, -1.6, 2.3); circ(c, 3, -1.6, 2.3);
+      c.fillStyle = L.shirt; rr(c, -7, -27, 14, 15.5, 5);
+      c.strokeStyle = L.skin; c.lineWidth = 3.3; line(c, -7, -24, -9, -15);
+      const hx = lerp(13, 4.5, h), hy = lerp(-17, -31.5, h), ex = lerp(11, 11, h), ey = lerp(-19, -24, h);
+      c.beginPath(); c.moveTo(7, -24); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
+      c.translate(0, -34.5); drawHeadAt(c, L, 'down'); c.translate(0, 34.5);
+      // cigarro entre los dedos
+      c.save(); c.translate(hx, hy); c.rotate(h > .5 ? 0 : -.35);
+      c.fillStyle = '#d4a373'; c.fillRect(-1.2, -.5, 1.4, 1); c.fillStyle = '#fff'; c.fillRect(.2, -.5, 3.2, 1);
+      c.fillStyle = Math.sin(t * 6) > 0 ? '#ff6b35' : '#e63946'; c.fillRect(3.4, -.5, .6, 1);
+      c.restore();
+      c.restore();
+      // humo
+      puffs.forEach(o => { c.globalAlpha = Math.max(0, .5 * (1 - o.life / o.max)); c.fillStyle = '#e9ecef'; circ(c, o.x, o.y, o.r); });
+      c.globalAlpha = 1;
+      // contador de tiempo arriba
+      const left = Math.max(0, Math.ceil(SMOKE_T - T));
+      sceneTitle(c, '🚬 Zona de fumadores', '');
+      c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, VW / 2 - 95, 80, 190, 70, 18);
+      text(c, 'Mamá está fumando', VW / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, VW / 2, 128, 30, '#e63946', '#fff');
+    }
+  });
+}
+
 /* ---------- Servicio ---------- */
+// Adrian toca la puerta: 🚹 Hombres (entra con Papá), 🚻 Familiar (entran los tres), 🚺 Mujeres (no puede)
 function startWC(p) {
   const q = S.bladder > 40 && Math.random() < .45 ? rint(1, 3) : 0;
   const people = Array.from({ length: q }, () => randLook(Math.random() < .3));
-  const before = S.bladder, caca = S.poo > 50; let T = 0;
+  const before = S.bladder, caca = S.poo > 50;
+  let T = 0, door = -1, T0 = 0, asked = false, women = 0;
+  const geo = () => { const W = VW, H = VH, cs = clamp(Math.min(W, H) / 170, 1.6, 3.2); return { W, H, cs, fl: H * .7, dh: 66 * cs, dw: Math.min(W * .24, 38 * cs) }; };
   enterScene({
-    tap() { },
-    update(dt) { T += dt; if (T > q + 5) { S.bladder = 0; S.poo = 0; S.wc++; S.joy = clamp(S.joy + (before > 60 ? 6 : 2), 0, 100); passTime(5 + q); backToDoor(p); leaveScene(); S.warn = {}; say('adrian', caca ? 'Caca se acabó 🚽' : 'Pipí se acabó 🚽'); } },
+    tap(x, y) {
+      if (T < q || door >= 0 || x == null) return;
+      const { W, cs, fl, dh, dw } = geo();
+      for (let i = 0; i < 3; i++) {
+        const cx = W * (.2 + i * .3);
+        if (x > cx - dw / 2 - 6 && x < cx + dw / 2 + 6 && y > fl - dh - 6 && y < fl + 40 * cs) {
+          if (i === 2) { women = T; speak('Eso es solo para mujeres. Ahí puede entrar Mamá.', 'mama'); }
+          else { door = i; T0 = T; sfx.click(); }
+          return;
+        }
+      }
+    },
+    update(dt) {
+      T += dt;
+      if (T >= q && door < 0 && !asked) { asked = true; speak('Elige el baño', 'mama'); }
+      if (door >= 0) { if (cross(T - dt - T0, T - T0, 1.0)) sfx.pee(2); if (cross(T - dt - T0, T - T0, 3.1)) sfx.flush(); if (cross(T - dt - T0, T - T0, 3.6)) sfx.click(); }
+      if (door >= 0 && T - T0 > 5) { S.bladder = 0; S.poo = 0; S.wc++; S.joy = clamp(S.joy + (before > 60 ? 6 : 2), 0, 100); passTime(5 + q); backToDoor(p); leaveScene(); S.warn = {}; say('adrian', caca ? 'Caca se acabó 🚽' : 'Pipí se acabó 🚽'); }
+    },
     draw(c, t) {
-      const W = VW, H = VH, cs = clamp(Math.min(W, H) / 170, 1.6, 3.2);
-      const fl = H * .7; // línea entre pared y suelo
+      const { W, H, cs, fl, dh, dw } = geo();
       c.fillStyle = '#e8f6f8'; c.fillRect(0, 0, W, H);
       c.strokeStyle = '#cde7ec'; c.lineWidth = 2; for (let x = 0; x < W; x += 34) line(c, x, 0, x, fl); for (let y = 0; y < fl; y += 34) line(c, 0, y, W, y);
       c.fillStyle = '#bfa58a'; c.fillRect(0, fl, W, H - fl);
       // puertas un poco más altas que Mamá
-      const doors = 3, dh = 66 * cs, dw = Math.min(W * .24, 38 * cs);
-      const tq = T - q, inside = tq > .8 && tq < 3.6;
+      const tq = door >= 0 ? T - T0 : -1, inside = tq > .8 && tq < 3.6, choosing = T >= q && door < 0;
       const signs = ['🚹', '🚻', '🚺'];
-      for (let i = 0; i < doors; i++) {
+      for (let i = 0; i < 3; i++) {
         const cx = W * (.2 + i * .3), x = cx - dw / 2;
+        if (choosing && i < 2) { c.fillStyle = `rgba(255,210,63,${.5 + .4 * Math.sin(t * 5)})`; rr(c, x - 5, fl - dh - 5, dw + 10, dh + 10, 6); }
         c.fillStyle = '#3d5a80'; c.fillRect(x, fl - dh, dw, dh);
-        c.fillStyle = i === 1 && inside ? '#e63946' : '#06d6a0'; circ(c, x + dw - 7 * cs, fl - dh * .45, 3 * cs);
+        c.fillStyle = i === door && inside ? '#e63946' : '#06d6a0'; circ(c, x + dw - 7 * cs, fl - dh * .45, 3 * cs);
         c.fillStyle = '#fff'; circ(c, cx, fl - dh * .74, 11 * cs); emoji(c, signs[i], cx, fl - dh * .74, 14 * cs);
       }
-      const qx = W * .5 + 22 * cs, gap = Math.min(30 * cs, (W - 20 * cs - qx) / (q + .5));
+      const qx = W * .5 + 30 * cs, gap = Math.min(30 * cs, (W - 20 * cs - qx) / (q + .5));
       people.forEach((L, i) => { const slot = i - Math.min(q, T); if (slot < -.6) return; c.globalAlpha = clamp(1 + slot * 1.6, 0, 1); drawPerson(c, qx + slot * gap, H * .86, Object.assign({}, L, { s: L.s * cs }), t, false, 'left'); c.globalAlpha = 1; });
-      let ax;
-      if (tq < 0) ax = qx + (q - Math.min(q, T)) * gap;
-      else if (tq < .8) ax = lerp(qx, W * .5, tq / .8);
-      else ax = W * .5;
-      if (!inside) drawPerson(c, ax, H * .86, Object.assign({}, ADRIAN, { s: ADRIAN.s * cs }), t, tq < .8 && tq >= 0, tq < 0 ? 'left' : tq > 3.6 ? 'down' : 'up', tq < 0 && before > 80 ? 1 : 0);
-      drawPerson(c, W * .14, H * .9, Object.assign({}, MAMA, { s: MAMA.s * cs }), t, false, 'right');
-      if (tq < 0) sceneTitle(c, '🚻 Servicios', `Hay ${q} ${q === 1 ? 'persona' : 'personas'} esperando… ${Math.ceil(-tq)} s`);
-      else if (inside) { sceneTitle(c, '🚻 Servicios', ''); outlinedText(c, tq < 2.6 ? '🎵 la la la…' : '¡FLUSSSH! 🌊', W / 2, H * .25, 26, '#fff', '#1d7fb8'); }
+      // la familia: en la cola, esperando a elegir, andando hasta la puerta, dentro y saliendo
+      const fam = [ADRIAN, PAPA, MAMA], goes = door === 0 ? [ADRIAN, PAPA] : fam;
+      const qEnd = qx + (q - Math.min(q, T)) * gap, dx = W * (.2 + Math.max(0, door) * .3);
+      fam.forEach((L, j) => {
+        const base = qEnd + j * 15 * cs, by = H * .86 + (j ? 3 * cs : 0), go = door >= 0 && goes.includes(L);
+        let x = base, face = 'left', walk = false;
+        if (go) {
+          const k = goes.indexOf(L), off = (k - (goes.length - 1) / 2);
+          if (tq < .8) { x = lerp(base, dx + off * 6 * cs, tq / .8); face = 'up'; walk = true; }
+          else if (inside) return;
+          else { x = dx + off * 16 * cs; face = 'down'; }
+        } else if (door >= 0) face = 'up';
+        drawPerson(c, x, by, Object.assign({}, L, { s: L.s * cs }), t, walk, face, !j && door < 0 && before > 80 ? 1 : 0);
+      });
+      const tag = door === 0 ? '🚹 Hombres' : door === 1 ? '🚻 Familiar' : '🚻 Servicios';
+      if (T < q) sceneTitle(c, tag, `Hay ${q} ${q === 1 ? 'persona' : 'personas'} esperando… ${Math.ceil(q - T)} s`);
+      else if (choosing) {
+        sceneTitle(c, '🚻 Elige el baño', 'Toca una puerta');
+        if (women && T - women < 3.5) { c.fillStyle = 'rgba(255,255,255,.95)'; rr(c, 12, H * .14, W - 24, 64, 14); text(c, '👩 Eso es solo para mujeres.', W / 2, H * .14 + 20, 17, '#9b1c1c'); text(c, 'Ahí puede entrar Mamá.', W / 2, H * .14 + 44, 17, '#9b1c1c'); }
+      }
+      else if (inside) { sceneTitle(c, tag, ''); outlinedText(c, tq < 2.6 ? '🎵 la la la…' : '¡FLUSSSH! 🌊', W / 2, H * .25, 26, '#fff', '#1d7fb8'); }
       else if (tq >= 3.6) { sceneTitle(c, '🧼 ¡Lávate las manos!', ''); outlinedText(c, '¡Qué alivio! 😌', W / 2, H * .25, 30, '#fff', '#2a9d8f'); emoji(c, '🫧', W / 2 + Math.sin(t * 3) * 30, H * .62, 13 * cs); }
-      else sceneTitle(c, '🚻 Servicios', '');
+      else sceneTitle(c, tag, '');
     }
   });
+}
+
+/* ---------- Restaurante: primero se pide todo al camarero, luego se come ---------- */
+const KID_DRINKS = [M('Agua', '💧', 2, 0, 1, 2), M('Zumo de naranja', '🍊', 3, 5, 1, 6), M('Batido de chocolate', '🥤', 4, 10, 1, 9), M('Horchata', '🥛', 3, 5, 1, 6)];
+const ADULT_DRINKS = [M('Coca-Cola', '🥤', 3, 0, 1, 0), M('Cerveza', '🍺', 3, 0, 1, 0), M('Agua', '💧', 2, 0, 1, 0), M('Aquarius', '🧃', 3, 0, 1, 0)];
+const COFFEES = [M('Café', '☕', 2, 0, 1, 0), M('Café con leche', '☕', 2, 0, 1, 0), M('Bombón', '☕', 2, 0, 1, 0)];
+const COFFEES_MAMA = [...COFFEES, M('Café tocado de Baileys', '☕', 3, 0, 1, 0)];
+const FAMILY = ['adrian', 'papa', 'mama'];
+const whoName = w => w === 'adrian' ? kidName() : w === 'papa' ? 'Papá' : 'Mamá';
+function restaurant(p) {
+  const steps = [
+    { k: 'p1', ask: 'el primero', title: '1️⃣ Primer plato', list: { adrian: p.p1, papa: p.p1, mama: p.p1 } },
+    { k: 'p2', ask: 'el segundo', title: '2️⃣ Segundo plato', list: { adrian: p.p2, papa: p.p2, mama: p.p2 } },
+    { k: 'pos', ask: 'el postre', title: '🍨 Postre o helado', list: { adrian: p.pos, papa: p.pos, mama: p.pos } },
+    { k: 'beb', ask: 'la bebida', title: '🥤 Bebida', list: { adrian: KID_DRINKS, papa: ADULT_DRINKS, mama: ADULT_DRINKS } },
+  ];
+  const cafe = [{ k: 'cafe', ask: 'el café', title: '☕ Café', list: { papa: COFFEES, mama: COFFEES_MAMA } }];
+  const order = { p1: {}, p2: {}, pos: {}, beb: {}, cafe: {} };
+  // el camarero pregunta, uno a uno; al acabar la lista llama a done()
+  const askAll = (list, done, first) => {
+    const turns = []; list.forEach(st => FAMILY.forEach(w => { if (st.list[w]) turns.push([st, w]); }));
+    let i = 0;
+    const show = () => {
+      const [st, who] = turns[i], items = st.list[who];
+      const forTxt = who === 'adrian' ? `🧒 De ${kidName()}` : who === 'papa' ? '👨 De Papá' : '👩 De Mamá';
+      const msg = `Elige ${st.ask} de ${whoName(who)}`;
+      showPanel(`<div class="big-emoji">🧑‍🍳</div><h2>${p.name}</h2>
+        <div class="info" style="font-size:20px;text-align:center"><b>${st.title}</b><br>${forTxt}</div>
+        <div class="menu">${items.map((m, j) => `<button data-i="${j}"><span class="e">${m.e}</span>${m.n}<br><span class="p">${m.p} €</span></button>`).join('')}</div>
+        ${first && i === 0 ? '<button class="btn blue" data-act="refill">🎒 Llenar la mochila</button>' : ''}
+        ${first ? '<button class="btn ghost" data-act="close">Volver al parque</button>' : ''}`);
+      panelCard.querySelectorAll('.menu button').forEach(b => b.onclick = () => {
+        const m = items[+b.dataset.i]; order[st.k][who] = m; speak(m.n, 'adrian');
+        panelCard.querySelectorAll('.menu button').forEach(x => x.disabled = true);
+        setTimeout(() => { if (!panelCard.contains(b)) return; i++; if (i < turns.length) show(); else { panel.hidden = true; done(); } }, 1200);
+      });
+      bindPanel({ refill: refillBag });
+      const prev = turns[i - 1], read = (!prev || prev[0].list[prev[1]] !== items) ? '. ' + items.map(m => m.n).join('. ') : '';
+      speak((first && i === 0 ? `${p.name}. ` : '') + msg + read, 'camarero');
+    };
+    show();
+  };
+  const pay = k => { const v = Object.values(order[k]).reduce((a, m) => a + m.p, 0); S.money = Math.max(0, S.money - v); S.spent += v; };
+  // se sientan y comen: primero, segundo, postre y la bebida; después, el café de los papás
+  const sitAndEat = () => {
+    ['p1', 'p2', 'pos', 'beb'].forEach(pay);
+    const phases = ['p1', 'p2', 'pos', 'beb', 'pick', 'cafe', 'end'];
+    let ph = 0, T = 0, wait = 0;
+    enterScene({
+      tap() { },
+      update(dt) {
+        if (phases[ph] === 'pick') return; // eligiendo el café
+        T += dt;
+        const k = phases[ph], eatT = k === 'beb' || k === 'cafe' ? 3 : 4;
+        if (!wait && k !== 'end' && T < eatT - .3 && Math.floor(T / .6) !== Math.floor((T - dt) / .6)) (k === 'beb' || k === 'cafe') ? sfx.glu() : sfx.bite();
+        if (k === 'end') { if (T > 2.5) { backToDoor(p); leaveScene(); closePanel(); } return; }
+        if (T > eatT && !wait) {
+          wait = 1;
+          const mine = order[k].adrian;
+          if (mine) {
+            S.full = clamp(S.full + mine.f, 0, 100); S.joy = clamp(S.joy + mine.j, 0, 100);
+            S.bladder = clamp(S.bladder + (mine.dr ? 18 : 4), 0, 100);
+            S.eats.push(mine.n);
+            if (mine.dr) S.lastDrink = S.time; else S.pooLoad += mine.f;
+            say('adrian', `${mine.n} se acabó ${mine.e}`);
+          }
+          passTime(k === 'beb' || k === 'cafe' ? 5 : 15);
+        }
+        if (wait && T > eatT + 2.2) {
+          ph++; T = 0; wait = 0;
+          if (phases[ph] === 'pick') { noteEl.hidden = true; askAll(cafe, () => { pay('cafe'); ph++; T = 0; }, false); }
+          if (phases[ph] === 'end') say('adrian', `${S.time >= 1140 ? 'Cenar' : 'Comer'} se acabó 🍽️`);
+        }
+      },
+      draw(c, t) {
+        const k = phases[ph], eatT = k === 'beb' || k === 'cafe' ? 3 : 4;
+        const left = Math.max(0, 1 - T / (eatT - .3));
+        const food = ['p1', 'p2', 'pos'].includes(k) ? order[k] : {};
+        const cups = k === 'cafe' ? order.cafe : ['pick', 'end'].includes(k) ? {} : order.beb;
+        const cupSz = k === 'beb' || k === 'cafe' ? left : 1;
+        drawTable(c, t, p, { food, foodSz: left, cups, cupSz, msg: (k === 'beb' || k === 'cafe') ? '¡Glu, glu! 🥤' : ['p1', 'p2', 'pos'].includes(k) ? '¡Ñam, ñam! 😋' : '', eating: T < eatT - .3 && !wait });
+      }
+    });
+  };
+  askAll(steps, sitAndEat, true);
+}
+
+/* Mesa con sillas: personas, mesa, sillas y comida a la misma escala */
+function drawTable(c, t, p, o) {
+  const W = VW, H = VH, u = clamp(Math.min(W / 150, (H - 90) / 62), 1.6, 4); // u = unos 3,7 cm
+  const fy = Math.min(H * .9, H * .5 + 45 * u); // suelo bajo la mesa
+  // pared y suelo
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffe8c2'); g.addColorStop(1, '#f3c98b'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#c98b5a'; c.fillRect(0, fy - 16 * u, W, H); // suelo
+  c.fillStyle = '#b07a45'; c.fillRect(0, fy - 16 * u, W, 2 * u); // zócalo
+  // ventana y planta
+  c.fillStyle = '#fff'; rr(c, W * .06, fy - 62 * u, 26 * u, 22 * u, 2 * u); c.fillStyle = '#9fd8f5'; rr(c, W * .06 + 1.5 * u, fy - 60.5 * u, 23 * u, 19 * u, 1.5 * u);
+  emoji(c, p.emoji, W * .06 + 13 * u, fy - 51 * u, 12 * u);
+  emoji(c, '🪴', W * .92, fy - 24 * u, 16 * u);
+  // pizarra del menú y lámpara
+  c.fillStyle = '#6b3e1f'; rr(c, W * .94 - 30 * u, fy - 66 * u, 26 * u, 20 * u, 1.5 * u); c.fillStyle = '#2f3e46'; rr(c, W * .94 - 29 * u, fy - 65 * u, 24 * u, 18 * u, 1 * u);
+  text(c, 'MENÚ', W * .94 - 17 * u, fy - 61 * u, 4 * u, '#fff'); c.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 3; i++) c.fillRect(W * .94 - 25 * u, fy - (57 - i * 3.5) * u, 16 * u, .8 * u);
+  c.strokeStyle = '#555'; c.lineWidth = 1.5; line(c, W / 2, 0, W / 2, fy - 70 * u); c.fillStyle = '#ffd166'; c.beginPath(); c.arc(W / 2, fy - 64 * u, 7 * u, Math.PI, TAU); c.fill();
+  // sillas (respaldo) detrás de cada uno
+  const cx = W / 2, seat = { mama: 14, adrian: 19, papa: 14 }, xs = { mama: cx - 38 * u, adrian: cx, papa: cx + 38 * u };
+  const L = { adrian: ADRIAN, papa: PAPA, mama: MAMA };
+  FAMILY.forEach(w => { const x = xs[w], sy = fy - seat[w] * u; c.fillStyle = '#8b5a2b'; rr(c, x - 10 * u, sy - 22 * u, 20 * u, 24 * u, 2 * u); c.fillStyle = '#a0522d'; rr(c, x - 8 * u, sy - 20 * u, 16 * u, 14 * u, 1.5 * u); });
+  // familia sentada (la cadera en el asiento)
+  FAMILY.forEach(w => { const s = L[w].s * u; drawPerson(c, xs[w], fy - seat[w] * u + 13 * s, Object.assign({}, L[w], { s }), t, false, 'down'); });
+  // mesa (75 cm de alto) con mantel
+  const top = fy - 20 * u, tw = 124 * u;
+  c.fillStyle = '#e9e9e9'; rr(c, cx - tw / 2, top, tw, 3 * u, 1 * u);
+  c.fillStyle = '#fff'; c.fillRect(cx - tw / 2, top + 1.5 * u, tw, 14 * u);
+  c.fillStyle = '#e63946'; for (let x = cx - tw / 2; x < cx + tw / 2; x += 8 * u) c.fillRect(x, top + 12 * u, 4 * u, 3.5 * u);
+  c.fillStyle = '#6b3e1f'; c.fillRect(cx - tw / 2 + 4 * u, top + 15.5 * u, 3 * u, 4.5 * u); c.fillRect(cx + tw / 2 - 7 * u, top + 15.5 * u, 3 * u, 4.5 * u);
+  // plato delante de cada uno y vaso o taza al lado
+  FAMILY.forEach(w => {
+    const x = xs[w], m = o.food[w], d = o.cups[w];
+    c.fillStyle = '#fff'; ell(c, x, top + .5 * u, 9 * u, 2.4 * u); c.strokeStyle = '#ccc'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, top + .5 * u, 9 * u, 2.4 * u, 0, 0, TAU); c.stroke();
+    const fz = typeof o.foodSz === 'object' ? o.foodSz[w] : o.foodSz, cz = typeof o.cupSz === 'object' ? o.cupSz[w] : o.cupSz;
+    if (m && fz > .05) foodIcon(c, m.e, x, top - 4.5 * u, 10 * u * (.35 + .65 * fz));
+    if (d && cz > .05) emoji(c, d.e, x + 13 * u, top - 3.5 * u, 7 * u * (.4 + .6 * cz));
+  });
+  if (o.msg && o.eating && Math.floor(t * 2) % 2 === 0) outlinedText(c, o.msg, cx, fy - 58 * u, 22, '#fff', '#b5452b');
+  sceneTitle(c, p.name, '');
 }
 
 /* ---------- Comer ---------- */
 const DESSERTS = ['Crema catalana', 'Helado', 'Churros', 'Algodón de azúcar'];
 function startEat(p, item) {
-  S.money -= item.p; S.spent += item.p;
+  S.money = Math.max(0, S.money - item.p); S.spent += item.p;
   let T = 0;
   enterScene({
     tap() { },
     update(dt) {
       T += dt;
+      if (T < 3.6 && Math.floor(T / .6) !== Math.floor((T - dt) / .6)) item.dr ? sfx.glu() : sfx.bite();
       if (T > 4) {
         S.full = clamp(S.full + item.f, 0, 100); S.joy = clamp(S.joy + item.j, 0, 100);
         S.bladder = clamp(S.bladder + (item.dr ? 18 : 4), 0, 100);
@@ -1386,19 +1712,8 @@ function startEat(p, item) {
       }
     },
     draw(c, t) {
-      const W = VW, H = VH, cs = clamp(Math.min(W, H) / 170, 1.6, 3.2); // misma escala que el baño
-      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffe8c2'); g.addColorStop(1, '#f3c98b'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#c98b5a'; c.fillRect(0, H * .62, W, H * .38);
-      emoji(c, p.emoji, W * .15, Math.max(H * .2, 125), 40); emoji(c, '🪴', W * .88, H * .5, 22 * cs);
-      const ty = H * .62;
-      [[MAMA, W / 2 - 34 * cs], [ADRIAN, W / 2], [PAPA, W / 2 + 34 * cs]].forEach(([L, x]) => drawPerson(c, x, ty - 4, Object.assign({}, L, { s: L.s * cs }), t, false, 'down'));
-      // mesa a la medida de la familia
-      c.fillStyle = '#fff'; rr(c, W / 2 - 60 * cs, ty - 12 * cs, 120 * cs, 14 * cs, 3 * cs); c.fillStyle = '#8b5a2b'; c.fillRect(W / 2 - 54 * cs, ty + 2 * cs, 4 * cs, 34 * cs); c.fillRect(W / 2 + 50 * cs, ty + 2 * cs, 4 * cs, 34 * cs);
-      const sz = Math.max(0, 1 - T / 3.6);
-      c.fillStyle = '#eee'; ell(c, W / 2, ty - 11 * cs, 11 * cs, 3 * cs);
-      if (sz > .05) emoji(c, item.e, W / 2, ty - 17 * cs, 16 * cs * (.3 + .7 * sz));
-      if (Math.floor(T * 2) % 2 === 0 && T < 3.6) outlinedText(c, item.dr ? '¡Glu, glu! 🥤' : '¡Ñam, ñam! 😋', W / 2, ty - 58 * cs, 22, '#fff', '#b5452b');
-      sceneTitle(c, `${p.name}`, `${item.e} ${item.n} · ${item.p} €`);
+      const left = Math.max(0, 1 - T / 3.6);
+      drawTable(c, t, p, { food: item.dr ? {} : { adrian: item }, foodSz: left, cups: item.dr ? { adrian: item } : {}, cupSz: left, msg: item.dr ? '¡Glu, glu! 🥤' : '¡Ñam, ñam! 😋', eating: T < 3.6 });
     }
   });
 }
@@ -1420,8 +1735,8 @@ function drawMap() {
   c.drawImage(ground, 0, 0, WW, WH);
   ZONES.forEach(z => { const a = (z.a0 + z.a1) / 2, q = P(a, 1460); c.globalAlpha = .75; text(c, z.name, clamp(q.x, 500, WW - 500), clamp(q.y, 110, WH - 90), 130, '#0b3a5c', 'center', 900); c.globalAlpha = 1; });
   PLACES.forEach(p => {
-    const col = p.type === 'ride' ? '#e63946' : p.type === 'wc' ? '#26a69a' : '#ff9f1c';
-    const R = p.type === 'ride' ? 88 : 70;
+    const col = p.type === 'ride' ? '#e63946' : p.type === 'wc' ? '#26a69a' : p.type === 'smoke' ? '#6c757d' : p.type === 'hotel' ? '#6a4c93' : '#ff9f1c';
+    const R = p.type === 'ride' ? 88 : p.type === 'smoke' ? 55 : 70;
     c.fillStyle = col; circ(c, p.x, p.y, R);
     c.fillStyle = '#fff'; circ(c, p.x, p.y, R - 12);
     emoji(c, p.type === 'wc' ? '🚻' : p.emoji, p.x, p.y + 6, R * 1.05);
@@ -1440,9 +1755,1691 @@ function nearestOf(type) { let best = null, bd = 1e9; PLACES.forEach(p => { if (
 $('#mapClose').onclick = closeMap;
 $('#mapWc').onclick = () => { closeMap(); goTo(nearestOf(p => p.type === 'wc')); };
 $('#mapFood').onclick = () => { closeMap(); goTo(nearestOf(p => p.type === 'food' || p.type === 'kiosk')); };
-$('#btnMap').onclick = openMap;
-$('#btnMe').onclick = () => { if (S && S.mode === 'world') S.camFollow = true; };
-actionBtn.onclick = () => { if (nearPlace && S.mode === 'world') openPlace(nearPlace); };
+$('#mapHotel').onclick = () => { closeMap(); goTo(PLACES.find(p => p.id === 'hotel')); };
+$('#btnMap').onclick = () => { if (S && S.loc === 'hotel') { if (S.mode === 'world') hotelMenu(); } else openMap(); };
+actionBtn.onclick = () => {
+  if (S.loc === 'hotel' && S.harea === 'buffet' && S.mode === 'world') { hotelGo('mesa'); return; } // comedor: ✅ Ya está → a la mesa
+  if (nearPlace && S.mode === 'world' && S.loc !== 'hotel') openPlace(nearPlace);
+};
+
+/* ---------- Mochila de Papá ---------- */
+const BAG = [
+  { k: 'agua', n: 'Agua', e: '💧', dr: 1, f: 0, j: 3, max: 3, p: 1 },
+  { k: 'platano', n: 'Plátano', e: '🍌', f: 15, j: 5, max: 2, p: 1 },
+  { k: 'bocadillo', n: 'Bocadillo', e: '🥖', f: 35, j: 5, max: 2, p: 3 },
+  { k: 'cruasan', n: 'Cruasán', e: '🥐', f: 20, j: 7, max: 2, p: 2 },
+  { k: 'rosquilletas', n: 'Rosquilletas', e: '🥨', f: 15, j: 6, max: 2, p: 2 },
+];
+const fullBag = () => { const b = {}; BAG.forEach(x => b[x.k] = x.max); return b; };
+function openBag(onlyFood) {
+  if (S.mode !== 'world' && S.mode !== 'panel') return;
+  S.mode = 'panel';
+  const items = BAG.filter(b => !onlyFood || !b.dr);
+  showPanel(`<div class="big-emoji">🎒</div><h2 style="text-align:center">Mochila de Papá</h2>
+    <div class="menu">${items.map(b => `<button data-k="${b.k}" ${S.bag[b.k] > 0 ? '' : 'disabled'}><span class="e">${b.e}</span>${b.n}<br><span class="p">Quedan ${S.bag[b.k]}</span></button>`).join('')}</div>
+    <p class="small">Se llena en los restaurantes, la heladería y las palomitas.</p>
+    <button class="btn ghost" data-act="close">Cerrar</button>`);
+  panelCard.querySelectorAll('.menu button').forEach(b => b.onclick = () => { const it = BAG.find(x => x.k === b.dataset.k); speak(it.n, 'adrian'); useBag(it); });
+  bindPanel({});
+  const left = items.filter(b => S.bag[b.k] > 0);
+  speak(left.length ? 'La mochila. ' + left.map(b => b.n).join('. ') : 'La mochila está vacía', 'papa');
+}
+$('#btnBag').onclick = () => { if (S && S.mode === 'world') openBag(); };
+function refillBag() {
+  const cost = BAG.reduce((a, b) => a + (b.max - S.bag[b.k]) * b.p, 0);
+  if (!cost) { speak('La mochila ya está llena', 'papa'); toast('🎒 La mochila ya está llena'); return; }
+  S.bag = fullBag(); S.money = Math.max(0, S.money - cost); S.spent += cost;
+  speak('Mochila llena', 'papa'); toast(`🎒 Mochila llena · ${cost} €`);
+}
+// Beber o comer de la mochila: cada toque, un trago o un mordisco (4 en total)
+function useBag(it) {
+  S.bag[it.k]--;
+  let T = 0, bites = 0, anim = -9, endT = 0;
+  enterScene({
+    tap() { if (bites < 4 && T - anim > .9) { bites++; anim = T; it.dr ? sfx.glu() : sfx.bite(); if (bites === 4) endT = T + 1.6; } },
+    update(dt) {
+      T += dt;
+      if (endT && T > endT) {
+        if (it.dr) { S.bladder = clamp(S.bladder + 18, 0, 100); S.lastDrink = S.time; passTime(3); }
+        else { S.full = clamp(S.full + it.f, 0, 100); S.pooLoad += it.f; S.bladder = clamp(S.bladder + 4, 0, 100); passTime(5); }
+        S.joy = clamp(S.joy + it.j, 0, 100); S.eats.push(it.n);
+        leaveScene(); say('adrian', it.dr ? 'Beber se acabó 💧' : `${it.n} se acabó ${it.e}`);
+      }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, z = ZONE[S.zone ? S.zone.id : 'med'] || ZONES[0];
+      sky(c, z, false); c.fillStyle = z.ground; c.fillRect(0, H * .72, W, H);
+      const k = Math.min(W * .8, H * .62) / 38, s = ADRIAN.s * k, fx = W / 2, fy = H * .88;
+      const a = T - anim, h = a < .3 ? smooth(a / .3) : a < .7 ? 1 : a < 1 ? 1 - smooth((a - .7) / .3) : 0; // mano a la boca
+      const L = ADRIAN;
+      c.save(); c.translate(fx, fy); c.scale(s, s);
+      c.fillStyle = 'rgba(0,0,0,.22)'; ell(c, 0, 0, 9, 3.2);
+      c.lineCap = 'round'; c.strokeStyle = L.pants; c.lineWidth = 4.4; line(c, -3, -13, -3, -2); line(c, 3, -13, 3, -2);
+      c.fillStyle = '#333'; circ(c, -3, -1.6, 2.3); circ(c, 3, -1.6, 2.3);
+      c.fillStyle = L.shirt; rr(c, -7, -27, 14, 15.5, 5);
+      c.strokeStyle = L.skin; c.lineWidth = 3.3; line(c, -7, -24, -9, -15);
+      const hx = lerp(12, 4, h), hy = lerp(-17, -29, h);
+      c.beginPath(); c.moveTo(7, -24); c.lineTo(11, lerp(-19, -24, h)); c.lineTo(hx, hy); c.stroke();
+      c.translate(0, -34.5); drawHeadAt(c, L, 'down'); c.translate(0, 34.5);
+      const left = 1 - Math.min(bites, 4) / 4;
+      if (it.dr) { // botella de agua (medio litro: unos 6 de alto)
+        c.save(); c.translate(hx + 1.5, hy - 2); c.rotate(h * -1.9);
+        c.fillStyle = 'rgba(200,235,255,.75)'; rr(c, -1.6, -3.5, 3.2, 7, 1);
+        c.fillStyle = '#4aa3df'; const lv = 6.4 * Math.max(left, a < 1 ? left + .25 * (1 - h) : left); rr(c, -1.4, 3.3 - Math.min(6.4, lv), 2.8, Math.min(6.4, lv), .8);
+        c.fillStyle = '#1d7fb8'; c.fillRect(-1, -4.6, 2, 1.2);
+        c.restore();
+      } else if (left > 0) emoji(c, it.e, hx + 2, hy - 2, 7 * (.4 + .6 * left));
+      c.restore();
+      if (a < .9 && bites) outlinedText(c, it.dr ? '¡Glu, glu! 💧' : '¡Ñam! 😋', W / 2, H * .25, 26, '#fff', '#1d7fb8');
+      sceneTitle(c, `🎒 ${it.n}`, bites < 4 ? (it.dr ? '👆 Toca la pantalla para beber' : '👆 Toca la pantalla para comer') : '');
+      outlinedText(c, `${Math.min(bites, 4)} / 4`, W / 2, H * .18, 24, '#fff', '#1d7fb8');
+    }
+  });
+}
+// Ventana con opciones cuando alguien pregunta por beber, comer, pipí o caca
+function needPopup(kind, who, msg) {
+  if (S.mode !== 'world') return false;
+  S.mode = 'panel';
+  const food = BAG.some(b => !b.dr && S.bag[b.k] > 0), opts = [];
+  if (kind === 'beber') { if (S.bag.agua > 0) opts.push(['bagdrink', '💧 Agua de la mochila', 'Agua de la mochila']); opts.push(['rest', '🍽️ Ir a un restaurante', 'Ir a un restaurante']); }
+  else if (kind === 'comer') { if (food) opts.push(['bageat', '🎒 Comida de la mochila', 'Comida de la mochila']); opts.push(['rest', '🍽️ Ir a un restaurante', 'Ir a un restaurante']); opts.push(['ice', '🍦 Ir a la heladería', 'Ir a la heladería']); }
+  else opts.push(['wc', '🚻 Ir al baño', 'Ir al baño']);
+  opts.push(['no', '❌ Ahora no', 'Ahora no']);
+  showPanel(`<div class="big-emoji">${WHO_EMOJI[who]}</div><h2 style="text-align:center">${msg}</h2>
+    ${opts.map(o => `<button class="btn big ${o[0] === 'no' ? 'ghost' : o[0] === 'wc' ? 'blue' : 'orange'}" style="font-size:21px;padding:16px" data-act="${o[0]}">${o[1]}</button>`).join('')}`);
+  const go = p => { closePanel(); if (p) goTo(p); };
+  bindPanel({
+    bagdrink: () => { closePanel(); useBag(BAG[0]); },
+    bageat: () => openBag(true),
+    rest: () => go(nearestOf(p => p.type === 'food')),
+    ice: () => go(PLACES.find(p => p.id === 'heladeria')),
+    wc: () => go(nearestOf(p => p.type === 'wc')),
+    no: () => { closePanel(); speak('Ahora no', 'adrian'); },
+  });
+  speak(msg, who); speak(opts.map(o => o[2]).join('. '), who === 'adrian' ? 'mama' : who);
+  return true;
+}
+
+/* ---------- SONIDOS: los crea el propio juego (sin archivos ni derechos de autor) ----------
+   Volumen de los efectos más bajo que la voz. Se pueden quitar en ⚙️ Mis datos. */
+const SND = { ctx: null, master: null, loops: [], nb: null };
+const sndOn = () => saved.sound !== false;
+function actx() {
+  try {
+    if (!SND.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      SND.ctx = new AC(); SND.master = SND.ctx.createGain(); SND.master.gain.value = .35; SND.master.connect(SND.ctx.destination);
+    }
+    if (SND.ctx.state === 'suspended') SND.ctx.resume();
+  } catch (e) { return null; }
+  return SND.ctx;
+}
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => actx(), { passive: true }));
+function noiseBuf(c) { if (!SND.nb) { SND.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = SND.nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return SND.nb; }
+// un tono: f = frecuencia, dur = duración (s); o: type, vol, when, to (frecuencia final), a (ataque)
+function tone(f, dur, o = {}) {
+  if (!sndOn()) return; const c = actx(); if (!c) return;
+  const t0 = c.currentTime + (o.when || 0), osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(f, t0); if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + dur);
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(o.vol || .3, t0 + (o.a || .01)); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  osc.connect(g); g.connect(SND.master); osc.start(t0); osc.stop(t0 + dur + .05);
+}
+// un ruido filtrado (agua, viento, cisterna…): o: f (tipo de filtro), freq, freqTo, q, vol, when, a
+function noise(dur, o = {}) {
+  if (!sndOn()) return; const c = actx(); if (!c) return;
+  const t0 = c.currentTime + (o.when || 0), src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = noiseBuf(c); src.loop = true;
+  fl.type = o.f || 'lowpass'; fl.frequency.setValueAtTime(o.freq || 1000, t0); if (o.freqTo) fl.frequency.exponentialRampToValueAtTime(o.freqTo, t0 + dur); fl.Q.value = o.q || 1;
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(o.vol || .3, t0 + (o.a || .01)); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  src.connect(fl); fl.connect(g); g.connect(SND.master); src.start(t0, Math.random()); src.stop(t0 + dur + .05);
+}
+// sonido continuo (se para al cambiar de escena): devuelve { set(vol, freq), stop() }
+function loopNoise(o = {}) {
+  const dummy = { set() { }, stop() { } };
+  if (!sndOn()) return dummy; const c = actx(); if (!c) return dummy;
+  const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = noiseBuf(c); src.loop = true; fl.type = o.f || 'lowpass'; fl.frequency.value = o.freq || 800; fl.Q.value = o.q || 1;
+  g.gain.value = .0001; g.gain.setTargetAtTime(o.vol || .15, c.currentTime, .15);
+  src.connect(fl); fl.connect(g); g.connect(SND.master); src.start(0, Math.random());
+  const h = { set(v, f) { g.gain.setTargetAtTime(Math.max(.0001, v), c.currentTime, .08); if (f) fl.frequency.setTargetAtTime(f, c.currentTime, .08); }, stop() { try { g.gain.setTargetAtTime(.0001, c.currentTime, .08); src.stop(c.currentTime + .4); } catch (e) { } } };
+  SND.loops.push(h); return h;
+}
+function loopTone(f, o = {}) {
+  const dummy = { set() { }, stop() { } };
+  if (!sndOn()) return dummy; const c = actx(); if (!c) return dummy;
+  const osc = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+  osc.type = o.type || 'sawtooth'; osc.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = o.lp || 400;
+  g.gain.value = .0001; g.gain.setTargetAtTime(o.vol || .08, c.currentTime, .2);
+  osc.connect(fl); fl.connect(g); g.connect(SND.master); osc.start();
+  const h = { set(v, fr) { g.gain.setTargetAtTime(Math.max(.0001, v), c.currentTime, .1); if (fr) osc.frequency.setTargetAtTime(fr, c.currentTime, .1); }, stop() { try { g.gain.setTargetAtTime(.0001, c.currentTime, .08); osc.stop(c.currentTime + .4); } catch (e) { } } };
+  SND.loops.push(h); return h;
+}
+// musiquita que se repite (feria, dibujos de la tele)
+function loopMusic(notes, step = .22, vol = .07, type = 'triangle') {
+  if (!sndOn()) return { stop() { } };
+  let i = 0; const play = () => { const n = notes[i % notes.length]; if (n) tone(n, step * .9, { type, vol }); i++; };
+  play(); const id = setInterval(play, step * 1000);
+  const h = { set() { }, stop() { clearInterval(id); } }; SND.loops.push(h); return h;
+}
+const cross = (a, b, k) => a < k && b >= k; // ¿ha pasado justo ahora por el segundo k?
+// chorro de agua: ruido que tiembla (o.wob veces por segundo) + burbujitas (o.bub por segundo, tono entre o.bf)
+function stream(dur, o = {}) {
+  if (!sndOn()) return; const c = actx(); if (!c) return;
+  const w = o.when || 0, t0 = c.currentTime + w, src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+  src.buffer = noiseBuf(c); src.loop = true; fl.type = o.f || 'bandpass'; fl.frequency.value = o.freq || 1500; fl.Q.value = o.q || 1;
+  const v = o.vol || .2, up = Math.min(o.a || .12, dur / 3), down = Math.min(o.r || .35, dur / 2);
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + up); g.gain.setValueAtTime(v, t0 + dur - down); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  lfo.type = 'triangle'; lfo.frequency.value = o.wob || 8; lg.gain.value = v * (o.depth || .45); lfo.connect(lg); lg.connect(g.gain);
+  src.connect(fl); fl.connect(g); g.connect(SND.master); src.start(t0, Math.random()); src.stop(t0 + dur + .05); lfo.start(t0); lfo.stop(t0 + dur + .05);
+  const n = Math.floor(dur * (o.bub || 0)), bf = o.bf || [500, 1500];
+  for (let i = 0; i < n; i++) { const f = rnd(bf[0], bf[1]); tone(f, rnd(.03, .07), { vol: o.bv || .05, when: w + Math.random() * (dur - .1), to: f * rnd(1.4, 2), a: .004 }); }
+}
+// goteo continuo (ducha): gotitas sueltas mientras dure la escena
+function loopDrops(rate = 14, bf = [1800, 4200], vol = .035) {
+  if (!sndOn()) return { stop() { } };
+  const id = setInterval(() => { for (let i = 0; i < rate / 10; i++) { const f = rnd(bf[0], bf[1]); tone(f, rnd(.02, .05), { vol, when: Math.random() * .1, to: f * 1.7, a: .003 }); } }, 100);
+  const h = { set() { }, stop() { clearInterval(id); } }; SND.loops.push(h); return h;
+}
+function sndStopAll() { SND.loops.forEach(h => h.stop()); SND.loops = []; }
+const FAIR = [523, 659, 784, 659, 523, 659, 784, 1047, 988, 784, 659, 587, 523, 0, 392, 0];
+const CARTOON = [659, 784, 880, 784, 659, 0, 523, 587, 659, 0, 784, 880, 988, 1047, 0, 0];
+const sfx = {
+  click() { noise(.035, { f: 'highpass', freq: 2500, vol: .35 }); },
+  bip() { tone(1900, .09, { type: 'square', vol: .12 }); tone(2400, .14, { type: 'square', vol: .12, when: .13 }); },
+  unlock() { noise(.05, { f: 'bandpass', freq: 1800, q: 2, vol: .4 }); tone(180, .07, { type: 'square', vol: .08, when: .03 }); },
+  door() { noise(.6, { f: 'lowpass', freq: 500, vol: .18, a: .15 }); },
+  ding() { tone(1318, 1.2, { vol: .22 }); tone(2637, .6, { vol: .06 }); tone(1047, 1.5, { vol: .22, when: .38 }); tone(2093, .7, { vol: .05, when: .38 }); },
+  // cisterna: clic del botón, golpe de agua con gorgoteo y luego el depósito que se vuelve a llenar
+  flush() {
+    noise(.04, { f: 'bandpass', freq: 1400, q: 2, vol: .5 }); tone(140, .06, { type: 'square', vol: .05 });
+    stream(2.3, { freq: 700, q: .5, vol: .5, wob: 4, depth: .3, when: .2, a: .15, r: 1, bub: 45, bf: [160, 520], bv: .09 });
+    noise(2.0, { f: 'lowpass', freq: 600, freqTo: 180, vol: .3, when: .2, a: .1 });
+    stream(2.6, { f: 'highpass', freq: 2600, vol: .05, wob: 2, depth: .2, when: 2.1, a: .5, r: 1 });
+  },
+  // pipí: chorrito fino que cae en agua (empieza, sigue y se corta)
+  pee(dur = 2) { stream(dur, { freq: 3000, q: 2.2, vol: .15, wob: 9, depth: .5, a: .25, r: .4, bub: 28, bf: [1300, 2600], bv: .045 }); },
+  tap() { stream(1.5, { freq: 1700, q: .7, vol: .2, wob: 12, depth: .35, a: .1, r: .3, bub: 35, bf: [600, 1500], bv: .05 }); }, // grifo
+  splash(p = 1) { noise(.3, { f: 'lowpass', freq: 3000, freqTo: 500, vol: .45 * p }); stream(.8, { freq: 1100, q: .5, vol: .2 * p, wob: 5, a: .02, r: .6, bub: 40 * p, bf: [350, 1300], bv: .07 * p }); },
+  whoosh(dur = .9) { noise(dur, { f: 'bandpass', freq: 350, freqTo: 2600, q: 1.4, vol: .35, a: dur * .4 }); },
+  clack() { noise(.025, { f: 'bandpass', freq: 1700, q: 3, vol: .5 }); tone(130, .04, { type: 'square', vol: .06 }); },
+  beep() { tone(880, .18, { type: 'square', vol: .1 }); },
+  thump() { tone(90, .35, { type: 'sine', vol: .45, to: 45 }); noise(.25, { freq: 300, vol: .3 }); },
+  bite() { noise(.07, { f: 'bandpass', freq: 2600, q: 1.5, vol: .3 }); noise(.05, { f: 'bandpass', freq: 1800, vol: .2, when: .09 }); },
+  glu() { for (let i = 0; i < 3; i++) tone(420 - i * 60, .09, { vol: .18, when: i * .13, to: 260 }); },
+  lighter() { noise(.03, { f: 'highpass', freq: 3000, vol: .4 }); noise(.35, { f: 'bandpass', freq: 700, vol: .2, when: .05, a: .08 }); },
+  scratch() { noise(.13, { f: 'bandpass', freq: rnd(3600, 5600), q: 3, vol: .14, a: .04 }); }, // cepillo: ras-ras
+  creak() { tone(180, .5, { type: 'sawtooth', vol: .04, to: 260 }); },
+  rustle() { noise(.6, { f: 'bandpass', freq: 3000, q: .8, vol: .12, a: .1 }); },
+  birds() { for (let i = 0; i < 6; i++) { const w = i * .45 + Math.random() * .2; tone(2800 + Math.random() * 900, .09, { vol: .08, when: w, to: 3800 }); tone(3200 + Math.random() * 600, .08, { vol: .07, when: w + .12, to: 2600 }); } },
+  pssh() { noise(.3, { f: 'highpass', freq: 1800, vol: .3, a: .02 }); },
+};
+
+/* ---------- DÍA Y NOCHE: atardece a las 19:00 y es de noche a las 20:00 ---------- */
+function dayLight() {
+  const m = S && S.time;
+  if (!(m >= 0)) return { dark: 0, warm: 0, night: false };
+  if (m >= 1200) return { dark: .7, warm: 0, night: true };
+  if (m >= 1140) { const k = (m - 1140) / 60; return { dark: .7 * smooth(k), warm: Math.sin(k * Math.PI), night: k > .75 }; }
+  if (m < 540) { const k = clamp((m - 480) / 60, 0, 1); return { dark: .4 * (1 - smooth(k)), warm: .8 * (1 - k), night: false }; }
+  return { dark: 0, warm: 0, night: false };
+}
+const STARS = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random() * .6, r: .6 + Math.random() * 1.4, ph: Math.random() * 6 }));
+function nightSky(c, W, H, t) {
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#050b1f'); g.addColorStop(.6, '#13254a'); g.addColorStop(1, '#2b3f6b');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  STARS.forEach(s => { c.globalAlpha = .45 + .55 * Math.abs(Math.sin(t * 1.3 + s.ph)); c.fillStyle = '#fff'; circ(c, s.x * W, s.y * H, s.r); });
+  c.globalAlpha = 1;
+  const mx = W * .82, my = Math.max(H * .2, 125), mr = Math.min(W, H) * .05;
+  c.fillStyle = 'rgba(255,250,220,.15)'; circ(c, mx, my, mr * 1.8);
+  c.fillStyle = '#fff6d5'; circ(c, mx, my, mr); c.fillStyle = 'rgba(200,190,160,.5)'; circ(c, mx - mr * .3, my - mr * .2, mr * .2); circ(c, mx + mr * .25, my + mr * .3, mr * .14);
+}
+let LAMPS = null;
+function lampSpots() {
+  if (LAMPS) return LAMPS; LAMPS = [];
+  edges.forEach(([a, b]) => { const A2 = nodes[a], B2 = nodes[b], l = Math.hypot(B2.x - A2.x, B2.y - A2.y), n = Math.floor(l / 170); for (let i = 1; i <= n; i++) { const q = i / (n + 1); LAMPS.push({ x: lerp(A2.x, B2.x, q) + (B2.y - A2.y) / l * 34, y: lerp(A2.y, B2.y, q) - (B2.x - A2.x) / l * 34 }); } });
+  return LAMPS;
+}
+// oscurece el parque y enciende farolas, ventanas y luces de las atracciones
+function parkNight(t, vis) {
+  const DL = dayLight(); if (DL.dark < .01 && DL.warm < .01) return;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (DL.warm > .01) { ctx.fillStyle = `rgba(255,120,40,${.16 * DL.warm})`; ctx.fillRect(0, 0, cv.width, cv.height); }
+  ctx.fillStyle = `rgba(6,12,45,${DL.dark})`; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.restore();
+  const on = clamp((DL.dark - .2) / .4, 0, 1); if (on <= 0) return;
+  ctx.fillStyle = '#2b2d42'; lampSpots().forEach(L => { if (vis(L.x, L.y, 90)) ctx.fillRect(L.x - 1.2, L.y - 26, 2.4, 26); }); // postes de las farolas
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  lampSpots().forEach(L => { if (!vis(L.x, L.y, 90)) return; const g = ctx.createRadialGradient(L.x, L.y - 8, 2, L.x, L.y - 8, 55); g.addColorStop(0, `rgba(255,180,80,${.38 * on})`); g.addColorStop(1, 'rgba(255,180,80,0)'); ctx.fillStyle = g; circ(ctx, L.x, L.y - 8, 55); ctx.fillStyle = `rgba(255,230,160,${on})`; circ(ctx, L.x, L.y - 27, 3.5); });
+  PLACES.forEach(p => {
+    if (!vis(p.x, p.y, p.r + 80)) return;
+    if (p.type === 'ride') { const n = 10, cols = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#c77dff']; for (let i = 0; i < n; i++) { const a = i / n * TAU, on2 = (Math.floor(t * 4) + i) % 3 !== 0; if (!on2) continue; ctx.fillStyle = cols[i % cols.length]; ctx.globalAlpha = .9 * on; circ(ctx, p.x + Math.cos(a) * p.r * .9, p.y - (p.topH || 100) * .5 + Math.sin(a) * p.r * .35, 4); } ctx.globalAlpha = 1; }
+    else { const g = ctx.createRadialGradient(p.x, p.y - 30, 5, p.x, p.y - 30, p.r * 1.1); g.addColorStop(0, `rgba(255,200,120,${.4 * on})`); g.addColorStop(1, 'rgba(255,200,120,0)'); ctx.fillStyle = g; circ(ctx, p.x, p.y - 30, p.r * 1.1); }
+  });
+  ctx.restore();
+}
+
+/* =========================================================
+   HOTEL JAIME I  (juego aparte, enlazado con el parque)
+   Mismo control que el parque: arrastrar = mirar · dos dedos = zoom ·
+   doble toque = andar · un toque en algo = "¿…?" Sí / No.
+   Misma escala que el parque: 1 metro ≈ 26 (Papá ≈ 1,85 m, Mamá ≈ 1,70 m, Adrian ≈ 1,30 m).
+   Medidas reales: puerta 0,9 × 2,1 m · cama 1 × 2 m · armario 1,2 × 2,2 m · mostrador 1,1 m de alto.
+   ========================================================= */
+const HOTEL_NAME = 'Hotel Jaime I';
+const RECEP = { s: 1.05, skin: '#eac09a', hair: '#2b1d14', shirt: '#1d3557', pants: '#1d3557', style: 'bun', ph: 2 };
+const PIJAMA = { shirt: '#8ecae6', pants: '#8ecae6' }, ROPA = { shirt: ADRIAN.shirt, pants: ADRIAN.pants };
+function setPijama(on) { S.pijama = on; Object.assign(ADRIAN, on ? PIJAMA : ROPA); }
+const myRoom = () => saved.hotel ? saved.hotel.room : 0;
+const myFloor = () => Math.floor(myRoom() / 100);
+const roomNum = (f, i) => f * 100 + i;
+const isNight = () => S.time >= 1260;
+let hotelObjs = [];
+
+// caja vista desde arriba en 3/4: base (x, y, ancho, fondo) y altura h
+function box3(c, x, y, w, d, h, top, front) { c.fillStyle = front; c.fillRect(x, y + d - h, w, h); c.fillStyle = top; c.fillRect(x, y - h, w, d); }
+// persona con un brazo que se mueve hasta la mano (hx, hy), en unidades de la persona; side = -1 brazo izquierdo, 1 derecho
+function drawPersonArm(c, x, y, L, s, t, side, hx, hy, face = 'down') {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = 'rgba(0,0,0,.22)'; ell(c, 0, 0, 9, 3.2);
+  c.lineCap = 'round'; c.strokeStyle = L.pants; c.lineWidth = 4.4; line(c, -3, -13, -3, -2); line(c, 3, -13, 3, -2);
+  c.fillStyle = '#333'; circ(c, -3, -1.6, 2.3); circ(c, 3, -1.6, 2.3);
+  c.fillStyle = L.shirt; rr(c, -7, -27, 14, 15.5, 5);
+  c.strokeStyle = L.skin; c.lineWidth = 3.3; line(c, -side * 7, -24, -side * 9, -15);
+  c.save(); c.translate(0, -34.5); drawHeadAt(c, L, face); c.restore();
+  const sx = side * 6, sy = -24, R = 15;
+  let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; d = R; }
+  const bend = Math.max(0, R - d) * .45, ex = sx + dx / 2 + side * bend, ey = sy + dy / 2 + bend * .4;
+  c.strokeStyle = L.skin; c.lineWidth = 3.3; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(sx + dx, sy + dy); c.stroke();
+  c.fillStyle = L.skin; circ(c, sx + dx, sy + dy, 2);
+  c.restore();
+  return { x: x + (sx + dx) * s, y: y + (sy + dy) * s };
+}
+
+const HA = {
+  lobby: { w: 640, h: 300, zm: 1.35, wallH: 75 },
+  floor: { w: 1000, h: 100, zm: 1.6, wallH: 75 },
+  room: { w: 280, h: 160, zm: 2.0, wallH: 75 },
+  buffet: { w: 820, h: 320, zm: 2.0, wallH: 75 },
+  kids: { w: 760, h: 420, zm: 1.7, wallH: 75 },
+};
+const DOOR_X = i => 120 + (i - 1) * 88; // puertas del pasillo
+
+/* ---------- dibujo de cada planta (paredes y suelo) ---------- */
+function liftDoor(c, x, num) { // puerta de ascensor: 1,4 m de ancho y 2,2 m de alto
+  c.fillStyle = '#6c757d'; c.fillRect(x - 3, -60, 42, 60); c.fillStyle = '#adb5bd'; c.fillRect(x, -57, 36, 57);
+  c.strokeStyle = '#6c757d'; c.lineWidth = .8; line(c, x + 18, -57, x + 18, 0);
+  c.fillStyle = '#212529'; rr(c, x + 10, -68, 16, 6, 1.5); text(c, String(num), x + 18, -65, 5, '#ff6b35');
+}
+function hotelBack(c, t) {
+  const ar = HA[S.harea], W = ar.w, H = ar.h, WH = ar.wallH;
+  if (S.harea === 'lobby') {
+    c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH);
+    c.fillStyle = '#d9c7a7'; c.fillRect(0, -6, W, 6);
+    for (let y = 0; y < H; y += 30) for (let x = 0; x < W; x += 30) { c.fillStyle = ((x + y) / 30) % 2 ? '#ece3d3' : '#e2d6c1'; c.fillRect(x, y, 30, 30); } // mármol
+    c.fillStyle = '#9d0208'; rr(c, 250, 140, 120, 60, 6); c.fillStyle = '#d00000'; rr(c, 255, 145, 110, 50, 5); c.strokeStyle = '#ffd166'; c.lineWidth = 1; c.strokeRect(260, 150, 100, 40); // alfombra
+    c.fillStyle = '#1d3557'; rr(c, 80, -60, 80, 16, 4); text(c, 'RECEPCIÓN', 120, -52, 8, '#ffd166');
+    c.fillStyle = '#fff'; c.fillRect(220, -60, 110, 42); c.fillStyle = '#9fd8f5'; c.fillRect(223, -57, 104, 36); // ventana
+    c.fillStyle = '#7cc46a'; c.fillRect(223, -30, 104, 9); emoji(c, '🌴', 250, -34, 18); emoji(c, '🎢', 300, -38, 14);
+    text(c, HOTEL_NAME.toUpperCase(), 428, -70, 7, '#b08900');
+    liftDoor(c, 380, 0); liftDoor(c, 440, 0);
+    c.fillStyle = '#495057'; rr(c, 423, -34, 8, 11, 2); c.fillStyle = '#ffd166'; circ(c, 427, -31, 1.5); circ(c, 427, -26, 1.5);
+    c.fillStyle = '#6b3e1f'; c.fillRect(537, -58, 76, 58); c.fillStyle = '#8b5e3c'; c.fillRect(540, -55, 34, 55); c.fillRect(576, -55, 34, 55); // comedor
+    c.fillStyle = '#ffd166'; circ(c, 571, -27, 1.6); circ(c, 579, -27, 1.6);
+    c.fillStyle = '#1d3557'; rr(c, 548, -70, 54, 10, 3); text(c, 'COMEDOR', 575, -65, 6.5, '#ffd166');
+    c.fillStyle = '#d9c7a7'; c.fillRect(-10, -WH, 10, H + WH); c.fillRect(W, -WH, 10, H + WH);
+    c.fillStyle = '#6b5b4b'; c.fillRect(-10, H, W + 20, 8);
+    c.fillStyle = '#495057'; rr(c, 270, H - 18, 80, 20, 3); text(c, 'BIENVENIDOS', 310, H - 8, 6.5, '#ffd166'); // felpudo
+    c.fillStyle = 'rgba(160,210,240,.85)'; c.fillRect(270, H, 80, 8); c.fillStyle = '#495057'; c.fillRect(309, H, 2, 8);
+    [[130, 'PARQUE INFANTIL', '#2a9d8f']].forEach(([x, s, col]) => { c.fillStyle = col; rr(c, x - 36, H - 18, 72, 20, 3); text(c, s, x, H - 8, 6, '#fff'); c.fillStyle = 'rgba(160,210,240,.85)'; c.fillRect(x - 36, H, 72, 8); c.fillStyle = '#495057'; c.fillRect(x - 1, H, 2, 8); }); // puertas de cristal al exterior
+  } else if (S.harea === 'floor') {
+    const f = S.hfloor;
+    c.fillStyle = '#efe3cf'; c.fillRect(0, -WH, W, WH);
+    c.fillStyle = '#c9b48f'; c.fillRect(0, -6, W, 6);
+    c.fillStyle = '#7b2d26'; c.fillRect(0, 0, W, H); // moqueta
+    c.fillStyle = '#9d4a3f'; c.fillRect(0, 14, W, 3); c.fillRect(0, H - 17, W, 3);
+    for (let x = 30; x < W; x += 50) { c.fillStyle = '#a4573f'; poly(c, [x, H / 2 - 6, x + 6, H / 2, x, H / 2 + 6, x - 6, H / 2]); }
+    liftDoor(c, 20, f);
+    c.fillStyle = '#1d3557'; rr(c, 66, -46, 14, 9, 2); text(c, `${f}`, 73, -41.5, 6, '#ffd166');
+    for (let i = 1; i <= 10; i++) {
+      const cx = DOOR_X(i), n = roomNum(f, i);
+      c.fillStyle = '#5c3d2e'; c.fillRect(cx - 15, -57, 30, 57); c.fillStyle = '#8b5e3c'; c.fillRect(cx - 13, -55, 26, 55); // puerta 0,9 × 2,1 m
+      c.fillStyle = '#ffd166'; circ(c, cx + 9, -28, 1.4);
+      c.fillStyle = '#fff'; rr(c, cx - 10, -67, 20, 8, 2); text(c, String(n), cx, -63, 6, '#1d3557');
+      c.fillStyle = '#212529'; rr(c, cx + 17, -31, 4, 7, 1); c.fillStyle = S.doorOpen === n ? '#06d6a0' : '#e63946'; circ(c, cx + 19, -29, .9); // lector de la pulsera
+      c.fillStyle = 'rgba(255,214,102,.55)'; circ(c, cx + 44, -48, 3.5); // aplique
+    }
+    c.fillStyle = '#c9b48f'; c.fillRect(-10, -WH, 10, H + WH); c.fillRect(W, -WH, 10, H + WH);
+    c.fillStyle = '#5c4033'; c.fillRect(-10, H, W + 20, 8);
+  } else if (S.harea === 'buffet') {
+    buffetBack(c, t);
+  } else if (S.harea === 'kids') {
+    kidsBack(c, t);
+  } else {
+    // habitación: 7 m de ancho (con el aseo a la derecha)
+    c.fillStyle = '#f7efe2'; c.fillRect(0, -WH, 200, WH);
+    c.fillStyle = '#e8d9bf'; c.fillRect(0, -6, 200, 6);
+    for (let x = 0; x < 200; x += 12) { c.fillStyle = (x / 12) % 2 ? '#c8a27a' : '#bf9670'; c.fillRect(x, 0, 12, H); } // parquet
+    c.fillStyle = '#d6eef0'; c.fillRect(200, -WH, W - 200, WH); // azulejos del aseo
+    c.strokeStyle = '#bfe0e4'; c.lineWidth = .5; for (let x = 200; x < W; x += 9) line(c, x, -WH, x, 0); for (let y = -WH; y < 0; y += 9) line(c, 200, y, W, y);
+    for (let x = 200; x < W; x += 10) for (let y = 0; y < 92; y += 10) { c.fillStyle = ((x + y) / 10) % 2 ? '#d0e7e5' : '#e0f2f1'; c.fillRect(x, y, 10, 10); }
+    c.fillStyle = '#c8a27a'; c.fillRect(200, 92, W - 200, H - 92);
+    const night = isNight() || S.time < 480;
+    c.fillStyle = '#fff'; c.fillRect(52, -62, 96, 34); c.fillStyle = night ? '#0b1d3a' : '#9fd8f5'; c.fillRect(55, -59, 90, 28); // ventana
+    emoji(c, night ? '🌙' : '☀️', 128, -51, 9);
+    c.fillStyle = '#e76f51'; c.fillRect(46, -64, 8, 38); c.fillRect(146, -64, 8, 38); // cortinas
+    c.fillStyle = '#212529'; rr(c, 160, -50, 32, 19, 1.5); c.fillStyle = '#343a40'; c.fillRect(162, -48, 28, 15); // tele (1,2 m)
+    c.fillStyle = '#adb5bd'; rr(c, 214, -50, 22, 18, 2); c.fillStyle = '#e3f2fd'; rr(c, 216, -48, 18, 14, 1.5); // espejo
+    c.fillStyle = '#e8d9bf'; c.fillRect(-10, -WH, 10, H + WH); c.fillRect(W, -WH, 10, H + WH);
+    c.fillStyle = '#5c4033'; c.fillRect(-10, H, W + 20, 8);
+    c.fillStyle = '#5c3d2e'; c.fillRect(15, H - 3, 30, 11); c.fillStyle = '#8b5e3c'; c.fillRect(17, H - 1, 26, 9); // puerta al pasillo
+  }
+}
+
+/* ---------- cosas de cada planta: dónde tocar, a dónde ir y qué pasa ---------- */
+function buildHotelObjs() {
+  const o = [];
+  if (S.harea === 'lobby') {
+    o.push({ id: 'recep', label: '🛎️ Recepción', ask: '¿Ir a recepción?', hit: [40, 12, 160, 84], spot: { x: 120, y: 114 }, block: [40, 70, 160, 26], ys: 96, act: recepcion,
+      draw(c) { box3(c, 40, 70, 160, 26, 29, '#7f5539', '#9c6644'); c.fillStyle = '#b08968'; c.fillRect(40, 82, 160, 2); c.fillStyle = '#212529'; rr(c, 128, 32, 14, 10, 1); c.fillStyle = '#4cc9f0'; c.fillRect(129.5, 33.5, 11, 7); emoji(c, '🛎️', 170, 38, 7); } });
+    o.push({ id: 'lift', label: '↕️ Ascensor', ask: '¿Ir al ascensor?', hit: [374, -72, 108, 82], spot: { x: 428, y: 26 }, act: elevatorPanel });
+    o.push({ id: 'comedor', label: '🍽️ Comedor', ask: '¿Ir al comedor?', hit: [534, -74, 82, 84], spot: { x: 575, y: 26 }, act: comedorAsk });
+    o.push({ id: 'salida', label: '🎢 Salida al parque', ask: '¿Ir al parque de atracciones?', hit: [262, 250, 96, 60], spot: { x: 310, y: 286 }, act: exitHotel });
+    o.push({ id: 'infantil', label: '🧸 Parque infantil', ask: '¿Ir al parque infantil?', hit: [92, 250, 76, 60], spot: { x: 130, y: 286 }, act: enterPlayground });
+    o.push({ id: 'sofa', block: [440, 196, 60, 22], ys: 218, draw(c) { c.fillStyle = '#1d3557'; c.fillRect(440, 182, 60, 10); box3(c, 440, 196, 60, 22, 11, '#457b9d', '#1d3557'); c.fillStyle = '#a8dadc'; rr(c, 443, 188, 26, 8, 3); rr(c, 471, 188, 26, 8, 3); } });
+    o.push({ id: 'mesa', block: [452, 232, 36, 16], ys: 248, draw(c) { box3(c, 452, 232, 36, 16, 11, '#b08968', '#7f5539'); emoji(c, '💐', 470, 218, 10); } });
+    [[20, 20], [620, 20], [20, 280], [620, 280]].forEach(([x, y]) => o.push({ id: 'planta', block: [x - 7, y - 5, 14, 10], ys: y + 5, draw(c) { c.fillStyle = '#b5651d'; rr(c, x - 7, y - 9, 14, 13, 2); emoji(c, '🪴', x, y - 22, 26); } }));
+  } else if (S.harea === 'floor') {
+    const f = S.hfloor;
+    o.push({ id: 'lift', label: '↕️ Ascensor', ask: '¿Ir al ascensor?', hit: [14, -74, 50, 84], spot: { x: 38, y: 26 }, act: elevatorPanel });
+    for (let i = 1; i <= 10; i++) {
+      const cx = DOOR_X(i), n = roomNum(f, i);
+      o.push({ id: 'd' + n, ask: `¿Ir a la ${n}?`, hit: [cx - 18, -72, 44, 82], spot: { x: cx + 22, y: 24 }, act: () => n === myRoom() ? nfcScene(n) : say('mama', `Esta no es tu habitación. Tu habitación es la ${myRoom()}`) });
+    }
+  } else if (S.harea === 'buffet') {
+    buffetObjs(o);
+  } else if (S.harea === 'kids') {
+    kidsObjs(o);
+  } else {
+    // camas (1 × 2 m) contra la pared: Papá, Adrian (en medio) y Mamá
+    [0, 1, 2].forEach(i => {
+      const x = 40 + i * 42, w = 28, col = ['#457b9d', '#e63946', '#2a9d8f'][i];
+      const ob = { id: i === 1 ? 'cama' : 'cama' + i, block: [x, 0, w, 58], ys: 58, draw(c) {
+        c.fillStyle = '#6b4226'; c.fillRect(x - 1, -18, w + 2, 22); c.fillStyle = '#8b5e3c'; c.fillRect(x + 1, -16, w - 2, 18); // cabecero
+        box3(c, x, 4, w, 54, 12, '#ffffff', '#8b5e3c'); c.fillStyle = '#f1f1f1'; rr(c, x + 3, -6, w - 6, 9, 3); // colchón y almohada
+        c.fillStyle = col; c.fillRect(x, 8, w, 32); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x, 8, w, 3); // manta
+      } };
+      if (i === 1) Object.assign(ob, { label: '🛏️ Tu cama', ask: () => isNight() ? '¿Ir a dormir?' : '¿Acostarse a descansar?', hit: [x, -18, w, 76], spot: { x: x + w / 2, y: 72 }, act: bedAct });
+      o.push(ob);
+    });
+    [[70, 4], [112, 4]].forEach(([x, y]) => o.push({ id: 'mesilla', block: [x - 1, y - 4, 12, 10], ys: y + 6, draw(c) { box3(c, x - 1, y - 4, 12, 10, 12, '#a0522d', '#8b4513'); c.fillStyle = '#ffd166'; circ(c, x + 5, y - 19, 3); c.fillStyle = '#6c757d'; c.fillRect(x + 4.5, y - 17, 1, 3); } }));
+    o.push({ id: 'armario', label: '👕 Armario', ask: () => S.pijama ? '¿Vestirse?' : '¿Ponerse el pijama?', hit: [0, 8, 22, 98], spot: { x: 30, y: 92 }, block: [0, 70, 18, 34], ys: 104, act: wardrobeScene,
+      draw(c) { box3(c, 0, 70, 18, 34, 58, '#5c3d2e', '#8b5e3c'); c.fillStyle = '#6b4226'; c.fillRect(0, 12, 18, 34); c.strokeStyle = '#5c3d2e'; c.lineWidth = .8; line(c, 9, 46, 9, 104); c.fillStyle = '#ffd166'; circ(c, 7.5, 76, 1); circ(c, 10.5, 76, 1); } });
+    o.push({ id: 'tele', label: '📺 Tele', ask: '¿Ver la tele?', hit: [156, -54, 40, 28], spot: { x: 176, y: 86 }, act: tvScene });
+    // aseo: tabiques bajos (cortados para ver dentro) con el hueco de la puerta
+    o.push({ id: 'tabique1', block: [198, 0, 5, 56], ys: 56, draw(c) { box3(c, 198, 0, 5, 56, 10, '#f7efe2', '#e8d9bf'); } });
+    o.push({ id: 'tabique2', block: [198, 92, 82, 5], ys: 97, draw(c) { box3(c, 198, 92, 82, 5, 10, '#f7efe2', '#e8d9bf'); } });
+    o.push({ id: 'vater', label: '🚽', ask: () => S.poo > 50 ? '¿Hacer caca?' : '¿Hacer pipí?', hit: [248, -20, 30, 50], spot: { x: 224, y: 72 }, ys: 24, act: roomWC,
+      draw(c) { c.fillStyle = '#fff'; rr(c, 256, -14, 16, 12, 2); c.fillStyle = '#f1f3f5'; ell(c, 264, 10, 7, 9); c.fillStyle = '#dee2e6'; ell(c, 264, 10, 4.5, 6.5); c.fillStyle = '#fff'; c.fillRect(260, 15, 8, 9); } });
+    o.push({ id: 'lavabo', label: '🚰', ask: '¿Ir al lavabo?', hit: [208, -52, 34, 72], spot: { x: 224, y: 72 }, ys: 16, act: sinkMenu,
+      draw(c) { c.fillStyle = '#fff'; rr(c, 214, -3, 20, 11, 2); c.fillStyle = '#cfe8ff'; ell(c, 224, 2, 6.5, 3); c.fillStyle = '#adb5bd'; c.fillRect(223, -8, 2, 5); c.fillStyle = '#e9ecef'; c.fillRect(221, 8, 6, 8); } });
+    o.push({ id: 'ducha', label: '🚿', ask: '¿Ducharse?', hit: [240, 40, 40, 52], spot: { x: 224, y: 72 }, ys: 90, act: showerScene,
+      draw(c) { c.fillStyle = '#f8f9fa'; c.fillRect(244, 52, 34, 38); c.fillStyle = '#ced4da'; ell(c, 261, 72, 3, 1.5); c.fillStyle = 'rgba(173,216,230,.5)'; c.fillRect(242, 24, 2.5, 66); c.fillStyle = '#adb5bd'; c.fillRect(274, 10, 1.5, 28); circ(c, 271, 12, 2.5); } });
+    o.push({ id: 'puerta', label: '🚪 Pasillo', ask: '¿Salir al pasillo?', hit: [8, 132, 46, 34], spot: { x: 30, y: 148 }, act: roomExit });
+  }
+  hotelObjs = o;
+}
+
+/* ---------- entrar, salir y cambiar de planta ---------- */
+function loadArea(name, floor, pos, trailDir = [0, 1]) {
+  S.loc = 'hotel'; S.harea = name; S.hfloor = floor;
+  A.x = pos.x; A.y = pos.y; A.path = null; A.goal = null; A.target = null; A.after = null; A.hgoal = null; A.face = 'down';
+  ZM = HA[name].zm; ZOOM = BASE_ZOOM * UZ * ZM;
+  buildHotelObjs();
+  trail = []; for (let i = 0; i < 40; i++) trail.push({ x: A.x + trailDir[0] * (40 - i) * 1.2, y: A.y + trailDir[1] * (40 - i) * 1.2 });
+  PA.x = A.x + trailDir[0] * 14 - 10; PA.y = A.y + trailDir[1] * 14; MA.x = A.x + trailDir[0] * 26 + 10; MA.y = A.y + trailDir[1] * 26;
+  hotelCollide(PA); hotelCollide(MA);
+  cam.x = A.x; cam.y = A.y; S.camFollow = true;
+  actionBtn.hidden = true;
+  $('#zoneName').textContent = name === 'lobby' ? `🏨 ${HOTEL_NAME}` : name === 'floor' ? `🏨 Planta ${floor}` : name === 'buffet' ? '🍽️ Comedor' : name === 'kids' ? '🧸 Parque infantil' : `🏨 Habitación ${myRoom()}`;
+}
+function enterHotel() {
+  S.mode = 'world';
+  loadArea('lobby', 0, { x: 310, y: 262 }, [0, 1]);
+  say('mama', saved.hotel ? `Hemos llegado al ${HOTEL_NAME}` : `Hemos llegado al ${HOTEL_NAME}. Vamos a recepción.`);
+}
+function exitHotel() {
+  if (S.pijama) { say('mama', 'Primero vestirse'); return; }
+  if (S.time >= 1200) { say('mama', 'El parque está cerrado. Abre mañana. Primero hay que dormir.'); return; }
+  S.loc = 'park'; ZM = 1; ZOOM = BASE_ZOOM * UZ;
+  const p = PLACES.find(x => x.id === 'hotel');
+  backToDoor(p); S.zone = null; S.camFollow = true;
+  say('papa', S.time >= 1200 ? 'El parque está cerrado' : '¡Vamos al parque de atracciones!');
+}
+function roomExit() {
+  if (S.pijama) { say('mama', 'Primero vestirse'); return; }
+  S.doorOpen = 0;
+  loadArea('floor', myFloor(), { x: DOOR_X(myRoom() % 100) + 22, y: 34 }, [1, 0]);
+}
+
+/* ---------- moverse por el hotel ---------- */
+function hotelSpotAt(w) {
+  let best = null;
+  hotelObjs.forEach(o => { if (!o.ask || !o.hit) return; const [x, y, ww, hh] = o.hit; if (w.x > x && w.x < x + ww && w.y > y && w.y < y + hh && (!best || (o.ys || 0) > (best.ys || 0))) best = o; });
+  return best;
+}
+const askText = o => typeof o.ask === 'function' ? o.ask() : o.ask;
+function hotelAsk(o) {
+  S.mode = 'panel'; askT = performance.now();
+  const q = askText(o);
+  showPanel(`<div class="big-emoji">${(o.label || '🚪').split(' ')[0]}</div><h2 style="text-align:center">${q}</h2>
+    <div class="row"><button class="btn big" data-act="yes">✅ Sí</button><button class="btn big ghost" data-act="close">❌ No</button></div>`);
+  bindPanel({ yes: () => { closePanel(); hotelGo(o); } });
+  speak(q, 'mama');
+}
+function hotelGo(o) { if (typeof o === 'string') o = hotelObjs.find(x => x.id === o); if (!o) return; hotelRoute({ x: o.spot.x, y: o.spot.y }); A.hgoal = o; S.camFollow = true; }
+function hotelWalk(w) { const ar = HA[S.harea]; A.hgoal = null; hotelRoute({ x: clamp(w.x, 6, ar.w - 6), y: clamp(w.y, 5, ar.h - 3) }); }
+// en el comedor, para cambiar de fila de mostradores se rodean por el pasillo de la derecha
+function hotelRoute(to) {
+  A.via = [to];
+  if (S.harea === 'buffet' && S.bufRows) {
+    const lo = Math.min(A.y, to.y), hi = Math.max(A.y, to.y);
+    const rows = S.bufRows.filter(r => lo < r.y && hi > r.y + 20); // mostradores que hay entre medias
+    const blocked = rows.some(r => { const x = A.x + (to.x - A.x) * ((r.y + 10 - A.y) / ((to.y - A.y) || 1)); return x > r.x0 - 8 && x < r.x1 + 8; });
+    if (blocked) {
+      const L = Math.max(16, Math.min(...rows.map(r => r.x0)) - 14), Rx = Math.max(...rows.map(r => r.x1)) + 14;
+      const X = Math.abs(A.x - L) + Math.abs(to.x - L) <= Math.abs(A.x - Rx) + Math.abs(to.x - Rx) ? L : Rx;
+      A.via = [{ x: X, y: A.y }, { x: X, y: to.y }, to];
+    }
+  } else if (S.harea === 'kids') A.via = kidsDetour(A, to);
+  A.target = A.via.shift();
+}
+// parque infantil: si un juego (o el banco, o un árbol) está en medio, se rodea por el lado más corto
+function segHitsRect(ax, ay, bx, by, r) { // ¿el tramo a→b cruza el rectángulo r = [x0, y0, x1, y1]? devuelve dónde (0..1) o null
+  let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
+  for (const [p, q] of [[-dx, ax - r[0]], [dx, r[2] - ax], [-dy, ay - r[1]], [dy, r[3] - ay]]) {
+    if (p === 0) { if (q < 0) return null; continue; }
+    const k = q / p; if (p < 0) t0 = Math.max(t0, k); else t1 = Math.min(t1, k);
+    if (t0 > t1) return null;
+  }
+  return t0;
+}
+function kidsDetour(from, to) {
+  const ar = HA.kids, m = 9, out = [];
+  const rects = hotelObjs.filter(o => o.block).map(o => [o.block[0] - m, o.block[1] - m, o.block[0] + o.block[2] + m, o.block[1] + o.block[3] + m]);
+  let cur = { x: from.x, y: from.y };
+  for (let n = 0; n < 6; n++) {
+    let hit = null, ht = 2;
+    rects.forEach(r => { const t = segHitsRect(cur.x, cur.y, to.x, to.y, [r[0] + 1, r[1] + 1, r[2] - 1, r[3] - 1]); if (t != null && t < ht) { ht = t; hit = r; } }); // pasar rozando el borde no cuenta
+    if (!hit) break;
+    const [x0, y0, x1, y1] = hit; let wp;
+    if (cur.y <= y0 || cur.y >= y1) { // llega por arriba o por abajo: rodear por la izquierda o la derecha
+      const X = Math.abs(cur.x - x0) + Math.abs(to.x - x0) <= Math.abs(cur.x - x1) + Math.abs(to.x - x1) ? x0 : x1;
+      wp = cur.y <= y0 ? [{ x: X, y: y0 }, { x: X, y: y1 }] : [{ x: X, y: y1 }, { x: X, y: y0 }];
+    } else { // llega por un lado: rodear por arriba o por abajo
+      const Y = Math.abs(cur.y - y0) + Math.abs(to.y - y0) <= Math.abs(cur.y - y1) + Math.abs(to.y - y1) ? y0 : y1;
+      wp = cur.x <= x0 ? [{ x: x0, y: Y }, { x: x1, y: Y }] : [{ x: x1, y: Y }, { x: x0, y: Y }];
+    }
+    wp.forEach(p => { p.x = clamp(p.x, 6, ar.w - 6); p.y = clamp(p.y, 5, ar.h - 3); out.push(p); });
+    cur = wp[wp.length - 1];
+  }
+  out.push(to);
+  return out;
+}
+function hotelCollide(o) {
+  const ar = HA[S.harea];
+  o.x = clamp(o.x, 6, ar.w - 6); o.y = clamp(o.y, 5, ar.h - 3);
+  for (const ob of hotelObjs) {
+    if (!ob.block) continue;
+    const [x, y, w, h] = ob.block, m = 4;
+    if (o.x > x - m && o.x < x + w + m && o.y > y - m && o.y < y + h + m) {
+      const dl = o.x - (x - m), dr = x + w + m - o.x, dt = o.y - (y - m), db = y + h + m - o.y, mn = Math.min(dl, dr, dt, db);
+      if (mn === dl) o.x = x - m; else if (mn === dr) o.x = x + w + m; else if (mn === dt) o.y = y - m; else o.y = y + h + m;
+    }
+  }
+}
+function updateHotel(dt) {
+  S.t += dt;
+  const ar = HA[S.harea];
+  let mx = 0, my = 0;
+  if (keys['arrowleft'] || keys['a']) mx -= 1; if (keys['arrowright'] || keys['d']) mx += 1;
+  if (keys['arrowup'] || keys['w']) my -= 1; if (keys['arrowdown'] || keys['s']) my += 1;
+  if (mx || my) { A.target = null; A.hgoal = null; A.via = null; }
+  else if (A.target) {
+    const dx = A.target.x - A.x, dy = A.target.y - A.y, m = Math.hypot(dx, dy);
+    if (m < 4 && A.via && A.via.length) A.target = A.via.shift();
+    else if (m < 4) { A.target = null; const g = A.hgoal; A.hgoal = null; if (g) { A.face = 'up'; A.walk = false; g.act(); return; } }
+    else { mx = dx / m; my = dy / m; }
+  }
+  const mm = Math.hypot(mx, my); if (mm > 1) { mx /= mm; my /= mm; }
+  A.walk = mm > .05;
+  if (A.walk) {
+    const ox = A.x, oy = A.y, sp = 95; // por dentro se anda más despacio
+    A.x += mx * sp * dt; A.y += my * sp * dt; hotelCollide(A);
+    if (A.target && Math.hypot(A.x - ox, A.y - oy) < sp * dt * .2) { // atascado: probar de lado
+      A.x = ox + (Math.abs(mx) > Math.abs(my) ? 0 : Math.sign(mx || 1)) * sp * dt; A.y = oy + (Math.abs(mx) > Math.abs(my) ? Math.sign(my || 1) : 0) * sp * dt; hotelCollide(A);
+    }
+    if (Math.abs(mx) > Math.abs(my)) A.face = mx < 0 ? 'left' : 'right'; else A.face = my < 0 ? 'up' : 'down';
+    const last = trail[trail.length - 1];
+    if (Math.hypot(A.x - last.x, A.y - last.y) > 2) { trail.push({ x: A.x, y: A.y }); if (trail.length > 80) trail.shift(); }
+  }
+  if (S.harea === 'kids') {
+    benchParents();
+    if (S.mode === 'world' && S.time >= 1260) { say('mama', 'El parque infantil cierra. Vamos al hotel.'); exitPlayground(); }
+    if (S.t > (S.birdT || 0)) { S.birdT = S.t + rnd(12, 22); if (!dayLight().night) sfx.birds(); }
+  } else if (S.bufSolo) seatParents(); else { followParent(PA, 9, dt, -12); followParent(MA, 16, dt, 12); hotelCollide(PA); hotelCollide(MA); }
+  const vw = VW / ZOOM, vh = VH / ZOOM;
+  if (A.walk) S.camFollow = true;
+  if (S.camFollow !== false && !(joy && joy.moved) && !pinch) { cam.x = lerp(cam.x, A.x, Math.min(1, dt * 6)); cam.y = lerp(cam.y, A.y - 20 - 70 / ZOOM, Math.min(1, dt * 6)); } // Adrian un poco más abajo: la pared y sus carteles quedan bajo las barras
+  const top = -ar.wallH - 30 - 135 / ZOOM, bot = ar.h + 30; // 135 px arriba para las barras (comida, pipí, alegría)
+  cam.x = ar.w + 40 < vw ? ar.w / 2 : clamp(cam.x, vw / 2 - 30, ar.w + 30 + 75 / ZOOM - vw / 2); // 75 px a la derecha para los botones
+  cam.y = bot - top < vh ? (top + bot) / 2 : clamp(cam.y, top + vh / 2, bot - vh / 2);
+  const ya = S.harea === 'buffet' && S.plate && S.plate.length > 0;
+  actionBtn.hidden = !ya; if (ya && actionBtn.textContent !== '✅ Ya está') actionBtn.textContent = '✅ Ya está';
+  passTime(dt * 0.4);
+  // 3) si es muy tarde y no se acuesta, Mamá se lo recuerda cada 2 minutos
+  if (S.time >= 1320 && S.t >= (S.bedT || 0) && S.t >= (S.talkT || 0)) {
+    S.bedT = S.t + 120; S.talkT = S.t + 8;
+    const falta = [];
+    if (!S.pijama) falta.push('ponerse el pijama');
+    if (!(S.teethT >= 1140)) falta.push('lavarse los dientes');
+    falta.push('ir a dormir');
+    say('mama', `Es muy tarde. Hay que ${falta.length > 1 ? falta.slice(0, -1).join(', ') + ' e ' + falta[falta.length - 1] : falta[0]}.`);
+  }
+}
+function renderHotel(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#3a2e28'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const z = ZOOM * DPR, vw = VW / ZOOM, vh = VH / ZOOM, vx = cam.x - vw / 2, vy = cam.y - vh / 2;
+  ctx.setTransform(z, 0, 0, z, -vx * z, -vy * z);
+  hotelBack(ctx, t);
+  const list = [];
+  hotelObjs.forEach(o => { if (o.draw) list.push({ y: o.ys, f: () => o.draw(ctx, t) }); });
+  if (S.harea === 'lobby') list.push({ y: 62, f: () => drawPerson(ctx, 120, 62, RECEP, t, false, 'down') });
+  list.push({ y: PA.y, f: () => drawPerson(ctx, PA.x, PA.y, PAPA, t, PA.walk, PA.face) });
+  list.push({ y: MA.y, f: () => drawPerson(ctx, MA.x, MA.y, MAMA, t, MA.walk, MA.face) });
+  list.push({ y: A.y, f: () => { drawPerson(ctx, A.x, A.y, ADRIAN, t, A.walk, A.face); if (S.harea === 'buffet' && S.trayHeld) drawHandTray(ctx); } });
+  list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#7a4b00'; ctx.lineWidth = 1;
+  const my = A.y - 46 + Math.sin(t * 5) * 2; poly(ctx, [A.x - 4, my, A.x + 4, my, A.x, my + 6]); ctx.stroke();
+  if (A.hgoal) { ctx.strokeStyle = 'rgba(255,210,63,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(A.hgoal.spot.x, A.hgoal.spot.y, 12 + Math.sin(t * 6) * 2, 6, 0, 0, TAU); ctx.stroke(); }
+  { const DL = dayLight(); if (S.harea === 'kids' && (DL.dark > .01 || DL.warm > .01)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(255,120,40,${.16 * DL.warm})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = `rgba(6,12,45,${DL.dark})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } else if (DL.dark > .01) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(40,20,10,${DL.dark * .35})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = `rgba(255,160,60,${DL.dark * .12})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } }
+  hotelObjs.forEach(o => { if (!o.label || !o.hit || o.label.length < 3 || o.nolabel) return; const [x, y, w] = o.hit; ctx.save(); ctx.translate(x + w / 2, y - 2); ctx.scale(1 / ZM, 1 / ZM); label(ctx, 0, 0, o.label, '#6a4c93', ''); ctx.restore(); });
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawPlateHUD();
+}
+function hotelMenu() {
+  S.mode = 'panel';
+  const list = hotelObjs.filter(o => o.ask && o.label && o.label.length > 2 && !o.nolabel);
+  if (S.harea === 'room') ['vater', 'lavabo', 'ducha'].forEach(id => { const o = hotelObjs.find(x => x.id === id); if (o && !list.includes(o)) list.push(o); });
+  if (S.harea === 'floor' && saved.hotel) { const o = hotelObjs.find(x => x.id === 'd' + myRoom()); if (o) list.push(Object.assign({}, o, { label: `🚪 Habitación ${myRoom()}` })); }
+  const nm = { vater: '🚽 Váter', lavabo: '🚰 Lavabo', ducha: '🚿 Ducha' };
+  showPanel(`<h2>🏨 ${HOTEL_NAME}</h2><p class="hint">¿A dónde vamos?</p>
+    ${list.map((o, i) => `<button class="btn" data-go="${i}">${nm[o.id] || o.label}</button>`).join('')}
+    <button class="btn ghost" data-act="close">Cerrar</button>`);
+  panelCard.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const o = list[+b.dataset.go]; closePanel(); hotelAsk(o); });
+  bindPanel({});
+}
+
+/* ---------- Recepción: registro (solo la primera vez) y pulsera ---------- */
+function typeNames(who, done) {
+  const v = { n: '', s: '' }; let cur = 'n';
+  const whoTxt = who === 'adrian' ? 'del niño' : who === 'papa' ? 'de Papá' : 'de Mamá';
+  const render = () => {
+    showPanel(`<div class="big-emoji">👩‍💼</div><h2 style="text-align:center">Registro · Datos ${whoTxt}</h2>
+      <div class="field"><label>Nombre</label><div class="box ${cur === 'n' ? 'on' : ''}" data-f="n">${v.n}</div></div>
+      <div class="field"><label>Apellidos</label><div class="box ${cur === 's' ? 'on' : ''}" data-f="s">${v.s}</div></div>
+      <div class="kb">${KB_LETTERS.map(k => `<button data-k="${k}">${k}</button>`).join('')}<button class="wide" data-k=" ">␣ Espacio</button><button class="wide" data-k="del">⌫ Borrar</button></div>
+      <button class="btn big orange" data-act="ok">✅ Siguiente</button>`);
+    panelCard.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cur = b.dataset.f; render(); speak(cur === 'n' ? 'Escribe el nombre' : 'Escribe los apellidos', 'recep'); });
+    panelCard.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      if (k === 'del') v[cur] = v[cur].slice(0, -1);
+      else if (v[cur].length < 30 && !(k === ' ' && (!v[cur] || v[cur].endsWith(' ')))) v[cur] += k;
+      render();
+    });
+    bindPanel({ ok: () => {
+      if (!v.n.trim()) { cur = 'n'; render(); speak('Escribe el nombre', 'recep'); return; }
+      if (!v.s.trim()) { cur = 's'; render(); speak('Escribe los apellidos', 'recep'); return; }
+      done({ n: v.n.trim(), s: v.s.trim() });
+    } });
+  };
+  render();
+  speak(who === 'adrian' ? 'Escribe tu nombre y tus apellidos' : `Ahora escribe el nombre y los apellidos ${whoTxt}`, 'recep');
+}
+function recepcion() {
+  S.mode = 'panel';
+  if (saved.hotel) { speak(`Hola, ${kidName()}. Vuestra habitación es la ${myRoom()}. Está en el piso ${myFloor()}.`, 'recep'); showBand(false); return; }
+  const who = ['adrian', 'papa', 'mama'], names = {}; let i = 0;
+  speak(`Bienvenidos al ${HOTEL_NAME}. Vamos a hacer el registro.`, 'recep');
+  const next = () => {
+    if (i >= 3) { saved.hotel = { room: roomNum(rint(5, 7), rint(1, 10)), names }; persist(); showBand(true); return; }
+    const w = who[i]; typeNames(w, val => { names[w] = val; i++; next(); });
+  };
+  next();
+}
+function showBand(first) {
+  S.mode = 'panel';
+  showPanel(`<div class="big-emoji">👩‍💼</div><h2 style="text-align:center">${first ? '¡Registro hecho!' : HOTEL_NAME}</h2>
+    <div class="band"><span>📶</span><b>${myRoom()}</b></div>
+    <div class="info" style="text-align:center;font-size:18px">Habitación <b>${myRoom()}</b> · Piso <b>${myFloor()}</b><br>Para abrir la puerta, acerca la pulsera.</div>
+    <button class="btn big" data-act="close">👍 Gracias</button>`);
+  bindPanel({});
+  if (first) speak(`Esta es vuestra pulsera. Vuestra habitación es la ${myRoom()}. Está en el piso ${myFloor()}. Para abrir la puerta, acerca la pulsera.`, 'recep');
+}
+
+/* ---------- Escenas: medidas comunes ---------- */
+// escala para que lo que mide wu × hu (en unidades) quepa en pantalla, dejando sitio arriba para el título
+function fitCs(W, H, wu, hu, topPx = 120) { return Math.max(.8, Math.min(W * .92 / wu, (H * .88 - topPx) / hu)); }
+const AT = (L, cs) => Object.assign({}, L, { s: L.s * cs });
+function timedScene(o) {
+  let T = 0, ended = false;
+  enterScene({
+    tap(x, y) { if (o.tap) o.tap(x, y, T); },
+    update(dt) { T += dt; if (o.update) o.update(dt, T); if (!ended && T > o.secs + .6) { ended = true; leaveScene(); o.end(); } },
+    draw(c, t) {
+      const W = VW, H = VH, cs = fitCs(W, H, o.fit[0], o.fit[1], o.label ? 165 : 90);
+      o.draw(c, t, T, cs, W, H, H * .88);
+      sceneTitle(c, o.title, o.sub ? o.sub(T) : '');
+      if (o.label) {
+        const left = Math.max(0, Math.ceil(o.secs - T));
+        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
+        text(c, o.label, W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff');
+      }
+    }
+  });
+}
+// fondo con pared y suelo: la pared llega hasta fl (pie de la pared), la gente pisa en y
+function wallBg(c, W, H, fl, wall, floor, tile) {
+  c.fillStyle = wall; c.fillRect(0, 0, W, fl);
+  if (tile) { c.strokeStyle = tile; c.lineWidth = 1.5; for (let x = 0; x < W; x += tile.length > 7 ? 26 : 26) line(c, x, 0, x, fl); for (let y = fl; y > 0; y -= 26) line(c, 0, y, W, y); }
+  c.fillStyle = floor; c.fillRect(0, fl, W, H - fl);
+  c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(0, fl, W, 3);
+}
+function backInRoom(id) { const o = hotelObjs.find(x => x.id === id); if (o) { A.x = o.spot.x; A.y = o.spot.y; A.face = 'down'; trail = trail.map(() => ({ x: A.x + 10, y: A.y })); PA.x = A.x + 14; PA.y = A.y + 6; MA.x = A.x + 24; MA.y = A.y + 2; hotelCollide(PA); hotelCollide(MA); cam.x = A.x; cam.y = A.y; } }
+
+/* ---------- Ascensor: Adrian pulsa el botón de su piso ---------- */
+function elevatorPanel() {
+  if (!saved.hotel) { say('mama', 'Primero hay que ir a recepción'); return; }
+  const cur = S.harea === 'lobby' ? 0 : S.hfloor, goal = cur === 0 ? myFloor() : 0;
+  S.mode = 'panel';
+  showPanel(`<h2 style="text-align:center">↕️ Ascensor</h2>
+    <div class="info" style="text-align:center;font-size:18px">Estás en la planta <b>${cur}</b><br>🏷️ Tu habitación: <b>${myRoom()}</b></div>
+    <div class="lift">${[7, 6, 5, 4, 3, 2, 1, 0].map(n => `<button data-n="${n}" class="${n === cur ? 'here' : ''}">${n}</button>`).join('')}</div>
+    <button class="btn ghost" data-act="close">Salir del ascensor</button>`);
+  panelCard.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+    const n = +b.dataset.n;
+    if (n === cur) speak('Ya estamos en esta planta', 'mama');
+    else if (n !== goal) speak('Ese no es tu piso. Pulsa tu piso correcto.', 'mama');
+    else { b.classList.add('on'); speak(String(n), 'adrian'); setTimeout(() => { if (panelCard.contains(b)) liftScene(cur, n); }, 700); }
+  });
+  bindPanel({});
+  speak(cur === 0 ? '¿A qué piso vamos?' : '¿Bajamos? Pulsa el cero', 'mama');
+}
+function liftScene(from, to) {
+  panel.hidden = true;
+  const per = 1.1, dur = Math.abs(to - from) * per; let T = 0;
+  enterScene({
+    tap() { },
+    update(dt) {
+      if (!T) { sfx.door(); this.hm = loopTone(80, { vol: .06, lp: 240, type: 'triangle' }); }
+      if (cross(T, T + dt, dur)) { this.hm.stop(); sfx.ding(); }
+      if (cross(T, T + dt, dur + 1.2)) sfx.door();
+      T += dt;
+      if (T > dur + 2.2) {
+        leaveScene();
+        if (to === 0) loadArea('lobby', 0, { x: 428, y: 30 }, [1, 0]);
+        else { loadArea('floor', to, { x: 38, y: 34 }, [1, 0]); say('mama', `Busca la habitación ${myRoom()}`); }
+      }
+    },
+    draw(c, t) {
+      // cabina de 2 m de ancho y 2,3 m de alto, vista por dentro
+      const W = VW, H = VH, cs = fitCs(W, H, 62, 64, 140), y = H * .88, cw = 52 * cs, ch = 60 * cs, cx = W / 2;
+      const fNow = T < dur ? from + Math.sign(to - from) * Math.floor(T / per) : to;
+      c.fillStyle = '#343a40'; c.fillRect(0, 0, W, H); // hueco del ascensor
+      c.fillStyle = '#495057'; c.fillRect(cx - cw / 2 - 6 * cs, y - ch - 6 * cs, cw + 12 * cs, ch + 10 * cs);
+      c.fillStyle = '#ced4da'; c.fillRect(cx - cw / 2, y - ch, cw, ch - 5 * cs); // pared del fondo
+      c.fillStyle = '#b8c0c8'; poly(c, [cx - cw / 2, y - ch, cx - cw / 2 + 6 * cs, y - ch + 5 * cs, cx - cw / 2 + 6 * cs, y - 10 * cs, cx - cw / 2, y - 5 * cs]);
+      poly(c, [cx + cw / 2, y - ch, cx + cw / 2 - 6 * cs, y - ch + 5 * cs, cx + cw / 2 - 6 * cs, y - 10 * cs, cx + cw / 2, y - 5 * cs]);
+      c.fillStyle = '#868e96'; c.fillRect(cx - cw / 2, y - 5 * cs, cw, 5 * cs + 2); // suelo
+      c.fillStyle = '#dee2e6'; c.fillRect(cx - cw / 2 + 6 * cs, y - 24 * cs, cw - 12 * cs, 1.5 * cs); // barandilla a 0,9 m
+      c.fillStyle = '#fff8e1'; c.fillRect(cx - cw / 4, y - ch + 1 * cs, cw / 2, 1.5 * cs); // luz del techo
+      [[MAMA, -15], [ADRIAN, 0], [PAPA, 15]].forEach(([L, dx]) => drawPerson(c, cx + dx * cs, y - 1 * cs, AT(L, cs), t, false, 'down'));
+      // pantallita dentro y número grande arriba
+      c.fillStyle = '#212529'; rr(c, cx - 5 * cs, y - ch + 4 * cs, 10 * cs, 5 * cs, 1 * cs); text(c, String(fNow), cx, y - ch + 6.5 * cs, 3.5 * cs, '#ff6b35');
+      c.fillStyle = '#212529'; rr(c, W / 2 - 55, 80, 110, 60, 10);
+      outlinedText(c, `${to > from ? '▲' : '▼'} ${fNow}`, W / 2, 110, 32, '#ff6b35', '#000');
+      if (T > dur && T < dur + 1.3) outlinedText(c, '¡DING! 🔔', W / 2, 165, 24, '#fff', '#1d3557');
+      if (T > dur + 1.2) { const k = clamp((T - dur - 1.2) / .9, 0, 1); c.fillStyle = `rgba(255,255,255,${k})`; c.fillRect(0, 0, W, H); }
+      sceneTitle(c, '↕️ Ascensor', T < dur ? (to > from ? 'Subiendo…' : 'Bajando…') : `Planta ${to}`);
+    }
+  });
+}
+
+/* ---------- Puerta: Adrian acerca la pulsera con la mano y la puerta se abre ---------- */
+function nfcScene(n) {
+  let T = 0, tapT = -1;
+  enterScene({
+    tap() { if (tapT < 0) tapT = Math.max(T, 1.4); },
+    update(dt) {
+      T += dt;
+      if (tapT >= 0) { const a0 = T - dt - tapT, a1 = T - tapT; if (cross(a0, a1, .8)) sfx.bip(); if (cross(a0, a1, 1.15)) sfx.unlock(); if (cross(a0, a1, 1.3)) sfx.creak(); }
+      if (tapT >= 0 && T - tapT > 3.6) { leaveScene(); S.doorOpen = n; loadArea('room', myFloor(), { x: 30, y: 136 }, [1, 0]); say('mama', 'Hemos llegado a la habitación'); }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, cs = fitCs(W, H, 110, 70, 100), y = H * .88, fl = y - 6 * cs;
+      wallBg(c, W, H, fl, '#efe3cf', '#7b2d26');
+      c.fillStyle = '#c9b48f'; c.fillRect(0, fl - 3 * cs, W, 3 * cs);
+      c.fillStyle = '#d9c7a7'; c.fillRect(0, fl - 72 * cs, W, 2 * cs); // moldura del techo (2,8 m)
+      c.fillStyle = 'rgba(255,214,102,.6)'; circ(c, W / 2 - 52 * cs, fl - 46 * cs, 3 * cs); c.fillStyle = '#b08968'; c.fillRect(W / 2 - 53 * cs, fl - 44 * cs, 2 * cs, 4 * cs); // aplique
+      c.fillStyle = '#6b4226'; c.fillRect(W / 2 + 22 * cs, fl - 58 * cs, 26 * cs, 18 * cs); c.fillStyle = '#9fd8f5'; c.fillRect(W / 2 + 23.5 * cs, fl - 56.5 * cs, 23 * cs, 15 * cs); c.fillStyle = '#7cc46a'; c.fillRect(W / 2 + 23.5 * cs, fl - 47 * cs, 23 * cs, 5.5 * cs); // cuadro
+      const dx = W / 2 - 30 * cs, dw = 23 * cs, dh = 55 * cs; // puerta 0,9 × 2,1 m
+      const a = tapT >= 0 ? T - tapT : -1, open = clamp((a - 1.3) / .9, 0, 1);
+      c.fillStyle = '#5c3d2e'; c.fillRect(dx - 2 * cs, fl - dh - 2 * cs, dw + 4 * cs, dh + 2 * cs);
+      c.fillStyle = '#ffe8b0'; c.fillRect(dx, fl - dh, dw, dh); // luz de la habitación
+      c.fillStyle = '#8b5e3c'; c.fillRect(dx, fl - dh, dw * (1 - open * .8), dh);
+      c.fillStyle = '#ffd166'; circ(c, dx + dw * (1 - open * .8) - 3 * cs, fl - 28 * cs, 1.2 * cs);
+      c.fillStyle = '#fff'; rr(c, dx + dw / 2 - 8 * cs, fl - dh - 11 * cs, 16 * cs, 7 * cs, 1.5 * cs); text(c, String(n), dx + dw / 2, fl - dh - 7.5 * cs, 4.5 * cs, '#1d3557');
+      // lector de la pulsera a 1 m de altura
+      const rx = dx + dw + 4 * cs, ry = fl - 30 * cs, ok = a > .8;
+      c.fillStyle = '#212529'; rr(c, rx, ry, 4 * cs, 7 * cs, 1 * cs);
+      c.fillStyle = ok ? '#06d6a0' : '#e63946'; circ(c, rx + 2 * cs, ry + 1.8 * cs, .9 * cs);
+      // la familia llega andando y se pone junto a la puerta
+      const walkIn = smooth(clamp(T / 1.3, 0, 1)), goIn = a > 2.3 ? smooth(clamp((a - 2.3) / 1.1, 0, 1)) : 0;
+      const adX = rx + 10 * cs, base = [[ADRIAN, adX], [PAPA, adX + 24 * cs], [MAMA, adX + 44 * cs]];
+      base.forEach(([L, bx], i) => {
+        let x = lerp(W + 30 * cs + i * 18 * cs, bx, walkIn); const s = L.s * cs;
+        if (goIn) x = lerp(bx, dx + dw / 2, goIn);
+        c.globalAlpha = goIn > .75 ? clamp((1 - goIn) * 4, 0, 1) : 1;
+        if (L === ADRIAN && a >= 0 && !goIn) {
+          const k = a < .7 ? smooth(a / .7) : a < 1.6 ? 1 : 1 - smooth(clamp((a - 1.6) / .5, 0, 1));
+          const hx = lerp(-9, (rx + 2 * cs - x) / s, k), hy = lerp(-15, (ry + 4 * cs - y) / s, k);
+          const hand = drawPersonArm(c, x, y, L, s, t, -1, hx, hy, 'left');
+          c.fillStyle = '#4361ee'; rr(c, hand.x + 0 * s, hand.y + 1 * s, 3.2 * s, 2.6 * s, .8 * s); // pulsera en la muñeca
+        } else drawPerson(c, x, y, AT(L, cs), t, walkIn < 1 || goIn > 0, goIn ? 'up' : 'left');
+        c.globalAlpha = 1;
+      });
+      if (ok && a < 2) outlinedText(c, '¡Bip! ✅', W / 2, 165, 26, '#fff', '#06a77d');
+      sceneTitle(c, `🚪 Habitación ${n}`, T > 1.4 && tapT < 0 ? '👆 Toca la pantalla para acercar la pulsera' : '');
+    }
+  });
+  speak('Acerca la pulsera a la puerta', 'mama');
+}
+
+/* ---------- Escenas de la habitación (todo a escala) ---------- */
+function roomWC() {
+  const caca = S.poo > 50, before = S.bladder;
+  timedScene({
+    title: '🚽 Aseo', secs: 7, fit: [100, 66],
+    update(dt, T) { if (cross(T - dt, T, 1.6) || cross(T - dt, T, 4.6)) sfx.click(); if (cross(T - dt, T, 1.9)) sfx.pee(1.4); if (cross(T - dt, T, 3.4)) sfx.flush(); if (cross(T - dt, T, 5.6)) sfx.tap(); },
+    draw(c, t, T, cs, W, H, y) {
+      const fl = y - 6 * cs; wallBg(c, W, H, fl, '#d6eef0', '#e0f2f1', '#bfe0e4');
+      const door = W / 2 - 24 * cs, sink = W / 2 + 22 * cs, dw = 23 * cs, dh = 55 * cs;
+      const inside = T > 1.6 && T < 4.6, opened = T < 1.6 || T > 4.6;
+      c.fillStyle = '#adb5bd'; c.fillRect(door - dw / 2 - 2 * cs, fl - dh - 2 * cs, dw + 4 * cs, dh + 2 * cs);
+      c.fillStyle = opened ? '#f1f3f5' : '#ffffff'; c.fillRect(door - dw / 2, fl - dh, dw, dh);
+      if (opened) { c.fillStyle = '#fff'; rr(c, door - 6 * cs, fl - 21 * cs, 12 * cs, 9 * cs, 1.5 * cs); c.fillStyle = '#f1f3f5'; ell(c, door, fl - 11 * cs, 8 * cs, 2.5 * cs); c.fillRect(door - 4 * cs, fl - 11 * cs, 8 * cs, 11 * cs); }
+      else { c.fillStyle = '#e9ecef'; c.fillRect(door - dw / 2 + 2 * cs, fl - dh + 2 * cs, dw - 4 * cs, dh - 4 * cs); c.fillStyle = '#adb5bd'; circ(c, door + dw / 2 - 3 * cs, fl - 28 * cs, 1.2 * cs); }
+      c.fillStyle = '#adb5bd'; rr(c, sink - 9 * cs, fl - 52 * cs, 18 * cs, 16 * cs, 2 * cs); c.fillStyle = '#e3f2fd'; rr(c, sink - 8 * cs, fl - 51 * cs, 16 * cs, 14 * cs, 1.5 * cs); // espejo
+      c.fillStyle = '#fff'; rr(c, sink - 10 * cs, fl - 23 * cs, 20 * cs, 5 * cs, 1.5 * cs); c.fillStyle = '#e9ecef'; c.fillRect(sink - 3 * cs, fl - 18 * cs, 6 * cs, 18 * cs); // lavabo a 0,85 m
+      let ax = T < 1.4 ? lerp(W + 20 * cs, door, T / 1.4) : T > 4.6 ? lerp(door, sink + 8 * cs, clamp((T - 4.6) / 1, 0, 1)) : door;
+      if (!inside) drawPerson(c, ax, y, AT(ADRIAN, cs), t, T < 1.4 || (T > 4.6 && T < 5.6), T < 1.6 ? 'left' : T > 5.6 ? 'left' : 'right');
+      if (inside) outlinedText(c, T < 3.4 ? '🎵 la la la…' : '¡FLUSSSH! 🌊', W / 2, 170, 26, '#fff', '#1d7fb8');
+      if (T > 5.6) { outlinedText(c, '🧼 ¡Lávate las manos!', W / 2, 170, 24, '#fff', '#2a9d8f'); emoji(c, '🫧', sink, fl - 26 * cs - Math.sin(t * 3) * 2 * cs, 7 * cs); }
+    },
+    end() { S.bladder = 0; S.poo = 0; S.wc++; S.joy = clamp(S.joy + (before > 60 ? 6 : 2), 0, 100); S.warn = {}; passTime(5); backInRoom('vater'); say('adrian', caca ? 'Caca se acabó 🚽' : 'Pipí se acabó 🚽'); routineDone('pipi'); }
+  });
+}
+function teethScene() { closeUpScene('dientes', () => { S.teethT = S.time; passTime(3); backInRoom('lavabo'); say('adrian', 'Lavarse los dientes se acabó 🦷'); routineDone('dientes'); }); }
+function showerScene() {
+  const drops = [];
+  timedScene({
+    title: '🚿 Ducha', label: 'Duchándose', secs: 30, fit: [50, 62],
+    update(dt) { if (!this.w) { this.w = loopNoise({ f: 'bandpass', freq: 2400, q: .5, vol: .09 }); this.d = loopDrops(16); } if (Math.random() < dt * 40) drops.push({ x: rnd(-1, 1), y: 0, v: rnd(.8, 1.2) }); drops.forEach(d => d.y += d.v * dt * 1.6); for (let i = drops.length - 1; i >= 0; i--) if (drops[i].y > 1) drops.splice(i, 1); },
+    draw(c, t, T, cs, W, H, y) {
+      const fl = y - 6 * cs; wallBg(c, W, H, fl, '#d6eef0', '#e0f2f1', '#bfe0e4');
+      const x = W / 2, sw = 36 * cs; // plato de ducha de 1,4 m
+      c.fillStyle = '#f8f9fa'; c.fillRect(x - sw / 2, y - 3 * cs, sw, 4 * cs);
+      c.fillStyle = '#adb5bd'; c.fillRect(x + 12 * cs, fl - 56 * cs, 1.5 * cs, 26 * cs); c.fillRect(x + 4 * cs, fl - 56 * cs, 9 * cs, 1.5 * cs); circ(c, x + 4 * cs, fl - 54 * cs, 3 * cs); // alcachofa a 2,1 m
+      drawPerson(c, x, y - 1 * cs, AT(ADRIAN, cs), t, false, 'down');
+      c.strokeStyle = 'rgba(80,170,230,.85)'; c.lineWidth = 1 * cs;
+      drops.forEach(d => { const dx = x + 4 * cs + d.x * 8 * cs, dy = fl - 52 * cs + d.y * 52 * cs; line(c, dx, dy, dx, dy + 3 * cs); });
+      c.fillStyle = 'rgba(205,232,245,.82)'; c.fillRect(x - sw / 2, y - 24 * cs, sw, 22 * cs); // mampara esmerilada
+      c.strokeStyle = '#adb5bd'; c.lineWidth = 1; c.strokeRect(x - sw / 2, y - 24 * cs, sw, 22 * cs);
+      c.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 5; i++) circ(c, x + Math.sin(t + i) * 14 * cs, fl - 40 * cs - ((t * 8 + i * 7) % 20) * cs, 3.5 * cs);
+    },
+    end() { S.joy = clamp(S.joy + 5, 0, 100); passTime(10); backInRoom('ducha'); say('adrian', 'Ducha se acabó 🚿'); }
+  });
+}
+function tvScene() {
+  timedScene({
+    title: '📺 Ver la tele', label: 'Viendo la tele', secs: 30, fit: [96, 68],
+    update() { if (!this.m) this.m = loopMusic(CARTOON, .3, .045); },
+    draw(c, t, T, cs, W, H, y) {
+      const fl = y - 16 * cs; wallBg(c, W, H, fl, '#f7efe2', '#c8a27a');
+      const tw = 36 * cs, th = 21 * cs, tx = W / 2 - tw / 2, ty = fl - 50 * cs; // tele de 1,4 m colgada en la pared
+      c.fillStyle = '#212529'; rr(c, tx - 1.5 * cs, ty - 1.5 * cs, tw + 3 * cs, th + 3 * cs, 1 * cs);
+      c.save(); c.beginPath(); c.rect(tx, ty, tw, th); c.clip();
+      c.fillStyle = '#8ecae6'; c.fillRect(tx, ty, tw, th); c.fillStyle = '#7cc46a'; c.fillRect(tx, ty + th * .72, tw, th * .28);
+      emoji(c, '☀️', tx + tw * .85, ty + th * .2, th * .22);
+      const bx = tx + ((t * 30 * cs / 4) % tw), by = ty + th * .72 - Math.abs(Math.sin(t * 3)) * th * .45;
+      c.fillStyle = '#e63946'; circ(c, bx, by - th * .06, th * .07);
+      emoji(c, '🐶', tx + tw * .3 + Math.sin(t * 2) * tw * .12, ty + th * .6, th * .25);
+      c.restore();
+      // la familia sentada en el borde de la cama (0,5 m), de espaldas
+      const seat = y - 13 * cs;
+      [[MAMA, -17], [ADRIAN, 0], [PAPA, 17]].forEach(([L, dx]) => { const s = L.s * cs; drawPerson(c, W / 2 + dx * cs, seat + 13 * s, AT(L, cs), t, false, 'up'); });
+      c.fillStyle = '#ffffff'; rr(c, W / 2 - 34 * cs, seat, 68 * cs, 4 * cs, 1.5 * cs); c.fillStyle = '#e63946'; c.fillRect(W / 2 - 34 * cs, seat + 3 * cs, 68 * cs, 6 * cs);
+      c.fillStyle = '#8b5e3c'; c.fillRect(W / 2 - 35 * cs, seat + 9 * cs, 70 * cs, 4 * cs); c.fillRect(W / 2 - 33 * cs, seat + 13 * cs, 2 * cs, 0);
+    },
+    end() { S.joy = clamp(S.joy + 8, 0, 100); passTime(15); backInRoom('tele'); say('adrian', 'Tele se acabó 📺'); }
+  });
+}
+function wardrobeScene() {
+  const toPj = !S.pijama;
+  timedScene({
+    title: toPj ? '👕 Ponerse el pijama' : '👕 Vestirse', secs: 4, fit: [80, 62],
+    update(dt, T) { if (cross(T - dt, T, .2)) sfx.creak(); if (cross(T - dt, T, 1.6)) sfx.rustle(); if (T > 2 && S.pijama !== toPj) setPijama(toPj); },
+    draw(c, t, T, cs, W, H, y) {
+      const fl = y - 6 * cs; wallBg(c, W, H, fl, '#f7efe2', '#c8a27a');
+      const wx = W / 2 - 16 * cs, ww = 31 * cs, wh = 57 * cs; // armario 1,2 × 2,2 m
+      c.fillStyle = '#6b4226'; c.fillRect(wx - ww / 2, fl - wh, ww, wh);
+      c.fillStyle = '#3a2e28'; c.fillRect(wx - ww / 2 + 1.5 * cs, fl - wh + 1.5 * cs, ww - 3 * cs, wh - 3 * cs);
+      c.fillStyle = '#adb5bd'; c.fillRect(wx - ww / 2 + 2 * cs, fl - wh + 7 * cs, ww - 4 * cs, 1 * cs);
+      ['#e63946', '#8ecae6', '#2a9d8f', '#ffb703'].forEach((col, i) => { c.fillStyle = col; rr(c, wx - ww / 2 + 3 * cs + i * 6.5 * cs, fl - wh + 8 * cs, 5.5 * cs, 13 * cs, 1 * cs); });
+      c.fillStyle = '#8b5e3c'; c.fillRect(wx + ww / 2, fl - wh, 4 * cs, wh); // puerta abierta
+      if (T > 1.6 && T < 2.4) { c.fillStyle = 'rgba(255,255,255,.85)'; circ(c, W / 2 + 18 * cs, y - 18 * cs, 22 * cs * (1 - Math.abs(T - 2) * 2.5)); }
+      drawPerson(c, W / 2 + 18 * cs, y, AT(ADRIAN, cs), t, false, 'down');
+    },
+    end() { passTime(3); backInRoom('armario'); say('adrian', toPj ? 'Ponerse el pijama se acabó 👕' : 'Vestirse se acabó 👕'); }
+  });
+}
+// camas (1 × 2 m) vistas desde los pies: cabeza en la almohada y manta
+function drawBedsFront(c, W, cs, y, who, t, sleeping) {
+  const n = who.length, bw = 26 * cs, gap = 12 * cs, x0 = W / 2 - (n * bw + (n - 1) * gap) / 2, len = 40 * cs, top = y - len;
+  who.forEach((L, i) => {
+    const x = x0 + i * (bw + gap);
+    c.fillStyle = '#6b4226'; rr(c, x - 1 * cs, top - 12 * cs, bw + 2 * cs, 14 * cs, 2 * cs); // cabecero
+    c.fillStyle = '#8b5e3c'; c.fillRect(x - 1 * cs, y - 2 * cs, bw + 2 * cs, 5 * cs); // pie de la cama
+    c.fillStyle = '#ffffff'; rr(c, x, top, bw, len, 2 * cs);
+    c.fillStyle = '#f1f1f1'; rr(c, x + 3 * cs, top + 2 * cs, bw - 6 * cs, 10 * cs, 3 * cs); // almohada
+    drawHead(c, x + bw / 2, top + 8 * cs, L, L.s * cs, 'down');
+    if (sleeping) { c.fillStyle = L.skin; c.fillRect(x + bw / 2 - 5 * L.s * cs, top + 7.5 * cs, 10 * L.s * cs, 2.2 * cs); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x + bw / 2 - 4 * cs, top + 8.4 * cs, 2.6 * cs, .7 * cs); c.fillRect(x + bw / 2 + 1.4 * cs, top + 8.4 * cs, 2.6 * cs, .7 * cs); }
+    c.fillStyle = L === ADRIAN ? '#e63946' : L === PAPA ? '#457b9d' : '#2a9d8f'; rr(c, x - 1 * cs, top + 15 * cs, bw + 2 * cs, len - 15 * cs, 2 * cs); // manta
+    c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(x - 1 * cs, top + 15 * cs, bw + 2 * cs, 2.5 * cs);
+    if (sleeping) { const k = (t * .6 + i * .33) % 1; c.globalAlpha = 1 - k; text(c, 'z', x + bw * .8 + k * 6 * cs, top - k * 14 * cs, (4 + k * 4) * cs, '#fff'); c.globalAlpha = 1; }
+  });
+}
+function bedAct() {
+  if (!isNight()) {
+    timedScene({
+      title: '🛏️ Descansar', label: 'Descansando', secs: 20, fit: [50, 56],
+      draw(c, t, T, cs, W, H, y) { wallBg(c, W, H, y - 46 * cs, '#f7efe2', '#c8a27a'); drawBedsFront(c, W, cs, y, [ADRIAN], t, T > 2); },
+      end() { S.joy = clamp(S.joy + 10, 0, 100); passTime(20); backInRoom('cama'); say('adrian', 'Descansar se acabó 🛏️'); }
+    });
+    return;
+  }
+  const falta = [];
+  if (!S.pijama) falta.push('ponerse el pijama');
+  if (!(S.teethT >= 1140)) falta.push('lavarse los dientes');
+  if (falta.length) { say('mama', `Antes hay que ${falta.join(' y ')}`); return; }
+  sleepScene();
+}
+function sleepScene() {
+  let T = 0, offT = -1, done = false;
+  const SLEEP = 60;
+  const geo = () => { const W = VW, H = VH, cs = fitCs(W, H, 112, 60, 170), y = H * .88; return { W, H, cs, y, sw: { x: W / 2 + 46 * cs, y: y - 76 * cs, w: 7 * cs, h: 10 * cs } }; };
+  enterScene({
+    tap(x, y) { if (offT >= 0) return; const { sw } = geo(), pad = 30; if (x > sw.x - pad && x < sw.x + sw.w + pad && y > sw.y - pad && y < sw.y + sw.h + pad) { offT = T; sfx.click(); } },
+    update(dt) {
+      T += dt;
+      if (offT >= 0 && T - offT > SLEEP + 3.5 && !done) {
+        done = true; newMorning(); leaveScene(); backInRoom('cama');
+        say('mama', 'Ya ha salido el sol. Es por la mañana.'); sfx.birds();
+        setTimeout(() => S && S.mode === 'world' && routinePopup(), 400);
+      }
+    },
+    draw(c, t) {
+      const { W, H, cs, y, sw } = geo(), a = offT >= 0 ? T - offT : -1;
+      wallBg(c, W, H, y - 46 * cs, '#f7efe2', '#c8a27a');
+      c.fillStyle = '#fff'; c.fillRect(W / 2 - 50 * cs, y - 82 * cs, 34 * cs, 22 * cs); c.fillStyle = a > SLEEP ? '#9fd8f5' : '#0b1d3a'; c.fillRect(W / 2 - 48.5 * cs, y - 80.5 * cs, 31 * cs, 19 * cs); // ventana
+      emoji(c, a > SLEEP ? '☀️' : '🌙', W / 2 - 33 * cs, y - 71 * cs, 9 * cs);
+      drawBedsFront(c, W, cs, y, [PAPA, ADRIAN, MAMA], t, a > 1);
+      c.fillStyle = '#fff'; rr(c, sw.x, sw.y, sw.w, sw.h, 1.5 * cs); c.fillStyle = '#ced4da'; rr(c, sw.x + sw.w * .25, sw.y + sw.h * (a >= 0 ? .52 : .13), sw.w * .5, sw.h * .35, 1 * cs); // interruptor
+      if (a < 0) { c.strokeStyle = `rgba(255,190,11,${.5 + .5 * Math.sin(t * 6)})`; c.lineWidth = 4; c.strokeRect(sw.x - 8, sw.y - 8, sw.w + 16, sw.h + 16); emoji(c, '👆', sw.x + sw.w / 2, sw.y + sw.h + 24, 26); }
+      let dark = 0; if (a >= 0) dark = a < SLEEP ? Math.min(.82, a * 2) : Math.max(0, .82 - (a - SLEEP) / 3 * .82);
+      if (dark > 0) { c.fillStyle = `rgba(5,10,30,${dark})`; c.fillRect(0, 0, W, H); }
+      if (a < 0) sceneTitle(c, '🌙 A dormir', '👆 Toca el interruptor para apagar la luz');
+      else if (a < SLEEP) {
+        sceneTitle(c, '🌙 Durmiendo', '');
+        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
+        text(c, 'Luz apagada', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${Math.max(0, Math.ceil(SLEEP - a))} s`, W / 2, 128, 30, '#e63946', '#fff');
+      } else sceneTitle(c, '☀️ ¡Buenos días!', '');
+    }
+  });
+  speak('Apaga la luz', 'mama');
+}
+/* ---------- Frente al espejo: Adrian visto de cerca (cara, brazos y manos) ---------- */
+// cara detallada: radio R; o = { eyes: 'open'|'closed', mouth: 'smile'|'open', foam, messy, wet, t }
+function drawFace(c, x, y, R, o) {
+  const skin = ADRIAN.skin, hair = ADRIAN.hair, sh = '#e0b48f';
+  // orejas
+  c.fillStyle = skin; ell(c, x - R * .96, y + R * .08, R * .2, R * .27); ell(c, x + R * .96, y + R * .08, R * .2, R * .27);
+  c.fillStyle = sh; ell(c, x - R * .96, y + R * .08, R * .1, R * .16); ell(c, x + R * .96, y + R * .08, R * .1, R * .16);
+  // cara (un poco ovalada) con sombra suave en la barbilla
+  c.fillStyle = skin; ell(c, x, y, R * .95, R * 1.05);
+  c.fillStyle = 'rgba(200,130,90,.15)'; ell(c, x, y + R * .78, R * .55, R * .2);
+  // pelo: más o menos despeinado
+  const m = o.messy || 0;
+  c.fillStyle = hair;
+  c.beginPath(); c.arc(x, y - R * .08, R * 1.03, Math.PI * 1.04, Math.PI * 1.96); // casquete
+  c.lineTo(x + R * .99, y - R * .12); c.quadraticCurveTo(x + R * .9, y - R * .4, x + R * .72, y - R * .42);
+  for (let i = 0; i < 5; i++) { const x1 = x + R * (.72 - (i + .5) * .288), x2 = x + R * (.72 - (i + 1) * .288); c.quadraticCurveTo(x1, y - R * (.27 + (i % 2) * .05), x2, y - R * .44); } // flequillo en ondas
+  c.quadraticCurveTo(x - R * .9, y - R * .4, x - R * .99, y - R * .12); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = R * .07; c.beginPath(); c.arc(x - R * .1, y - R * .2, R * .75, Math.PI * 1.25, Math.PI * 1.55); c.stroke(); // brillo
+  if (m > .02) for (let i = 0; i < 7; i++) { // mechones de punta
+    const a = Math.PI * (1.12 + i * .13), bx = x + Math.cos(a) * R * .92, by = y - R * .25 + Math.sin(a) * R * .8, len = R * (.22 + (i % 3) * .1) * m;
+    c.beginPath(); c.moveTo(bx - R * .1, by + R * .05); c.lineTo(bx + Math.cos(a + (i % 2 ? .4 : -.4)) * len, by + Math.sin(a + (i % 2 ? .4 : -.4)) * len); c.lineTo(bx + R * .1, by + R * .05); c.fill();
+  }
+  // cejas
+  c.strokeStyle = hair; c.lineWidth = R * .07; c.lineCap = 'round';
+  line(c, x - R * .48, y - R * .3, x - R * .2, y - R * .34); line(c, x + R * .2, y - R * .34, x + R * .48, y - R * .3);
+  // ojos
+  if (o.eyes === 'closed') { c.strokeStyle = '#3a2e28'; c.lineWidth = R * .06; c.beginPath(); c.arc(x - R * .34, y - R * .1, R * .13, .15 * Math.PI, .85 * Math.PI); c.stroke(); c.beginPath(); c.arc(x + R * .34, y - R * .1, R * .13, .15 * Math.PI, .85 * Math.PI); c.stroke(); }
+  else [-1, 1].forEach(sd => { c.fillStyle = '#fff'; ell(c, x + sd * R * .34, y - R * .08, R * .16, R * .19); c.fillStyle = '#5b3a1e'; circ(c, x + sd * R * .34, y - R * .06, R * .11); c.fillStyle = '#111'; circ(c, x + sd * R * .34, y - R * .06, R * .06); c.fillStyle = '#fff'; circ(c, x + sd * R * .31, y - R * .1, R * .03); });
+  // nariz y mofletes
+  c.fillStyle = sh; ell(c, x, y + R * .16, R * .09, R * .07);
+  c.fillStyle = 'rgba(255,120,120,.3)'; circ(c, x - R * .55, y + R * .25, R * .14); circ(c, x + R * .55, y + R * .25, R * .14);
+  // boca
+  const my = y + R * .48;
+  if (o.mouth === 'open') {
+    c.fillStyle = '#7a2e2e'; ell(c, x, my, R * .24, R * .15);
+    c.fillStyle = '#fff'; c.fillRect(x - R * .17, my - R * .12, R * .34, R * .07);
+  } else { c.strokeStyle = '#b5523b'; c.lineWidth = R * .06; c.beginPath(); c.arc(x, my - R * .1, R * .22, .2 * Math.PI, .8 * Math.PI); c.stroke(); }
+  if (o.foam) { c.fillStyle = 'rgba(255,255,255,.95)'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + (o.t || 0); circ(c, x + Math.cos(a) * R * .22, my + Math.sin(a) * R * .11, R * (.05 + .05 * o.foam)); } }
+  if (o.wet) { c.fillStyle = 'rgba(120,190,240,.85)'; [[-.5, .05], [.45, .3], [-.2, .62], [.3, -.2], [.62, .55]].forEach(([dx, dy], i) => { if (i / 5 < o.wet) { ell(c, x + dx * R, y + dy * R, R * .04, R * .065); } }); }
+}
+// brazo con hombro, codo y mano (dos huesos), manga del color de la camiseta
+function drawArm(c, sx, sy, tx, ty, side, R, sleeve) {
+  const L1 = R * 1.15, L2 = R * 1.05;
+  let dx = tx - sx, dy = ty - sy, d = Math.hypot(dx, dy); const mx = L1 + L2 - 1;
+  if (d > mx) { tx = sx + dx / d * mx; ty = sy + dy / d * mx; dx = tx - sx; dy = ty - sy; d = mx; }
+  const a = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+  const e1 = { x: sx + Math.cos(a + b) * L1, y: sy + Math.sin(a + b) * L1 }, e2 = { x: sx + Math.cos(a - b) * L1, y: sy + Math.sin(a - b) * L1 };
+  const e = (side > 0 ? e1.x > e2.x : e1.x < e2.x) ? e1 : e2; // el codo hacia fuera
+  c.lineCap = 'round';
+  c.strokeStyle = sleeve; c.lineWidth = R * .42; line(c, sx, sy, e.x, e.y);
+  c.strokeStyle = ADRIAN.skin; c.lineWidth = R * .3; line(c, e.x, e.y, tx, ty);
+  c.strokeStyle = 'rgba(0,0,0,.08)'; c.lineWidth = R * .3; line(c, e.x, e.y, lerp(e.x, tx, .3), lerp(e.y, ty, .3));
+  // mano
+  const ha = Math.atan2(ty - e.y, tx - e.x);
+  c.save(); c.translate(tx, ty); c.rotate(ha);
+  c.fillStyle = ADRIAN.skin; ell(c, R * .12, 0, R * .26, R * .21);
+  c.fillStyle = '#e8b896'; ell(c, R * .1, side * R * .2, R * .11, R * .07); // pulgar
+  c.restore();
+  return { x: tx, y: ty, a: ha };
+}
+// baño visto desde el espejo: azulejos, toallero y lavabo delante
+function mirrorBg(c, W, H, t, water) {
+  c.fillStyle = '#d6eef0'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#bfe0e4'; c.lineWidth = 1.5; for (let x = 0; x < W; x += 34) line(c, x, 0, x, H); for (let y = 0; y < H; y += 34) line(c, 0, y, W, y);
+  c.fillStyle = '#adb5bd'; c.fillRect(W * .06, H * .3, W * .2, 4); c.fillStyle = '#fff'; rr(c, W * .08, H * .3, W * .16, H * .16, 4); c.fillStyle = '#8ecae6'; c.fillRect(W * .08, H * .42, W * .16, H * .02); // toalla
+  c.fillStyle = '#868e96'; rr(c, W * .78, H * .18, W * .1, H * .38, 6); c.fillStyle = '#ced4da'; rr(c, W * .79, H * .19, W * .08, H * .36, 5); // puerta
+}
+function mirrorFg(c, W, H, ct, water, t) {
+  const bh = Math.max(18, H * .045);
+  c.fillStyle = '#b08968'; c.fillRect(0, ct + bh, W, H - ct - bh); // mueble de madera
+  c.fillStyle = '#9c6644'; c.fillRect(0, ct + bh, W, 4);
+  c.strokeStyle = '#8b5e3c'; c.lineWidth = 2; c.strokeRect(W * .08, ct + bh + 12, W * .4, H - ct - bh - 20); c.strokeRect(W * .52, ct + bh + 12, W * .4, H - ct - bh - 20);
+  c.fillStyle = '#e9ecef'; circ(c, W * .45, ct + bh + (H - ct - bh) / 2, 4); circ(c, W * .55, ct + bh + (H - ct - bh) / 2, 4);
+  c.fillStyle = '#f8f9fa'; c.fillRect(0, ct, W, bh); c.fillStyle = '#dee2e6'; c.fillRect(0, ct + bh - 3, W, 3); // encimera
+  c.fillStyle = '#dee2e6'; ell(c, W / 2, ct + bh * .45, W * .18, bh * .38); c.fillStyle = '#cfe8ff'; ell(c, W / 2, ct + bh * .5, W * .16, bh * .28); // pila
+  c.fillStyle = '#adb5bd'; rr(c, W / 2 - 6, ct - 30, 12, 32, 3); rr(c, W / 2 - 6, ct - 30, 36, 10, 4); c.fillStyle = '#ced4da'; c.fillRect(W / 2 - 4, ct - 28, 3, 28); // grifo
+  if (water) { c.fillStyle = 'rgba(120,190,240,.75)'; c.fillRect(W / 2 + 22, ct - 20, 5, bh * .5 + 20); }
+}
+// escena de cerca: kind = 'cara' | 'dientes' | 'peinar'
+function closeUpScene(kind, done) {
+  const secs = kind === 'cara' ? 15 : kind === 'dientes' ? 20 : 12;
+  const drops = [];
+  timedScene({
+    title: kind === 'cara' ? '💦 Lavarse la cara' : kind === 'dientes' ? '🦷 Lavarse los dientes' : '💇 Peinarse',
+    label: kind === 'cara' ? 'Lavándose la cara' : kind === 'dientes' ? 'Cepillando los dientes' : 'Peinándose', secs, fit: [10, 10],
+    update(dt, T) {
+      this.k = (this.k || 0) - dt;
+      if (this.k <= 0 && T < secs) {
+        if (kind === 'dientes') { this.k = T > secs - 3 ? 9 : .2; if (T > secs - 3) sfx.tap(); else sfx.scratch(); }
+        else if (kind === 'peinar') { this.k = .7; sfx.rustle(); }
+        else { this.k = 1.3; sfx.splash(.35); }
+      }
+      drops.forEach(d => { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 900 * dt; d.l -= dt; }); for (let i = drops.length - 1; i >= 0; i--) if (drops[i].l < 0) drops.splice(i, 1); },
+    draw(c, t, T, cs, W, H) {
+      const R = Math.min(W * .2, (H - 190) * .2), hx = W / 2, hy = Math.max(175 + R * 1.2, H * .43), ct = Math.min(H * .84, hy + R * 2.5);
+      let water = false;
+      // manos: dónde van según la acción
+      let lh = { x: hx - R * 1.3, y: ct + R * 1.6 }, rh = { x: hx + R * 1.3, y: ct + R * 1.6 }, face = { eyes: 'open', mouth: 'smile', t: t * 4 }, tool = null;
+      if (kind === 'cara') {
+        if (T < 12) {
+          const k = T % 3;
+          water = true;
+          if (k < .8) { const p = smooth(k / .8); lh = { x: lerp(hx - R * .75, hx - R * .3, p), y: lerp(hy + R * .2, ct + R * .15, p) }; rh = { x: lerp(hx + R * .75, hx + R * .3, p), y: lerp(hy + R * .2, ct + R * .15, p) }; }
+          else if (k < 1.2) { lh = { x: hx - R * .3, y: ct + R * .15 }; rh = { x: hx + R * .3, y: ct + R * .15 }; tool = 'agua'; }
+          else if (k < 1.9) { const p = smooth((k - 1.2) / .7); lh = { x: lerp(hx - R * .3, hx - R * .62, p), y: lerp(ct + R * .15, hy + R * .2, p) }; rh = { x: lerp(hx + R * .3, hx + R * .62, p), y: lerp(ct + R * .15, hy + R * .2, p) }; tool = p < .9 ? 'agua' : null; }
+          else { lh = { x: hx - R * .66 + Math.sin(t * 20) * R * .05, y: hy + R * .15 }; rh = { x: hx + R * .66 - Math.sin(t * 20) * R * .05, y: hy + R * .15 }; face.eyes = 'closed'; if (Math.random() < .5) drops.push({ x: hx + rnd(-R, R) * .7, y: hy + R * .4, vx: rnd(-80, 80), vy: rnd(-200, -60), l: .8 }); }
+          face.wet = clamp(T / 6, 0, 1);
+        } else { // secarse con la toalla
+          const p = Math.sin((T - 12) * 6) * .25;
+          lh = { x: hx - R * .7, y: hy + R * (.1 + p) }; rh = { x: hx + R * .7, y: hy + R * (.1 + p) }; face.eyes = 'closed'; tool = 'toalla'; face.wet = Math.max(0, 1 - (T - 12) / 2.5);
+        }
+      } else if (kind === 'dientes') {
+        const wig = Math.sin(t * 18) * R * .12;
+        rh = { x: hx + R * .55 + wig, y: hy + R * .62 }; tool = 'cepillo'; face.mouth = 'open'; face.foam = clamp((T - 2) / 8, 0, 1);
+        if (T > secs - 3) { water = true; face.foam = Math.max(0, 1 - (T - secs + 3) / 2); rh = { x: hx + R * 1.3, y: ct + R * 1.6 }; tool = null; face.mouth = 'smile'; }
+      } else { // peinarse: el peine pasa por el pelo de lado a lado
+        const k = (T % 2) / 2, p = Math.sin(k * Math.PI);
+        rh = { x: lerp(hx + R * .9, hx - R * .5, k), y: hy - R * (.9 + .2 * p) }; lh = { x: hx - R * 1.05, y: hy - R * .1 }; tool = 'peine';
+        face.messy = clamp(1 - T / (secs - 2), 0, 1);
+      }
+      mirrorBg(c, W, H, t, water);
+      // cuerpo: camiseta y cuello
+      const sy = hy + R * 1.45, shirt = ADRIAN.shirt;
+      c.fillStyle = ADRIAN.skin; c.fillRect(hx - R * .28, hy + R * .8, R * .56, R * .7);
+      c.fillStyle = shirt; c.beginPath(); c.moveTo(hx - R * 1.5, H); c.lineTo(hx - R * 1.45, sy + R * .25); c.quadraticCurveTo(hx - R * 1.4, sy - R * .05, hx - R * .9, sy - R * .1); c.lineTo(hx + R * .9, sy - R * .1); c.quadraticCurveTo(hx + R * 1.4, sy - R * .05, hx + R * 1.45, sy + R * .25); c.lineTo(hx + R * 1.5, H); c.fill();
+      c.fillStyle = ADRIAN.skin; c.beginPath(); c.moveTo(hx - R * .32, sy - R * .1); c.lineTo(hx, sy + R * .3); c.lineTo(hx + R * .32, sy - R * .1); c.fill(); // cuello de pico
+      c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(hx - R * .05, sy + R * .35, R * .1, H);
+      drawFace(c, hx, hy, R, face);
+      // brazos y lo que llevan en la mano
+      const L = drawArm(c, hx - R * 1.2, sy + R * .15, lh.x, lh.y, -1, R, shirt);
+      const Rr = drawArm(c, hx + R * 1.2, sy + R * .15, rh.x, rh.y, 1, R, shirt);
+      if (tool === 'agua') { c.fillStyle = 'rgba(120,190,240,.8)'; ell(c, L.x + R * .18, L.y - R * .05, R * .2, R * .09); ell(c, Rr.x - R * .18, Rr.y - R * .05, R * .2, R * .09); }
+      if (tool === 'toalla') { c.fillStyle = '#ffffff'; rr(c, hx - R * .95, hy + R * (.05 + Math.sin((T - 12) * 6) * .25), R * 1.9, R * .7, R * .12); c.fillStyle = '#8ecae6'; c.fillRect(hx - R * .95, hy + R * (.6 + Math.sin((T - 12) * 6) * .25), R * 1.9, R * .08); }
+      if (tool === 'cepillo') { c.save(); c.translate(Rr.x, Rr.y); c.rotate(Math.PI); c.fillStyle = '#4361ee'; rr(c, -R * .05, -R * .06, R * .75, R * .12, R * .05); c.fillStyle = '#fff'; c.fillRect(R * .55, -R * .14, R * .2, R * .09); c.restore(); }
+      if (tool === 'peine') { c.save(); c.translate(Rr.x, Rr.y); c.rotate(Math.PI * .95); c.fillStyle = '#6b4226'; rr(c, -R * .1, -R * .07, R * .6, R * .1, R * .03); for (let i = 0; i < 8; i++) c.fillRect(-R * .06 + i * R * .07, R * .02, R * .03, R * .12); c.restore(); }
+      c.fillStyle = 'rgba(120,190,240,.85)'; drops.forEach(d => ell(c, d.x, d.y, 3, 5));
+      mirrorFg(c, W, H, ct, water, t);
+    },
+    end() { done(); }
+  });
+}
+function faceWashScene() { closeUpScene('cara', () => { passTime(3); backInRoom('lavabo'); say('adrian', 'Lavarse la cara se acabó 💦'); routineDone('cara'); }); }
+function combScene() { closeUpScene('peinar', () => { passTime(2); backInRoom('lavabo'); say('adrian', 'Peinarse se acabó 💇'); routineDone('peinar'); }); }
+// en el lavabo se elige: dientes, cara o peinarse
+function sinkMenu() {
+  S.mode = 'panel';
+  showPanel(`<div class="big-emoji">🪞</div><h2 style="text-align:center">¿Qué quieres hacer?</h2>
+    <button class="btn big" style="font-size:21px" data-act="dientes">🦷 Lavarse los dientes</button>
+    <button class="btn big" style="font-size:21px" data-act="cara">💦 Lavarse la cara</button>
+    <button class="btn big" style="font-size:21px" data-act="peinar">💇 Peinarse</button>
+    <button class="btn ghost" data-act="close">Nada</button>`);
+  bindPanel({ dientes: () => { closePanel(); teethScene(); }, cara: () => { closePanel(); faceWashScene(); }, peinar: () => { closePanel(); combScene(); } });
+  speak('¿Qué quieres hacer? Lavarse los dientes. Lavarse la cara. Peinarse.', 'mama');
+}
+/* Rutina de la mañana: pipí, cara, dientes y peinarse, en el orden que elija Adrian */
+const ROUTINE = [['pipi', '🚽 Hacer pipí', 'vater'], ['cara', '💦 Lavarse la cara', 'cara'], ['dientes', '🦷 Lavarse los dientes', 'dientes'], ['peinar', '💇 Peinarse', 'peinar']];
+function routineGo(k) {
+  if (k === 'pipi') return hotelGo('vater');
+  const o = hotelObjs.find(x => x.id === 'lavabo'); if (!o) return;
+  hotelGo({ spot: o.spot, act: k === 'cara' ? faceWashScene : k === 'dientes' ? teethScene : combScene });
+}
+function routineDone(k) {
+  if (!S.routine || S.routine[k] === undefined) return;
+  S.routine[k] = true;
+  setTimeout(() => { if (S && S.mode === 'world' && S.loc === 'hotel') routinePopup(); }, 1500);
+}
+function routinePopup() {
+  const left = ROUTINE.filter(r => S.routine && !S.routine[r[0]]);
+  if (!left.length) { S.routine = null; say('mama', '¡Muy bien! Ya está todo.'); setTimeout(() => { if (S && S.mode === 'world') morningPopup(); }, 1500); return; }
+  S.mode = 'panel';
+  const first = left.length === 4;
+  showPanel(`<div class="big-emoji">☀️</div><h2 style="text-align:center">${first ? '¿Qué haces primero?' : '¿Y ahora qué?'}</h2>
+    ${left.map(r => `<button class="btn big" style="font-size:21px" data-go="${r[0]}">${r[0] === 'pipi' && S.poo > 50 ? '🚽 Hacer caca' : r[1]}</button>`).join('')}`);
+  panelCard.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { closePanel(); routineGo(b.dataset.go); });
+  speak((first ? '¿Qué haces primero? ' : '¿Y ahora qué? ') + left.map(r => forSpeech(r[0] === 'pipi' && S.poo > 50 ? 'Hacer caca' : r[1])).join('. '), 'mama');
+}
+
+function newMorning() {
+  S.day = (S.day || 1) + 1; S.time = 480; S.lastDrink = 480;
+  S.bladder = 75; S.full = 35; S.poo = Math.max(S.poo, 55); S.joy = 85;
+  S.bag = fullBag(); S.warn = {}; S.closeT = 0; S.refill = false; S.teethT = 0; S.duskWarn = false;
+  S.routine = { pipi: false, cara: false, dientes: false, peinar: false };
+  RIDES.forEach(rollQueue);
+}
+function morningPopup() {
+  S.mode = 'panel';
+  const opts = [['ducha', '🚿 Ducharse']];
+  if (S.pijama) opts.push(['armario', '👕 Vestirse']);
+  opts.push(['tele', '📺 Ver la tele']);
+  showPanel(`<div class="big-emoji">☀️</div><h2 style="text-align:center">¿Qué quieres hacer?</h2>
+    ${opts.map(o => `<button class="btn big" style="font-size:21px" data-go="${o[0]}">${o[1]}</button>`).join('')}
+    <button class="btn ghost" data-act="close">Quedarse en la habitación</button>`);
+  panelCard.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { closePanel(); hotelGo(b.dataset.go); });
+  bindPanel({});
+  speak('¿Qué quieres hacer? ' + opts.map(o => forSpeech(o[1])).join('. '), 'mama');
+}
+
+/* ---------- COMEDOR BUFFET del hotel (Entrega 3B) ----------
+   Antes de entrar: ¿desayunar, comer o cenar? (con horario) → el camarero pregunta la habitación →
+   Adrian anda por las mesas de bandejas y toca lo que quiere (solo lo suyo) → "✅ Ya está" → a la mesa a comer.
+   Papá y Mamá no cogen nada: en la mesa tienen un plato ya servido (al azar) y hacen como que comen. */
+const B = (n, e, f, dr = 0) => M(n, e, 0, f, dr, dr ? 2 : 4);
+const BUF_DESAYUNO = [
+  ['🥛 Bebidas y cereales', [B('Leche con Cola Cao', '🍫', 4, 1), B('Leche', '🥛', 3, 1), B('Zumo de naranja', '🍊', 2, 1), B('Agua', '💧', 0, 1), B('Cereales', '🥣', 14), B('Yogur', '🥛', 8), B('Fruta', '🍎', 6)]],
+  ['🍳 Calientes', [B('Huevos revueltos', '🍳', 16), B('Bacon', '🥓', 12), B('Salchichas', '🌭', 14), B('Tostadas con mantequilla', '🍞', 12), B('Tostadas con mermelada', '🍞', 12)]],
+  ['🥐 Bollería', [B('Cruasán', '🥐', 12), B('Magdalena', '🧁', 10), B('Galletas', '🍪', 8)]],
+];
+const BUF_COMIDA = [
+  ['🥗 Entrantes', [B('Ensalada', '🥗', 8), B('Tomate rallado', '🍅', 6), B('Aceitunas', '🫒', 5), B('Quesos', '🧀', 10), B('Jamón', '🍖', 12), B('Anchoas', '🐟', 8), B('Sopa', '🍲', 12), B('Garbanzos con verduras', '🍲', 20)]],
+  ['🍝 Platos', [B('Macarrones con tomate', '🍝', 25), B('Espaguetis', '🍝', 25), B('Paella', '🥘', 25), B('Fideuá', '🍜', 25), B('Pollo asado', '🍗', 22), B('Pizza', '🍕', 22), B('Hamburguesa', '🍔', 22), B('Croquetas', '🥟', 15), B('Calamares', '🦑', 15), B('Pescado rebozado', '🐟', 18), B('Patatas fritas', '🍟', 12), B('Tortilla de patatas', '🥚', 18)]],
+  ['🍨 Postres y bebidas', [B('Helado', '🍨', 10), B('Flan', '🍮', 10), B('Natillas', '🍮', 10), B('Fruta', '🍎', 6), B('Tarta', '🍰', 12), B('Polo', '🍭', 6), B('Agua', '💧', 0, 1), B('Zumo de naranja', '🍊', 2, 1)]],
+];
+const MEALS = {
+  desayuno: { verb: 'Desayunar', name: 'Desayuno', e: '🥐', from: 480, to: 630, hours: '8:00 – 10:30', say: 'El desayuno es de ocho a diez y media.', rows: BUF_DESAYUNO },
+  comida: { verb: 'Comer', name: 'Comida', e: '🍝', from: 780, to: 930, hours: '13:00 – 15:30', say: 'La comida es de una a tres y media.', rows: BUF_COMIDA },
+  cena: { verb: 'Cenar', name: 'Cena', e: '🍽️', from: 1200, to: 1320, hours: '20:00 – 22:00', say: 'La cena es de ocho a diez de la noche.', rows: BUF_COMIDA },
+};
+const CAMARERO = { s: 1.12, skin: '#d9a47e', hair: '#1b1b1b', shirt: '#ffffff', pants: '#212529', style: 'short', ph: 4 };
+const BUF_X = 60, BUF_Y = [40, 130, 220], TRAY = 30; // mostradores: ~1,15 m por bandeja, 0,9 m de alto; pasillo a la izquierda
+const BUF_TABLE = { x: 600, y: 170 }; // nuestra mesa
+const mealOpen = k => S.time >= MEALS[k].from && S.time < MEALS[k].to;
+
+// en recepción: ¿qué vamos a hacer?
+function comedorAsk() {
+  if (!saved.hotel) { say('mama', 'Primero hay que ir a recepción'); return; }
+  S.mode = 'panel';
+  showPanel(`<div class="big-emoji">🍽️</div><h2 style="text-align:center">Comedor</h2><p class="hint" style="text-align:center">¿Qué vamos a hacer?</p>
+    ${Object.entries(MEALS).map(([k, m]) => `<button class="btn big" style="font-size:21px" data-m="${k}">${m.e} ${m.verb}<br><span style="font-size:14px;opacity:.85">${m.hours}</span></button>`).join('')}
+    <button class="btn ghost" data-act="close">Volver</button>`);
+  panelCard.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    const k = b.dataset.m, m = MEALS[k]; speak(m.verb, 'adrian'); closePanel();
+    if (mealOpen(k)) return buffetDoor(k);
+    const now = Object.keys(MEALS).find(mealOpen);
+    if (now) say('mama', `Ahora no es hora de ${m.verb.toLowerCase()}. Ahora es hora de ${MEALS[now].verb.toLowerCase()}.`);
+    else { const nx = Object.values(MEALS).find(x => x.from > S.time) || MEALS.desayuno; say('mama', `El comedor está cerrado. ${nx.say}`); }
+  });
+  bindPanel({});
+  speak('¿Desayunar, comer o cenar?', 'mama');
+}
+// el camarero de la puerta pregunta el número de habitación
+function buffetDoor(k) {
+  S.mode = 'panel';
+  const mine = myRoom(), opts = [mine];
+  while (opts.length < 4) { const n = roomNum(rint(5, 7), rint(1, 10)); if (!opts.includes(n)) opts.push(n); }
+  opts.sort(() => Math.random() - .5);
+  showPanel(`<div class="big-emoji">🤵</div><h2 style="text-align:center">¿Qué habitación?</h2>
+    <div class="info" style="text-align:center;font-size:17px">${MEALS[k].e} ${MEALS[k].name} · Toca el número de tu habitación</div>
+    <div class="menu">${opts.map(n => `<button data-n="${n}"><span class="e">🚪</span>${n}</button>`).join('')}</div>
+    <button class="btn ghost" data-act="close">Volver</button>`);
+  panelCard.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+    const n = +b.dataset.n;
+    if (n !== mine) { speak('Esa no es tu habitación', 'camarero'); speak(`Tu habitación es la ${mine}`, 'mama'); return; }
+    speak(String(n), 'adrian'); panelCard.querySelectorAll('[data-n]').forEach(x => x.disabled = true);
+    setTimeout(() => { if (!panelCard.contains(b)) return; closePanel(); speak('Muy bien. Adelante. Que aproveche.', 'camarero'); enterBuffet(k); }, 1100);
+  });
+  bindPanel({});
+  speak('Hola. ¿Qué habitación?', 'camarero');
+}
+function enterBuffet(k) {
+  S.meal = k; S.plate = []; S.trayHeld = false; S.bufSolo = false;
+  loadArea('buffet', 0, { x: 70, y: 290 }, [0, 1]);
+  say('mama', 'Coge lo que quieras. Cuando acabes, pulsa Ya está.');
+}
+function buffetExit() {
+  S.plate = null; S.trayHeld = false; S.bufSolo = false; sfx.door();
+  loadArea('lobby', 0, { x: 575, y: 40 }, [0, 1]);
+}
+// coger una bandeja
+function buffetTake(it) {
+  if (S.plate.includes(it)) { say('mama', `Ya tienes ${it.n.toLowerCase()}`); return; }
+  S.plate.push(it); S.trayHeld = true; speak(it.n, 'adrian'); tone(1900, .18, { vol: .05 }); tone(2500, .14, { vol: .03, when: .05 });
+}
+const lc1 = s => s.charAt(0).toLowerCase() + s.slice(1);
+// cosas del comedor: mostradores con bandejas, nuestra mesa, mesas de otra gente, camarero y salida
+function buffetObjs(o) {
+  const ar = HA.buffet, rows = MEALS[S.meal || 'comida'].rows;
+  S.bufRows = rows.map(([, items], r) => ({ y: BUF_Y[r], x0: BUF_X - 3, x1: BUF_X - 3 + items.length * TRAY + 6 }));
+  rows.forEach(([title, items], r) => {
+    const y = BUF_Y[r], len = items.length * TRAY + 6;
+    o.push({ id: 'mostrador' + r, block: [BUF_X - 3, y, len, 20], ys: y + 20, draw(c) {
+      box3(c, BUF_X - 3, y, len, 20, 24, '#dee2e6', '#8b5e3c');
+      c.fillStyle = '#6b4226'; c.fillRect(BUF_X - 3, y + 18, len, 2);
+      c.fillStyle = '#1d3557'; rr(c, BUF_X - 3, y - 40, Math.min(len, 92), 11, 3); text(c, title, BUF_X + 2, y - 34.5, 6.5, '#ffd166', 'left');
+      items.forEach((it, i) => {
+        const tx = BUF_X + i * TRAY;
+        c.fillStyle = '#adb5bd'; rr(c, tx + 1, y - 24, 26, 17, 2); c.fillStyle = '#ced4da'; rr(c, tx + 2, y - 23, 24, 15, 2); // bandeja
+        foodIcon(c, it.e, tx + 14, y - 17, 15);
+        if (S.plate && S.plate.includes(it)) { c.fillStyle = '#06d6a0'; circ(c, tx + 25, y - 23, 3.6); text(c, '✓', tx + 25, y - 23, 5, '#fff'); }
+        // nombre en el frente del mostrador (en 1-3 líneas)
+        const lines = []; it.n.split(' ').forEach(w => { if (lines.length && (lines[lines.length - 1] + ' ' + w).length <= 11) lines[lines.length - 1] += ' ' + w; else lines.push(w); });
+        lines.slice(0, 3).forEach((s, j) => text(c, s, tx + 14, y + 3.5 + j * 5.6, 4.6, '#fff'));
+      });
+    } });
+    items.forEach((it, i) => {
+      const tx = BUF_X + i * TRAY;
+      o.push({ id: 'b' + r + '_' + i, label: it.e === '🫒' ? '🍽️' : it.e, nolabel: true, ask: () => `¿Coger ${lc1(it.n)}?`, hit: [tx - 1, y - 28, TRAY, 52], spot: { x: tx + 14, y: y + 34 }, act: () => buffetTake(it) });
+    });
+  });
+  // nuestra mesa (con 3 sillas)
+  const tx = BUF_TABLE.x, ty = BUF_TABLE.y;
+  o.push({ id: 'mesa', label: '🍽️ Nuestra mesa', ask: '¿Ir a la mesa a comer?', hit: [tx - 14, ty - 34, 88, 74], spot: { x: tx + 30, y: ty + 44 }, block: [tx, ty, 60, 30], ys: ty + 30, act: buffetTable,
+    draw(c) {
+      [[tx + 8, ty - 8], [tx + 30, ty - 8], [tx + 52, ty - 8]].forEach(([x, y]) => { c.fillStyle = '#6b4226'; c.fillRect(x - 7, y - 20, 14, 18); c.fillStyle = '#8b5e3c'; c.fillRect(x - 6, y - 19, 12, 10); });
+      box3(c, tx, ty, 60, 30, 20, '#ffffff', '#e9ecef'); c.fillStyle = '#e63946'; for (let x = tx; x < tx + 60; x += 6) c.fillRect(x, ty + 26, 3, 3);
+      [tx + 12, tx + 30, tx + 48].forEach(x => { c.fillStyle = '#fff'; ell(c, x, ty - 12, 7, 3); c.strokeStyle = '#ccc'; c.lineWidth = .5; c.beginPath(); c.ellipse(x, ty - 12, 7, 3, 0, 0, TAU); c.stroke(); });
+    } });
+  // mesas de otros huéspedes
+  [[520, 60], [720, 60], [720, 250], [520, 262]].forEach(([x, y], k) => {
+    const g1 = randLook(Math.random() < .3), g2 = randLook(Math.random() < .3);
+    o.push({ id: 'otra' + k, block: [x, y, 44, 24], ys: y + 24, draw(c, t) {
+      drawPerson(c, x + 10, y - 2, g1, t, false, 'down'); drawPerson(c, x + 34, y - 2, g2, t, false, 'down');
+      box3(c, x, y, 44, 24, 20, '#ffffff', '#e9ecef'); emoji(c, (S.meal === 'desayuno' ? ['🥐', '🍳', '🥣', '🍞'] : ['🍝', '🥗', '🍗', '🍕'])[k], x + 12, y - 12, 8); emoji(c, '🥤', x + 33, y - 12, 7);
+    } });
+  });
+  // camarero junto a la puerta y salida a recepción
+  o.push({ id: 'camarero', block: [100, 270, 14, 10], ys: 280, draw(c, t) { drawPerson(c, 107, 280, CAMARERO, t, false, 'up'); } });
+  o.push({ id: 'salida', label: '🚪 Recepción', ask: '¿Volver a recepción?', hit: [20, ar.h - 30, 80, 40], spot: { x: 60, y: ar.h - 12 }, act: buffetExit });
+}
+// algunos móviles no tienen el dibujo 🫒: las aceitunas se pintan a mano
+function foodIcon(c, e, x, y, size) {
+  if (e !== '🫒') return emoji(c, e, x, y, size);
+  const r = size * .2; [[-.25, .1], [.22, .12], [0, -.15]].forEach(([dx, dy]) => { c.fillStyle = '#6a8a1f'; ell(c, x + dx * size, y + dy * size, r * 1.25, r); c.fillStyle = '#a9c44a'; ell(c, x + dx * size - r * .3, y + dy * size - r * .3, r * .35, r * .25); });
+}
+function buffetBack(c, t) {
+  const ar = HA.buffet, W = ar.w, H = ar.h, WH = ar.wallH;
+  c.fillStyle = '#fbefd9'; c.fillRect(0, -WH, W, WH);
+  c.fillStyle = '#d9b98a'; c.fillRect(0, -6, W, 6);
+  for (let x = 0; x < W; x += 14) { c.fillStyle = (x / 14) % 2 ? '#c8a27a' : '#bf9670'; c.fillRect(x, 0, 14, H); } // parquet
+  const night = isNight() || S.time < 480;
+  [500, 660].forEach(x => { c.fillStyle = '#fff'; c.fillRect(x, -62, 110, 42); c.fillStyle = night ? '#0b1d3a' : '#9fd8f5'; c.fillRect(x + 3, -59, 104, 36); if (!night) { c.fillStyle = '#4ea8de'; c.fillRect(x + 3, -36, 104, 13); } emoji(c, night ? '🌙' : '🌴', x + 25, -42, 14); }); // ventanas al mar
+  c.fillStyle = '#1d3557'; rr(c, 170, -66, 170, 20, 4); text(c, `BUFFET · ${MEALS[S.meal || 'comida'].name.toUpperCase()}`, 255, -56, 9, '#ffd166');
+  [120, 400].forEach(x => { c.fillStyle = 'rgba(255,214,102,.6)'; circ(c, x, -44, 4); c.fillStyle = '#b08968'; c.fillRect(x - 1, -40, 2, 5); });
+  c.fillStyle = '#d9b98a'; c.fillRect(-10, -WH, 10, H + WH); c.fillRect(W, -WH, 10, H + WH);
+  c.fillStyle = '#5c4033'; c.fillRect(-10, H, W + 20, 8);
+  c.fillStyle = '#5c3d2e'; c.fillRect(35, H - 3, 50, 11); c.fillStyle = '#8b5e3c'; c.fillRect(37, H - 1, 22, 9); c.fillRect(61, H - 1, 22, 9); // puerta a recepción
+}
+// bandeja de Adrian en pantalla (lo que lleva cogido)
+function drawPlateHUD() {
+  if (S.harea !== 'buffet' || !S.plate) return;
+  const W = VW, y = VW > VH ? VH - 64 : VH - 150, s = S.plate.map(i => i.e === '🫒' ? 'aceitunas' : i.e).join(' ') || '— vacía —';
+  ctx.font = '800 15px ui-rounded, "Segoe UI", system-ui, sans-serif';
+  const w = Math.min(W - 20, ctx.measureText('🍽️ Tu bandeja:  ' + s).width + 40);
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; rr(ctx, W / 2 - w / 2, y, w, 34, 12);
+  text(ctx, `🍽️ Tu bandeja:  ${s}`, W / 2, y + 17, 15, '#1d3557');
+}
+function buffetTable() {
+  if (!S.plate || !S.plate.length) { say('mama', 'Primero coge algo de comer'); return; }
+  buffetEat();
+}
+// se sientan y comen lo que ha cogido Adrian, uno a uno; Papá y Mamá hacen como que comen
+function buffetEat() {
+  const m = MEALS[S.meal], items = S.plate.slice();
+  const pool = m.rows.flatMap(r => r[1]).filter(x => !x.dr && x.f >= 10);
+  const pp = pick(pool); let pm = pick(pool); while (pm === pp && pool.length > 1) pm = pick(pool);
+  const cupP = S.meal === 'desayuno' ? COFFEES[1] : pick([ADULT_DRINKS[1], ADULT_DRINKS[2]]), cupM = S.meal === 'desayuno' ? COFFEES[1] : ADULT_DRINKS[2];
+  const total = items.reduce((a, it) => a + (it.dr ? 3 : 4) + .8, 0);
+  let i = 0, T = 0, all = 0, wait = 0;
+  const place = { name: `🍽️ ${m.name}`, emoji: '🌴' };
+  enterScene({
+    tap() { },
+    update(dt) {
+      all += dt;
+      if (wait > 0) { wait -= dt; if (wait <= 0) { i++; T = 0; if (i >= items.length) { leaveScene(); buffetMore(); } } return; }
+      const it = items[i], eatT = it.dr ? 3 : 4;
+      T += dt;
+      if (T < eatT - .3 && Math.floor(T / .6) !== Math.floor((T - dt) / .6)) it.dr ? sfx.glu() : sfx.bite();
+      if (T > eatT) {
+        S.full = clamp(S.full + it.f, 0, 100); S.joy = clamp(S.joy + it.j, 0, 100);
+        S.bladder = clamp(S.bladder + (it.dr ? 18 : 4), 0, 100); S.eats.push(it.n);
+        if (it.dr) S.lastDrink = S.time; else S.pooLoad += it.f;
+        passTime(it.dr ? 3 : 8);
+        say('adrian', `${it.n} se acabó ${it.e === '🫒' ? '' : it.e}`);
+        wait = .8;
+      }
+    },
+    draw(c, t) {
+      const it = items[Math.min(i, items.length - 1)], eatT = it.dr ? 3 : 4, left = wait > 0 ? 0 : Math.max(0, 1 - T / (eatT - .3));
+      const par = Math.max(.15, 1 - all / total * .85); // los papás van comiendo poco a poco
+      drawTable(c, t, place, {
+        food: { adrian: it.dr ? null : it, papa: pp, mama: pm }, foodSz: { adrian: left, papa: par, mama: par },
+        cups: { adrian: it.dr ? it : null, papa: cupP, mama: cupM }, cupSz: { adrian: left, papa: par, mama: par },
+        msg: it.dr ? '¡Glu, glu! 🥤' : '¡Ñam, ñam! 😋', eating: wait <= 0 && T < eatT - .3,
+      });
+      outlinedText(c, `${Math.min(i + 1, items.length)} / ${items.length}`, VW / 2, 98, 20, '#fff', '#1d7fb8');
+    }
+  });
+}
+// ¿va Adrian solo a por más o con Papá y Mamá?
+function soloAsk() {
+  showPanel(`<div class="big-emoji">🍽️</div><h2 style="text-align:center">¿Vas tú solo o con Papá y Mamá?</h2>
+    <button class="btn big" data-act="solo">🧒 Yo solo</button>
+    <button class="btn big blue" data-act="todos">👨‍👩‍👦 Con Papá y Mamá</button>`);
+  bindPanel({
+    solo: () => { closePanel(); S.bufSolo = true; seatParents(); speak('Yo solo', 'adrian'); say('mama', 'Vale. Te esperamos en la mesa.'); },
+    todos: () => { closePanel(); S.bufSolo = false; speak('Con Papá y Mamá', 'adrian'); },
+  });
+  speak('¿Vas tú solo o con Papá y Mamá?', 'mama');
+}
+// Papá y Mamá sentados en nuestra mesa
+function seatParents() {
+  const { x, y } = BUF_TABLE;
+  PA.x = x + 8; PA.y = y - 6; MA.x = x + 52; MA.y = y - 6; PA.walk = MA.walk = false; PA.face = MA.face = 'down';
+}
+// bandeja que lleva Adrian en las manos, con lo que ha cogido
+function drawHandTray(c) {
+  const s = ADRIAN.s, x = A.x, y = A.y - 15 * s, w = 22, h = 8;
+  c.fillStyle = ADRIAN.skin; circ(c, x - w / 2 - .5, y + 1, 1.8); circ(c, x + w / 2 + .5, y + 1, 1.8); // manos
+  c.fillStyle = '#868e96'; rr(c, x - w / 2, y - h / 2, w, h, 1.5); c.fillStyle = '#ced4da'; rr(c, x - w / 2 + 1, y - h / 2 + .8, w - 2, h - 2, 1.2);
+  (S.plate || []).slice(0, 6).forEach((it, i) => { const col = i % 3, row = Math.floor(i / 3); foodIcon(c, it.e, x - 6.5 + col * 6.5, y - 1.5 - row * 4.5, 6); });
+}
+// ¿algo más o se acabó?
+function buffetMore() {
+  S.plate = []; backInRoom('mesa'); S.mode = 'panel';
+  const m = MEALS[S.meal];
+  showPanel(`<div class="big-emoji">🍽️</div><h2 style="text-align:center">¿Quieres algo más o se acabó?</h2>
+    <button class="btn big" data-act="more">🍽️ Coger algo más</button>
+    <button class="btn big orange" data-act="done">✅ Se acabó</button>`);
+  bindPanel({
+    more: () => { speak('Algo más', 'adrian'); soloAsk(); },
+    done: () => { closePanel(); buffetExit(); say('adrian', `${m.verb} se acabó ${m.e}`); },
+  });
+  speak('¿Quieres algo más o se acabó?', 'mama');
+}
+
+/* ---------- PARQUE INFANTIL del hotel (Fase 4, primera parte) ----------
+   Puerta en recepción → zona 'kids' (al aire libre, de 9:00 a 21:00). Papá y Mamá se sientan en el banco
+   y Adrian va solo a los juegos. A veces hay otro niño y hay que esperar el turno (5-20 s).
+   En cada juego Adrian toca la pantalla para jugar (subir, empujar, trepar…) y luego juega con contador.
+   Al acabar: "[juego] se acabó". */
+const kidsOpen = () => S.time >= 540 && S.time < 1260;
+const BENCH = { x: 655, y: 372 };
+function benchParents() { PA.x = BENCH.x + 14; PA.y = BENCH.y + 4; MA.x = BENCH.x + 36; MA.y = BENCH.y + 4; PA.walk = MA.walk = false; PA.face = MA.face = 'down'; }
+function enterPlayground() {
+  if (!kidsOpen()) { say('mama', S.time < 540 ? 'El parque infantil está cerrado. Abre a las nueve.' : 'El parque infantil está cerrado. Abre mañana.'); return; }
+  sfx.door();
+  loadArea('kids', 0, { x: 380, y: 34 }, [0, -1]);
+  benchParents(); S.birdT = S.t + 2;
+  say('mama', 'Nosotros nos sentamos en el banco. Ve a jugar.');
+}
+function exitPlayground() { sfx.door(); loadArea('lobby', 0, { x: 130, y: 262 }, [0, 1]); }
+
+// persona sentada (de frente): (x, y) = cadera. o.arms: 'up' (agarrado arriba), 'side', 'front' (agarrado delante), 'wave' (saluda), 'dig' (pala)
+function drawSeated(c, x, y, L, S2, t, o = {}) {
+  c.save(); c.translate(x, y); c.scale(S2, S2); c.lineCap = 'round';
+  const k = o.kick || 0;
+  c.strokeStyle = L.pants; c.lineWidth = 4.4;
+  line(c, -3, 0, -3.5 - k * 1.5, 8 - k * 3); line(c, 3, 0, 3.5 + k * 1.5, 8 - k * 3);
+  c.fillStyle = '#333'; circ(c, -3.5 - k * 1.5, 8.6 - k * 3, 2.3); circ(c, 3.5 + k * 1.5, 8.6 - k * 3, 2.3);
+  c.fillStyle = L.shirt; rr(c, -7, -14.5, 14, 15.5, 5);
+  c.strokeStyle = L.skin; c.lineWidth = 3.3; c.fillStyle = L.skin;
+  const arm = (sx, hx, hy) => { line(c, sx, -11.5, hx, hy); circ(c, hx, hy, 1.9); };
+  const a = o.arms || 'side';
+  if (a === 'up') { arm(-6, -7.5, -22); arm(6, 7.5, -22); }
+  else if (a === 'front') { arm(-6, -9, -5); arm(6, 9, -5); }
+  else if (a === 'wave') { arm(-6, -9, -2); arm(6, 11 + Math.sin(t * 9) * 2.5, -23); }
+  else if (a === 'dig') {
+    arm(-6, -9, -2);
+    const p = o.dig || 0, hx = 9 + Math.sin(p) * 3, hy = -4 + Math.cos(p) * 3;
+    arm(6, hx, hy); c.strokeStyle = '#e63946'; c.lineWidth = 1.6; line(c, hx, hy, hx + 3, hy + 7); c.fillStyle = '#e63946'; poly(c, [hx + 1, hy + 6, hx + 6, hy + 6, hx + 5, hy + 11, hx + 2, hy + 11]);
+  } else { arm(-6, -9, -2); arm(6, 9, -2); }
+  c.translate(0, -22); drawHeadAt(c, L, o.face || 'down');
+  c.restore();
+}
+
+// fondo de las escenas: cielo, árboles, fachada del hotel a lo lejos, valla y césped con suelo de goma
+function kidsBg(c, W, H, y, cs, rubber) {
+  sky(c, { sky: ['#8ecae6', '#dff3ff'] }, false);
+  c.fillStyle = '#f4ead6'; c.fillRect(W * .62, y - 120 * cs, W * .5, 110 * cs); // hotel al fondo
+  c.fillStyle = '#9fd8f5'; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) c.fillRect(W * .65 + i * 22 * cs, y - 110 * cs + j * 30 * cs, 12 * cs, 16 * cs);
+  c.fillStyle = '#5a9e4b'; [[.08, 34], [.25, 28], [.48, 38]].forEach(([f, r]) => { circ(c, W * f, y - 40 * cs, r * cs); c.fillStyle = '#7a5230'; c.fillRect(W * f - 2 * cs, y - 40 * cs, 4 * cs, 32 * cs); c.fillStyle = '#5a9e4b'; });
+  c.fillStyle = '#7cc46a'; c.fillRect(0, y - 10 * cs, W, H);
+  c.strokeStyle = '#fff'; c.lineWidth = 1.2 * cs; for (let x = 0; x < W; x += 9 * cs) line(c, x, y - 10 * cs, x, y - 22 * cs); line(c, 0, y - 20 * cs, W, y - 20 * cs); line(c, 0, y - 14 * cs, W, y - 14 * cs); // valla
+  c.fillStyle = '#e07a5f'; rr(c, W / 2 - rubber * cs, y - 4 * cs, rubber * 2 * cs, 8 * cs, 3 * cs); // suelo de goma
+}
+
+// los 6 juegos: dibujo de la estructura (frame) y del niño que juega (actor) en la escena de lado
+const KIDS_EQ = {
+  columpio: {
+    id: 'columpio', name: 'Columpio', emoji: '🎠', taps: 5, secs: 15, fit: [110, 82], rubber: 44, waitX: -48,
+    hint: 'Toca la pantalla para columpiarte', short: 'Toca para columpiarte más alto', play: 'Columpiándose',
+    tapSfx() { sfx.whoosh(.5); }, playSfx(T0, T) { if (Math.floor(T * 2.3 / Math.PI) !== Math.floor(T0 * 2.3 / Math.PI)) sfx.creak(); },
+    frame(c, t, u, x0, y) {
+      c.strokeStyle = '#457b9d'; c.lineWidth = 3 * u; c.lineCap = 'round';
+      line(c, x0 - 36 * u, y, x0 - 30 * u, y - 60 * u); line(c, x0 - 24 * u, y, x0 - 30 * u, y - 60 * u);
+      line(c, x0 + 36 * u, y, x0 + 30 * u, y - 60 * u); line(c, x0 + 24 * u, y, x0 + 30 * u, y - 60 * u);
+      c.lineWidth = 3.5 * u; line(c, x0 - 31 * u, y - 60 * u, x0 + 31 * u, y - 60 * u);
+    },
+    actor(c, t, u, x0, y, L, st) {
+      const amp = st.auto == null ? st.k * .55 : .7 * (st.left == null ? 1 : clamp(st.left / 2.5, 0, 1)), ang = amp * Math.sin(t * 2.3), R = 42 * u;
+      c.save(); c.translate(x0, y - 59 * u); c.rotate(-ang);
+      c.strokeStyle = '#adb5bd'; c.lineWidth = .8 * u; line(c, -6 * u, 0, -7 * u, R); line(c, 6 * u, 0, 7 * u, R);
+      c.fillStyle = '#e63946'; rr(c, -9 * u, R - 1 * u, 18 * u, 2.6 * u, 1 * u);
+      drawSeated(c, 0, R - 1 * u, L, L.s * u, t, { arms: 'up', kick: amp > .1 ? Math.cos(t * 2.3) * .8 : 0 });
+      c.restore();
+    },
+  },
+  tobogan: {
+    id: 'tobogan', name: 'Tobogán', emoji: '🎢', taps: 5, secs: 16, fit: [120, 78], rubber: 50, waitX: -54,
+    hint: 'Toca la pantalla para subir la escalera', short: 'Toca para subir un peldaño', play: 'Tirándose',
+    tapSfx(n) { tone(420 + n * 70, .09, { type: 'triangle', vol: .12 }); },
+    playSfx(T0, T) { if (T0 === 0 || Math.floor(T / 4.2) !== Math.floor(T0 / 4.2)) sfx.whoosh(1.2); },
+    P(u, x0, y, q) { const sm = q < .85 ? smooth(q / .85) : 1; return { x: x0 - 26 * u + 68 * u * q, y: y - 40 * u + 35 * u * sm }; },
+    frame(c, t, u, x0, y) {
+      const LX = x0 - 38 * u;
+      c.strokeStyle = '#6c757d'; c.lineWidth = 1.6 * u; line(c, LX - 5 * u, y, LX - 5 * u, y - 48 * u); line(c, LX + 5 * u, y, LX + 5 * u, y - 48 * u);
+      for (let i = 1; i <= 5; i++) line(c, LX - 5 * u, y - i * 8 * u, LX + 5 * u, y - i * 8 * u); // peldaños
+      c.fillStyle = '#457b9d'; c.fillRect(LX - 6 * u, y - 41 * u, 20 * u, 3 * u); // plataforma
+      c.strokeStyle = '#6c757d'; line(c, x0 - 24 * u, y - 40 * u, x0 - 24 * u, y);
+      c.lineCap = 'round'; c.strokeStyle = '#f4a261'; c.lineWidth = 6 * u; c.beginPath();
+      for (let i = 0; i <= 30; i++) { const p = this.P(u, x0, y, i / 30); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } c.stroke();
+      c.strokeStyle = '#ffd166'; c.lineWidth = 3.5 * u; c.stroke();
+    },
+    actor(c, t, u, x0, y, L, st) {
+      const LX = x0 - 38 * u, A2 = AT(L, u);
+      if (st.auto == null) { const h = st.k * 40 * u; drawPerson(c, LX, y - h, A2, t, st.k < .99, 'up'); return; }
+      const cy = st.auto % 4.2;
+      if (cy < 1.3) { const q = smooth(cy / 1.3), p = this.P(u, x0, y, q), p2 = this.P(u, x0, y, Math.min(1, q + .02)), ang = Math.atan2(p2.y - p.y, p2.x - p.x); c.save(); c.translate(p.x, p.y - 2 * u); c.rotate(ang * .6); drawSeated(c, 0, 0, L, L.s * u, t, { arms: 'up', kick: .6 }); c.restore(); if (cy < 1.1) outlinedText(c, '¡Yujuuu!', p.x, p.y - 40 * u, 4 * u + 8, '#fff', '#e76f51'); }
+      else if (cy < 2.1) drawPerson(c, lerp(x0 + 44 * u, LX + 2 * u, (cy - 1.3) / .8), y, A2, t, true, 'left');
+      else drawPerson(c, LX, y - (cy - 2.1) / 2.1 * 40 * u, A2, t, true, 'up');
+    },
+  },
+  red: {
+    id: 'red', name: 'Red de cuerda', emoji: '🕸️', taps: 6, secs: 14, fit: [100, 84], rubber: 46, waitX: -50,
+    hint: 'Toca la pantalla para trepar', short: 'Toca para trepar', play: 'En lo alto',
+    tapSfx() { sfx.rustle(); },
+    frame(c, t, u, x0, y) {
+      const ax = x0, ay = y - 56 * u, l = x0 - 38 * u, r = x0 + 38 * u;
+      c.strokeStyle = '#f4a261'; c.lineWidth = .8 * u;
+      for (let i = 0; i <= 10; i++) line(c, ax, ay, lerp(l, r, i / 10), y);
+      for (let h = 8; h < 56; h += 8) { const q = h / 56; line(c, lerp(l, ax, q), y - h * u, lerp(r, ax, q), y - h * u); }
+      c.strokeStyle = '#8d5524'; c.lineWidth = 2.8 * u; c.lineCap = 'round'; line(c, l, y, ax, ay - 3 * u); line(c, r, y, ax, ay - 3 * u);
+      c.fillStyle = '#e63946'; circ(c, ax, ay - 4 * u, 2.5 * u);
+    },
+    actor(c, t, u, x0, y, L, st) {
+      const A2 = AT(L, u), at = h => ({ x: x0 - 38 * u + h / 56 * 38 * u + 3 * u, y: y - h * u });
+      if (st.auto == null) { const p = at(st.k * 50); drawPerson(c, p.x, p.y, A2, t, st.k < .99, 'up'); return; }
+      if (st.left == null) { const p = at(25 + 25 * Math.sin(st.auto * .7 - Math.PI / 2)); drawPerson(c, p.x, p.y, A2, t, true, 'up'); return; }
+      if (st.left > 3.5) { drawSeated(c, x0, y - 56 * u, L, L.s * u, t, { arms: 'wave' }); if (st.auto < 2.5) outlinedText(c, '¡Arriba! 🙌', x0, y - 88 * u, 4 * u + 9, '#fff', '#2a9d8f'); }
+      else { const p = at(50 * clamp((st.left - .4) / 3, 0, 1)); drawPerson(c, p.x, p.y, A2, t, true, 'up'); }
+    },
+  },
+  tirolina: {
+    id: 'tirolina', name: 'Tirolina', emoji: '🚡', taps: 3, secs: 18, fit: [150, 82], rubber: 66, waitX: -72,
+    hint: 'Toca la pantalla para subir a la tirolina', short: 'Toca: subir, agarrarse y ¡salir!', play: 'Tirolina',
+    tapSfx(n) { if (n === 3) sfx.whoosh(.6); else tone(500, .08, { type: 'triangle', vol: .1 }); },
+    playSfx(T0, T) { const a = T0 % 6, b = T % 6; if (T0 === 0 || b < a) { sfx.whoosh(2.4); } if (cross(a, b, 2.4)) sfx.clack(); },
+    C(u, x0, y, q) { return { x: lerp(x0 - 58 * u, x0 + 58 * u, q), y: lerp(y - 62 * u, y - 52 * u, q) }; },
+    frame(c, t, u, x0, y) {
+      c.strokeStyle = '#6c757d'; c.lineWidth = 3 * u; c.lineCap = 'round'; line(c, x0 - 60 * u, y, x0 - 60 * u, y - 66 * u); line(c, x0 + 60 * u, y, x0 + 60 * u, y - 56 * u);
+      c.lineWidth = .7 * u; const a = this.C(u, x0, y, 0), b = this.C(u, x0, y, 1); line(c, a.x, a.y, b.x, b.y);
+      box3(c, x0 - 64 * u, y - 3 * u, 18 * u, 3 * u, 15 * u, '#a0522d', '#8b4513'); // plataforma (60 cm)
+      for (let i = 1; i <= 2; i++) { c.fillStyle = '#8b4513'; c.fillRect(x0 - 46 * u, y - i * 6 * u, 6 * u, 2 * u); }
+      c.fillStyle = '#ffd166'; rr(c, x0 + 52 * u, y - 52 * u, 6 * u, 10 * u, 2 * u); // tope
+    },
+    ride(c, t, u, x0, y, L, q, sw) {
+      const p = this.C(u, x0, y, q), R = 34 * u;
+      c.save(); c.translate(p.x, p.y); c.rotate(sw);
+      c.fillStyle = '#212529'; rr(c, -3 * u, -2 * u, 6 * u, 4 * u, 1 * u);
+      c.strokeStyle = '#495057'; c.lineWidth = .8 * u; line(c, 0, 0, 0, R);
+      drawSeated(c, 0, R - 1 * u, L, L.s * u, t, { arms: 'up', kick: .3 });
+      c.fillStyle = '#e63946'; ell(c, 0, R, 7 * u, 2 * u);
+      c.restore();
+    },
+    actor(c, t, u, x0, y, L, st) {
+      const A2 = AT(L, u);
+      if (st.auto == null) {
+        const stg = Math.floor(st.k * 3 + .001);
+        if (stg === 0) drawPerson(c, x0 - 72 * u, y, A2, t, false, 'right');
+        else if (stg === 1) drawPerson(c, x0 - 56 * u, y - 15 * u, A2, t, false, 'down');
+        else this.ride(c, t, u, x0, y, L, 0, 0);
+        return;
+      }
+      const cy = st.auto % 6;
+      if (cy < 2.4) this.ride(c, t, u, x0, y, L, Math.pow(cy / 2.4, 1.5), -Math.sin(cy * 3) * .08);
+      else if (cy < 3.2) this.ride(c, t, u, x0, y, L, 1, Math.sin((cy - 2.4) * 9) * .35 * (1 - (cy - 2.4) / .8));
+      else if (cy < 5.6) drawPerson(c, lerp(x0 + 56 * u, x0 - 72 * u, (cy - 3.2) / 2.4), y, A2, t, true, 'left');
+      else this.ride(c, t, u, x0, y, L, 0, 0);
+    },
+  },
+  balancin: {
+    id: 'balancin', name: 'Balancín', emoji: '⚖️', taps: 6, secs: 15, fit: [130, 70], rubber: 58, waitX: -66,
+    hint: 'Toca la pantalla para subir y bajar', short: 'Toca para subir y bajar', play: 'Balancín',
+    tapSfx() { setTimeout(() => sfx.thump(), 350); },
+    playSfx(T0, T) { if (Math.floor(T * .8) !== Math.floor(T0 * .8)) sfx.thump(); },
+    frame(c, t, u, x0, y) { c.fillStyle = '#457b9d'; poly(c, [x0 - 8 * u, y, x0 + 8 * u, y, x0 + 2 * u, y - 13 * u, x0 - 2 * u, y - 13 * u]); },
+    actor(c, t, u, x0, y, L, st) {
+      const n = this.taps, a = .2 * Math.cos(Math.PI * (st.k * n + (st.auto || 0) * .8)), px = x0, py = y - 13 * u, Lh = 50 * u;
+      const le = { x: px - Math.cos(a) * Lh, y: py + Math.sin(a) * Lh }, re = { x: px + Math.cos(a) * Lh, y: py - Math.sin(a) * Lh };
+      c.save(); c.translate(px, py); c.rotate(-a); c.fillStyle = '#e9c46a'; rr(c, -Lh, -1.5 * u, Lh * 2, 3 * u, 1 * u);
+      c.fillStyle = '#e63946'; [-1, 1].forEach(s => { c.fillRect(s * (Lh - 14 * u) - 1 * u, -9 * u, 2 * u, 8 * u); c.fillRect(s * (Lh - 14 * u) - 3 * u, -10 * u, 6 * u, 2 * u); }); c.restore();
+      c.fillStyle = '#1d3557'; circ(c, px, py, 2 * u);
+      drawSeated(c, le.x + 4 * u, le.y - 2 * u, L, L.s * u, t, { arms: 'front' });
+      const P2 = st.partner || PAPA; drawSeated(c, re.x - 4 * u, re.y - 2 * u, P2, P2.s * u, t, { arms: 'front' });
+    },
+  },
+  arenero: {
+    id: 'arenero', name: 'Arenero', emoji: '🏖️', taps: 5, secs: 15, fit: [100, 60], rubber: 0, waitX: -60,
+    hint: 'Toca la pantalla para llenar el cubo de arena', short: 'Toca para echar arena al cubo', play: 'Haciendo castillos',
+    tapSfx() { sfx.scratch(); noise(.25, { f: 'bandpass', freq: 2500, vol: .12, when: .05 }); },
+    playSfx(T0, T) { if (cross(T0, T, .1) || Math.floor((T - .1) / 4.5) !== Math.floor((T0 - .1) / 4.5)) sfx.thump(); else if (Math.floor(T / .7) !== Math.floor(T0 / .7)) sfx.scratch(); },
+    castle(c, x, y, u, g) {
+      if (g <= 0) return; c.save(); c.translate(x, y); c.scale(g, g);
+      c.fillStyle = '#d4a373'; poly(c, [-6 * u, 0, 6 * u, 0, 5 * u, -9 * u, -5 * u, -9 * u]);
+      for (let i = -1; i <= 1; i++) c.fillRect(i * 3.6 * u - 1.2 * u, -11.5 * u, 2.4 * u, 2.6 * u);
+      c.strokeStyle = '#555'; c.lineWidth = .5 * u; line(c, 0, -11.5 * u, 0, -17 * u); c.fillStyle = '#e63946'; poly(c, [0, -17 * u, 4 * u, -15.5 * u, 0, -14 * u]);
+      c.restore();
+    },
+    frame(c, t, u, x0, y) { c.fillStyle = '#f2d49b'; ell(c, x0, y - 9 * u, 48 * u, 3 * u); },
+    actor(c, t, u, x0, y, L, st) {
+      const dig = (st.auto == null ? st.k * 5 : st.auto * 2.2) * Math.PI;
+      drawSeated(c, x0 - 24 * u, y - 10 * u, L, L.s * u, t, { arms: 'dig', dig: dig + t * 3 });
+      if (st.auto == null || st.auto < .1) { // cubo que se va llenando
+        const bx = x0, by = y - 9 * u; c.fillStyle = '#4361ee'; poly(c, [bx - 5 * u, by, bx + 5 * u, by, bx + 6.5 * u, by - 10 * u, bx - 6.5 * u, by - 10 * u]);
+        c.fillStyle = '#d4a373'; const k = st.auto == null ? st.k : 1; if (k > .05) c.fillRect(bx - 6 * u, by - 10 * u, 12 * u, Math.min(1, k) * 2.5 * u);
+        c.strokeStyle = '#3a0ca3'; c.lineWidth = .6 * u; c.beginPath(); c.arc(bx, by - 10 * u, 6 * u, Math.PI, TAU); c.stroke();
+      } else {
+        const n = Math.min(3, 1 + Math.floor(st.auto / 4.5));
+        for (let i = 0; i < n; i++) this.castle(c, x0 + i * 16 * u, y - 9 * u, u, clamp((st.auto - i * 4.5) / .6, 0, 1));
+        c.fillStyle = '#4361ee'; poly(c, [x0 + 40 * u, y - 19 * u, x0 + 50 * u, y - 19 * u, x0 + 51.5 * u, y - 9 * u, x0 + 38.5 * u, y - 9 * u]); // cubo boca abajo
+      }
+      c.fillStyle = '#8d5524'; c.fillRect(x0 - 50 * u, y - 8 * u, 100 * u, 8 * u); c.fillStyle = '#a0522d'; c.fillRect(x0 - 50 * u, y - 8 * u, 100 * u, 2 * u); // borde de madera (tapa las piernas)
+    },
+  },
+};
+
+// jugar: (esperar turno) → tocar la pantalla → jugar con contador → "X se acabó"
+function kidsPlay(eq, partner) {
+  if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
+  const busy = Math.random() < .45, other = randLook(true), other2 = randLook(true), waitS = rint(5, 20);
+  let ph = busy ? 'wait' : 'tap', T = 0, taps = 0, kv = 0, ended = false, lastTap = -9;
+  if (busy) say('mama', `Hay un niño en ${eq.id === 'red' ? 'la red' : eq.id === 'tirolina' ? 'la tirolina' : 'el ' + eq.name.toLowerCase()}. Hay que esperar el turno.`);
+  else speak(eq.hint, 'mama');
+  enterScene({
+    tap() { if (ph !== 'tap' || T - lastTap < .3 || taps >= eq.taps) return; lastTap = T; taps++; if (eq.tapSfx) eq.tapSfx(taps); },
+    update(dt) {
+      const T0 = T; T += dt;
+      if (ph === 'wait') { if (eq.playSfx) eq.playSfx(T0, T); if (T > waitS) { ph = 'tap'; T = 0; sndStopAll(); speak('Ahora te toca a ti. ' + eq.hint, 'mama'); } }
+      else if (ph === 'tap') { kv = Math.min(taps / eq.taps, kv + dt * 1.4); if (taps >= eq.taps && kv >= 1) { ph = 'play'; T = 0; } }
+      else if (ph === 'play') {
+        if (eq.playSfx) eq.playSfx(T0, T);
+        if (T > eq.secs + .5 && !ended) { ended = true; leaveScene(); passTime(6); S.joy = clamp(S.joy + 8, 0, 100); backInRoom(eq.id); benchParents(); say('adrian', `${eq.name} se acabó ${eq.emoji}`); }
+      }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, cs = fitCs(W, H, eq.fit[0], eq.fit[1], 165), y = H * .86, x0 = W / 2;
+      kidsBg(c, W, H, y, cs, eq.rubber);
+      eq.frame(c, t, cs, x0, y);
+      if (ph === 'wait') { eq.actor(c, t, cs, x0, y, other, { k: 1, auto: T, left: null, partner: other2 }); drawPerson(c, x0 + eq.waitX * cs, y, AT(ADRIAN, cs), t, false, 'right'); }
+      else eq.actor(c, t, cs, x0, y, ADRIAN, { k: kv, auto: ph === 'play' ? T : null, left: ph === 'play' ? eq.secs - T : null, partner });
+      sceneTitle(c, `${eq.emoji} ${eq.name}`, ph === 'tap' ? `👆 ${eq.short} (${taps}/${eq.taps})` : ph === 'wait' ? 'Hay otro niño. Esperar el turno…' : '');
+      if (ph !== 'tap') {
+        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
+        text(c, ph === 'wait' ? 'Esperando el turno' : eq.play, W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff');
+      }
+    }
+  });
+}
+function kidsAct(id) {
+  const eq = KIDS_EQ[id];
+  if (id !== 'balancin') return kidsPlay(eq);
+  S.mode = 'panel';
+  showPanel(`<div class="big-emoji">⚖️</div><h2 style="text-align:center">¿Con quién subes al balancín?</h2>
+    <div class="row"><button class="btn big blue" data-act="papa">👨 Papá</button><button class="btn big" data-act="mama">👩 Mamá</button></div>
+    <button class="btn ghost" data-act="close">Ahora no</button>`);
+  bindPanel({ papa: () => { closePanel(); speak('Con Papá', 'adrian'); kidsPlay(eq, PAPA); }, mama: () => { closePanel(); speak('Con Mamá', 'adrian'); kidsPlay(eq, MAMA); } });
+  speak('¿Con quién subes al balancín? ¿Papá o Mamá?', 'mama');
+}
+
+// vista desde arriba del parque infantil
+function kidsBack(c, t) {
+  const ar = HA.kids, W = ar.w, H = ar.h, WH = ar.wallH;
+  c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH); c.fillStyle = '#d9c7a7'; c.fillRect(0, -6, W, 6); // fachada del hotel
+  for (let x = 30; x < W - 40; x += 90) { if (x > 300 && x < 420) continue; c.fillStyle = '#fff'; c.fillRect(x, -58, 44, 30); c.fillStyle = '#9fd8f5'; c.fillRect(x + 2, -56, 40, 26); }
+  c.fillStyle = '#6c757d'; c.fillRect(348, -60, 64, 60); c.fillStyle = 'rgba(160,210,240,.9)'; c.fillRect(351, -57, 28, 57); c.fillRect(381, -57, 28, 57); // puerta de cristal
+  c.fillStyle = '#1d3557'; rr(c, 336, -72, 88, 11, 3); text(c, 'HOTEL JAIME I', 380, -66.5, 6.5, '#ffd166');
+  c.fillStyle = '#7cc46a'; c.fillRect(0, 0, W, H); c.fillStyle = '#74bd62'; for (let y = 0; y < H; y += 40) c.fillRect(0, y, W, 20); // césped
+  c.fillStyle = '#d9c7a7'; c.fillRect(355, 0, 50, 200); c.fillRect(40, 190, 680, 26); // caminos
+  c.fillStyle = '#e07a5f'; [[95, 92, 110, 62], [280, 70, 120, 72], [465, 92, 110, 58], [85, 240, 345, 64], [505, 252, 110, 50]].forEach(([x, y, w, h]) => rr(c, x, y, w, h, 8)); // suelo de goma
+  c.fillStyle = '#8d5524'; rr(c, 328, 298, 104, 60, 4); c.fillStyle = '#f2d49b'; rr(c, 332, 302, 96, 52, 3); // arenero
+  c.fillStyle = '#6b4226'; c.fillRect(BENCH.x, BENCH.y - 12, 50, 7); // respaldo del banco
+  c.fillStyle = '#fff'; for (let x = 0; x <= W; x += 16) c.fillRect(x - 1, H - 12, 2, 12); c.fillRect(0, H - 10, W, 2); c.fillRect(0, H - 5, W, 2); // valla
+  for (let y = 0; y < H; y += 16) { c.fillRect(-2, y, 2, 12); c.fillRect(W, y, 2, 12); }
+  c.fillStyle = '#5c4033'; c.fillRect(-10, H, W + 20, 8);
+}
+function kidsObjs(o) {
+  const kid1 = S.kidLooks || (S.kidLooks = [randLook(true), randLook(true), randLook(true), randLook(true)]);
+  const play = (id, label, ask, hit, spot, block, ys, draw) => o.push({ id, label, ask, hit, spot, block, ys, act: () => kidsAct(id), draw });
+  play('columpio', '🎠 Columpio', '¿Ir al columpio?', [100, 48, 100, 90], { x: 150, y: 146 }, [108, 114, 84, 8], 122, (c, t) => {
+    c.strokeStyle = '#457b9d'; c.lineWidth = 2.6; c.lineCap = 'round';
+    [115, 185].forEach(x => { line(c, x - 6, 120, x, 62); line(c, x + 6, 120, x, 62); }); c.lineWidth = 3; line(c, 113, 62, 187, 62);
+    [[135, 0, null], [165, 1.7, kid1[0]]].forEach(([x, ph, L]) => { const a = L ? Math.sin(t * 2.3 + ph) * .5 : Math.sin(t * .8) * .06; c.save(); c.translate(x, 63); c.rotate(-a); c.strokeStyle = '#adb5bd'; c.lineWidth = .6; line(c, -5, 0, -5, 38); line(c, 5, 0, 5, 38); if (L) drawSeated(c, 0, 37, L, L.s, t, { arms: 'up' }); c.fillStyle = '#e63946'; c.fillRect(-7, 37, 14, 2.5); c.restore(); });
+  });
+  play('tobogan', '🎢 Tobogán', '¿Ir al tobogán?', [282, 50, 116, 82], { x: 300, y: 146 }, [292, 112, 92, 12], 124, c => {
+    c.strokeStyle = '#6c757d'; c.lineWidth = 1.3; line(c, 296, 124, 296, 80); line(c, 304, 124, 304, 80); for (let y = 116; y > 82; y -= 7) line(c, 296, y, 304, y);
+    c.fillStyle = '#457b9d'; c.fillRect(294, 80, 22, 4);
+    c.lineCap = 'round'; c.strokeStyle = '#f4a261'; c.lineWidth = 7; c.beginPath(); c.moveTo(316, 82); c.quadraticCurveTo(345, 84, 360, 108); c.lineTo(384, 118); c.stroke(); c.strokeStyle = '#ffd166'; c.lineWidth = 4; c.stroke();
+  });
+  play('red', '🕸️ Red', '¿Ir a la red de cuerda?', [470, 50, 100, 80], { x: 520, y: 146 }, [484, 114, 72, 8], 122, (c, t) => {
+    c.strokeStyle = '#f4a261'; c.lineWidth = .7; for (let i = 0; i <= 8; i++) line(c, 520, 64, 486 + i * 8.5, 120); for (let h = 8; h < 56; h += 8) { const q = h / 56; line(c, lerp(486, 520, q), 120 - h, lerp(554, 520, q), 120 - h); }
+    c.strokeStyle = '#8d5524'; c.lineWidth = 2.4; c.lineCap = 'round'; line(c, 486, 120, 520, 62); line(c, 554, 120, 520, 62);
+    const h = 22 + 18 * Math.sin(t * .6); drawPerson(c, 540 - h * .3, 120 - h, kid1[1], t, true, 'up');
+  });
+  play('tirolina', '🚡 Tirolina', '¿Ir a la tirolina?', [86, 196, 340, 100], { x: 118, y: 296 }, [100, 262, 32, 10], 272, c => {
+    c.strokeStyle = '#6c757d'; c.lineWidth = 2.6; c.lineCap = 'round'; line(c, 110, 268, 110, 200); line(c, 410, 262, 410, 208);
+    c.lineWidth = .6; line(c, 110, 202, 410, 210);
+    box3(c, 100, 262, 32, 10, 12, '#a0522d', '#8b4513');
+    c.strokeStyle = '#495057'; line(c, 140, 203, 140, 236); c.fillStyle = '#e63946'; ell(c, 140, 237, 6, 2);
+  });
+  play('balancin', '⚖️ Balancín', '¿Ir al balancín?', [505, 236, 110, 60], { x: 560, y: 304 }, [512, 274, 96, 10], 286, (c, t) => {
+    const a = Math.sin(t * 1.4) * .12; c.fillStyle = '#457b9d'; poly(c, [553, 284, 567, 284, 562, 272, 558, 272]);
+    c.save(); c.translate(560, 274); c.rotate(-a); c.fillStyle = '#e9c46a'; rr(c, -46, -2, 92, 4, 1.5); c.fillStyle = '#e63946'; c.fillRect(-34, -9, 2, 7); c.fillRect(32, -9, 2, 7); c.restore();
+  });
+  play('arenero', '🏖️ Arenero', '¿Ir al arenero?', [326, 290, 108, 70], { x: 380, y: 374 }, [328, 298, 104, 60], 300, (c, t) => {
+    drawSeated(c, 400, 336, kid1[2], kid1[2].s, t, { arms: 'dig', dig: t * 6 });
+    c.fillStyle = '#d4a373'; poly(c, [352, 330, 364, 330, 362, 320, 354, 320]); c.fillRect(353, 317, 2, 3); c.fillRect(357, 317, 2, 3); c.fillRect(361, 317, 2, 3);
+    c.fillStyle = '#4361ee'; poly(c, [368, 340, 376, 340, 377, 331, 367, 331]);
+  });
+  o.push({ id: 'banco', block: [BENCH.x, BENCH.y, 50, 10], ys: BENCH.y + 14, draw(c) { box3(c, BENCH.x, BENCH.y, 50, 10, 6, '#8b5e3c', '#6b4226'); c.fillStyle = '#4a3020'; c.fillRect(BENCH.x + 3, BENCH.y + 10, 3, 4); c.fillRect(BENCH.x + 44, BENCH.y + 10, 3, 4); } });
+  [[40, 30], [720, 30], [30, 380], [600, 140]].forEach(([x, y], i) => o.push({ id: 'arbol' + i, block: [x - 6, y - 4, 12, 8], ys: y + 4, draw(c) { c.fillStyle = '#7a5230'; c.fillRect(x - 3, y - 18, 6, 20); c.fillStyle = '#4f8f3f'; circ(c, x, y - 30, 20); c.fillStyle = '#5fa34d'; circ(c, x - 6, y - 36, 12); } }));
+  o.push({ id: 'corre', ys: 205, draw(c, t) { const a = t * .5, x = 250 + Math.cos(a) * 50, y = 205 + Math.sin(a) * 14; drawPerson(c, x, y, kid1[3], t, true, Math.sin(a) > 0 ? 'left' : 'right'); } });
+  o.push({ id: 'salida', label: '🏨 Hotel', ask: '¿Volver al hotel?', hit: [345, -66, 70, 76], spot: { x: 380, y: 22 }, act: exitPlayground });
+}
 
 /* ---------- Pasaporte ---------- */
 $('#btnPass').onclick = () => {
@@ -1450,7 +3447,7 @@ $('#btnPass').onclick = () => {
   const got = RIDES.filter(r => saved.stamps[r.id]).length;
   const st = RIDES.map(r => `<div class="stamp ${saved.stamps[r.id] ? 'got' : ''}"><span class="e">${r.emoji}</span>${r.name}${saved.stamps[r.id] ? `<br>×${saved.stamps[r.id]}` : ''}</div>`).join('');
   const hs = HEIGHTS.map(h => `<button data-h="${h}" class="${Math.abs(h - S.height) < .001 ? 'sel' : ''}">${fmtH(h)}</button>`).join('');
-  showPanel(`<h2>🏅 Pasaporte de Adrian</h2><p><b>${got}/${RIDES.length}</b> atracciones conseguidas</p>
+  showPanel(`<h2>🏅 Pasaporte de ${kidName()}</h2><p>${kidSummary()}</p><p><b>${got}/${RIDES.length}</b> atracciones conseguidas</p>
     <div class="info">Hoy: 🎢 ${S.rides.length} viajes · 🍽️ ${S.eats.length} comidas · 🚻 ${S.wc} visitas al baño · 💶 ${S.spent} € gastados</div>
     <div class="stamps">${st}</div>
     <h3>📏 Altura de Adrian</h3><div class="heights">${hs}</div>
@@ -1485,18 +3482,115 @@ function hud() {
   bJoy.style.width = S.joy + '%'; bJoy.style.background = S.joy < 30 ? '#e63946' : '#ffbe0b';
 }
 
+/* ---------- Mis datos: nombre, apellidos, edad y altura (con teclado propio) ---------- */
+const capWords = s => String(s || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+function kidName() { return saved.name ? capWords(saved.name) : 'Adrian'; }
+function kidSummary() {
+  const n = [capWords(saved.name), capWords(saved.surname)].filter(Boolean).join(' ') || 'Adrian';
+  return `🧒 <b>${n}</b>${saved.age ? ` · ${saved.age} años` : ''} · 📏 ${fmtH(saved.height)}`;
+}
+function showKidInfo() { $('#kidInfo').innerHTML = kidSummary(); }
+const KB_LETTERS = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚ'.split('');
+const FIELDS = [
+  { k: 'name', label: 'Nombre', say: 'Escribe tu nombre', num: false, max: 20 },
+  { k: 'surname', label: 'Apellidos', say: 'Escribe tus apellidos', num: false, max: 30 },
+  { k: 'age', label: 'Edad', say: 'Escribe tu edad', num: true, max: 2, unit: ' años' },
+  { k: 'cm', label: 'Altura', say: 'Escribe cuánto mides', num: true, max: 3, unit: ' cm' },
+];
+function openProfile() {
+  const inGame = S && S.mode === 'world';
+  if (S && !inGame) return;
+  if (inGame) { S.mode = 'panel'; actionBtn.hidden = true; }
+  const box = $('#profile'), card = $('#profileCard');
+  const v = { name: saved.name || '', surname: saved.surname || '', age: String(saved.age || ''), cm: String(Math.round(saved.height * 100)) };
+  let cur = saved.name ? null : 'name', err = '', wipe = false;
+  // 🕒 Cambiar la hora (solo para papá/mamá: pide el código secreto)
+  let view = 'data', pin = '', pinErr = false;
+  const CLOCK_PRESETS = [[480, '🌅 8:00 · Desayuno'], [780, '🍝 13:00 · Comida'], [1140, '🌇 19:00 · Atardecer'], [1200, '🌙 20:00 · Noche y cena'], [1320, '🕙 22:00 · A dormir']];
+  const setClock = m => { S.time = clamp(m, 360, 1439); if (S.time < 1140) S.duskWarn = false; if (S.time < 1170) S.closeT = 0; S.bedT = 0; };
+  const renderPin = () => {
+    card.innerHTML = `<h2>🔒 Código secreto</h2>
+      <div class="box on" style="text-align:center;font-size:30px;letter-spacing:12px;min-height:50px;line-height:50px">${'●'.repeat(pin.length)}</div>
+      ${pinErr ? '<div class="info bad" style="text-align:center;font-size:22px">❌ Error</div>' : ''}
+      <div class="kb num">${'123456789'.split('').map(k => `<button data-d="${k}">${k}</button>`).join('')}<button data-d="0">0</button><button class="wide" data-d="del">⌫ Borrar</button></div>
+      <button class="btn ghost" data-p="back">Volver</button>`;
+    card.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+      const d = b.dataset.d; pinErr = false;
+      if (d === 'del') pin = pin.slice(0, -1); else if (pin.length < 4) pin += d;
+      if (pin.length === 4) { if (pin === '9773') view = 'clock'; else pinErr = true; pin = ''; }
+      render();
+    });
+    card.querySelector('[data-p="back"]').onclick = () => { view = 'data'; pin = ''; pinErr = false; render(); };
+  };
+  const renderClock = () => {
+    card.innerHTML = `<h2>🕒 Cambiar la hora</h2>
+      <div style="text-align:center;font-size:46px;font-weight:900;margin:6px 0">${fmtTime(S.time)}</div>
+      <div class="row">${[[-60, '−1 h'], [-10, '−10 min'], [10, '+10 min'], [60, '+1 h']].map(([d, l]) => `<button class="btn" style="font-size:15px;padding-left:4px;padding-right:4px" data-c="${d}">${l}</button>`).join('')}</div>
+      ${CLOCK_PRESETS.map(([m, l]) => `<button class="btn blue" data-t="${m}">${l}</button>`).join('')}
+      <button class="btn big orange" data-p="ok">✅ Listo</button>`;
+    card.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { setClock(S.time + +b.dataset.c); render(); });
+    card.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { setClock(+b.dataset.t); render(); });
+    card.querySelector('[data-p="ok"]').onclick = () => { view = 'data'; close(); };
+  };
+  const render = () => {
+    if (view === 'pin') return renderPin();
+    if (view === 'clock') return renderClock();
+    const f = FIELDS.find(x => x.k === cur);
+    const keys = !f ? '' : f.num
+      ? `<div class="kb num">${'123456789'.split('').map(k => `<button data-k="${k}">${k}</button>`).join('')}<button data-k="0">0</button><button class="wide" data-k="del">⌫ Borrar</button></div>`
+      : `<div class="kb">${KB_LETTERS.map(k => `<button data-k="${k}">${k}</button>`).join('')}<button class="wide" data-k=" ">␣ Espacio</button><button class="wide" data-k="del">⌫ Borrar</button></div>`;
+    card.innerHTML = `<h2>⚙️ Mis datos</h2>
+      ${FIELDS.map(x => `<div class="field"><label>${x.label}</label><div class="box ${cur === x.k ? 'on' : ''}" data-f="${x.k}">${v[x.k]}${v[x.k] && x.unit ? x.unit : ''}</div></div>`).join('')}
+      <div class="heights" style="margin-top:6px">${HEIGHTS.map(h => `<button data-h="${h}" class="${+v.cm === Math.round(h * 100) ? 'sel' : ''}">${fmtH(h)}</button>`).join('')}</div>
+      ${keys}
+      ${err ? `<div class="info bad">${err}</div>` : ''}
+      ${inGame ? '<button class="btn purple" data-p="clock">🕒 Cambiar la hora</button>' : ''}
+      <button class="btn ${sndOn() ? 'blue' : 'ghost'}" data-p="snd">${sndOn() ? '🔊 Sonidos: sí' : '🔇 Sonidos: no'}</button>
+      <button class="btn big orange" data-p="save">💾 Guardar</button>
+      <button class="btn ghost" data-p="cancel">Cancelar</button>
+      ${wipe ? `<div class="info bad" style="font-size:16px">¿Borrar el nombre, los apellidos, la edad, la altura y el registro del hotel?</div><div class="row"><button class="btn" data-p="wipeYes">✅ Sí, borrar</button><button class="btn ghost" data-p="wipeNo">❌ No</button></div>`
+        : '<button class="btn ghost" data-p="wipe" style="margin-top:14px">🗑️ Borrar mis datos</button>'}`;
+    card.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cur = b.dataset.f; err = ''; render(); speak(FIELDS.find(x => x.k === cur).say, 'mama'); });
+    card.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { v.cm = String(Math.round(+b.dataset.h * 100)); cur = null; render(); });
+    card.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      if (k === 'del') v[cur] = v[cur].slice(0, -1);
+      else if (v[cur].length < f.max && !(k === ' ' && (!v[cur] || v[cur].endsWith(' ')))) v[cur] += k;
+      render();
+    });
+    card.querySelector('[data-p="save"]').onclick = () => {
+      const cm = +v.cm, age = +v.age;
+      if (!(cm >= 80 && cm <= 200)) { err = '📏 La altura tiene que estar entre 80 y 200 cm'; cur = 'cm'; render(); speak('Escribe cuánto mides', 'mama'); return; }
+      if (v.age && !(age >= 1 && age <= 99)) { err = 'La edad no es correcta'; cur = 'age'; render(); speak('Escribe tu edad', 'mama'); return; }
+      saved.name = v.name.trim(); saved.surname = v.surname.trim(); saved.age = v.age ? age : ''; saved.height = cm / 100;
+      persist(); showKidInfo(); if (S) S.height = saved.height;
+      close(); speak('Guardado', 'mama');
+    };
+    card.querySelector('[data-p="cancel"]').onclick = close;
+    const cb = card.querySelector('[data-p="clock"]'); if (cb) cb.onclick = () => { view = 'pin'; pin = ''; pinErr = false; render(); };
+    card.querySelector('[data-p="snd"]').onclick = () => { saved.sound = !sndOn(); persist(); if (!saved.sound) sndStopAll(); else sfx.bip(); render(); };
+    const wb = card.querySelector('[data-p="wipe"]'); if (wb) wb.onclick = () => { wipe = true; render(); card.scrollTop = card.scrollHeight; };
+    const wn = card.querySelector('[data-p="wipeNo"]'); if (wn) wn.onclick = () => { wipe = false; render(); };
+    const wy = card.querySelector('[data-p="wipeYes"]'); if (wy) wy.onclick = () => {
+      saved.name = ''; saved.surname = ''; saved.age = ''; saved.height = 1.20; saved.hotel = null; persist(); showKidInfo(); if (S) S.height = saved.height;
+      close(); speak('Datos borrados', 'mama');
+    };
+  };
+  const close = () => { box.hidden = true; if (inGame && S.mode === 'panel') S.mode = 'world'; };
+  render(); box.hidden = false; card.scrollTop = 0;
+  if (cur) speak(FIELDS[0].say, 'mama');
+}
+$('#btnCfg').onclick = () => openProfile();
+
 /* ---------- Pantalla de inicio ---------- */
 const HEIGHTS = [1.00, 1.10, 1.20, 1.30, 1.40, 1.50];
 (function title() {
-  const box = $('#heights');
-  box.innerHTML = HEIGHTS.map(h => `<button data-h="${h}">${fmtH(h)}</button>`).join('');
-  const sel = () => box.querySelectorAll('button').forEach(b => b.classList.toggle('sel', Math.abs(+b.dataset.h - saved.height) < .001));
-  box.querySelectorAll('button').forEach(b => b.onclick = () => { saved.height = +b.dataset.h; persist(); sel(); });
-  sel();
+  showKidInfo();
+  $('#btnData').onclick = () => openProfile();
   $('#btnStart').onclick = () => {
     $('#title').hidden = true; $('#title').classList.remove('show'); hudEl.hidden = false;
     newDay(); S.zone = null;
-    setTimeout(() => { say('papa', '¡Bienvenido a PortAventura, Adrian!'); setTimeout(() => S && say('adrian', '¡Bien! 🎉'), 1800); }, 500);
+    setTimeout(() => { say('papa', `¡Bienvenido a PortAventura, ${kidName()}!`); setTimeout(() => S && say('adrian', '¡Bien! 🎉'), 1800); }, 500);
     toast('Arrastra para mirar · Toca dos veces para andar', 4000);
   };
 })();
@@ -1513,8 +3607,10 @@ function frame(now) {
       titleCam += dt * .05; cam.x = CX + Math.cos(titleCam) * 700; cam.y = CY + Math.sin(titleCam) * 520;
       npcs.forEach(n => updateNpc(n, dt));
       renderTitleBg(gt);
-    } else if (S.mode === 'world') { updateWorld(dt); if (S.mode === 'world' || S.mode === 'panel') renderWorld(gt); hud(); }
+    } else if (S.mode === 'world' && S.loc === 'hotel') { updateHotel(dt); if (S.mode === 'world' || S.mode === 'panel') renderHotel(gt); hud(); }
+    else if (S.mode === 'world') { updateWorld(dt); if (S.mode === 'world' || S.mode === 'panel') renderWorld(gt); hud(); }
     else if (S.mode === 'scene' && scene) { scene.update(dt); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); if (scene) scene.draw(ctx, gt); else renderWorld(gt); }
+    else if (S.loc === 'hotel') { renderHotel(gt); hud(); }
     else { npcs.forEach(n => updateNpc(n, dt)); renderWorld(gt); hud(); }
   } catch (err) { console.error(err); }
   requestAnimationFrame(frame);
@@ -1524,7 +3620,7 @@ function renderTitleBg(t) {
   const keep = S; S = fakeS; renderWorld(t); S = keep;
 }
 requestAnimationFrame(frame);
-if (location.hash === '#debug') window.DBG = { get S() { return S; }, get A() { return A; }, PLACES, openPlace, startRide, startWC, startEat, goTo, endDay };
+if (location.hash === '#debug') window.DBG = { get S() { return S; }, get A() { return A; }, PLACES, openPlace, worldTap, startRide, startWC, startEat, goTo, endDay, enterHotel, loadArea, hotelGo, get hotelObjs() { return hotelObjs; }, saved, persist, newMorning, routinePopup, closeUpScene, setPijama, comedorAsk, enterBuffet, buffetDoor, enterPlayground, kidsAct, hotelWalkTo: w => hotelWalk(w) };
 
 // Evitar zoom / scroll en iOS
 document.addEventListener('gesturestart', e => e.preventDefault());

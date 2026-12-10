@@ -5,3 +5,8 @@ android/.gradle/
 android/local.properties
 *.apk
 ios/
+
+# No se suben a GitHub (datos personales y el IPA)
+CONTINUIDAD.md
+CLAUDE.md
+AdrianAventura-IPA*.zip

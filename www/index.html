@@ -32,8 +32,9 @@
   <div class="hud-btns">
     <button id="btnMap" title="Mapa">🗺️</button>
     <button id="btnPass" title="Pasaporte">🏅</button>
+    <button id="btnBag" title="Mochila">🎒</button>
+    <button id="btnCfg" title="Mis datos">⚙️</button>
   </div>
-  <button id="btnMe" title="Ver a Adrian">🎯</button>
 </div>
 
 <button id="action" hidden></button>
@@ -53,6 +54,7 @@
       <button class="btn" id="mapWc">🚻 Servicio más cercano</button>
       <button class="btn" id="mapFood">🍴 Comida más cercana</button>
     </div>
+    <button class="btn purple" id="mapHotel">🏨 Ir al Hotel Jaime I</button>
     <button class="btn ghost" id="mapClose">Cerrar</button>
   </div>
 </div>
@@ -63,15 +65,16 @@
     <div class="logo">🎢</div>
     <h1>Adrian en<br><span>PortAventura</span></h1>
     <p>Pasea por el parque con Papá y Mamá, sube a las atracciones, come en el restaurante, ve al baño y disfruta del parque con los papás.</p>
-    <h3>¿Cuánto mide Adrian?</h3>
-    <div class="heights" id="heights"></div>
+    <div class="info" id="kidInfo"></div>
+    <button class="btn blue" id="btnData">⚙️ Mis datos</button>
     <button class="btn big" id="btnStart">¡Entrar al parque! 🎟️</button>
     <details>
       <summary>Cómo se juega</summary>
       <ul>
         <li>Arrastra el dedo para mirar el parque. Con dos dedos acercas o alejas.</li>
-        <li>Toca dos veces seguidas un sitio y Adrian irá andando (o usa las flechas del teclado).</li>
-        <li>Toca dos veces una atracción o usa el 🗺️ mapa para ir hasta ella. El botón 🎯 te enseña dónde está Adrian.</li>
+        <li>Toca dos veces seguidas el suelo y Adrian irá andando (o usa las flechas del teclado).</li>
+        <li>Toca una atracción, un restaurante o un baño y elige ✅ Sí para ir. También puedes usar el 🗺️ mapa.</li>
+        <li>Con el botón ⚙️ cambias el nombre, la edad y la altura.</li>
         <li>Algunas atracciones piden una altura mínima. ¡Con Papá o Mamá puedes subir con menos altura!</li>
         <li>Vigila la barriga 🍔 y las ganas de ir al baño 🚽.</li>
         <li>El parque cierra a las 20:00. ¡Consigue todos los sellos del pasaporte 🏅!</li>
@@ -79,6 +82,9 @@
     </details>
   </div>
 </div>
+
+<!-- Mis datos (nombre, apellidos, edad, altura) -->
+<div id="profile" class="modal" hidden><div class="card" id="profileCard"></div></div>
 
 <script src="game.js"></script>
 <script>

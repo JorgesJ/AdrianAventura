@@ -3627,12 +3627,19 @@ function barStart() {
   const pickTapa = n => {
     const left = TAPAS.filter(tp => !order.tapas.includes(tp));
     const opts = left.map(tp => ({ id: tp.id, label: tp.n, icon: tapaIcon(tp.id), say: tp.n, style: 'background:#fff3e0;color:#333;box-shadow:0 4px 0 #e0c9a6;font-size:19px' }));
-    if (n >= 1) opts.push({ id: 'ya', label: '✅ Ya está', cls: 'orange', say: 'Ya está' });
-    const q = n === 0 ? '¿Qué ración quieres?' : '¿Otra ración o ya está?';
+    const q = n === 0 ? '¿Qué ración quieres?' : '¿Qué otra ración quieres?';
     choicePanel('🍤', q, opts, id => {
-      if (id !== 'ya') order.tapas.push(TAPAS.find(tp => tp.id === id));
-      if (id === 'ya' || order.tapas.length >= 4) pickDrink('papa'); else pickTapa(order.tapas.length);
+      order.tapas.push(TAPAS.find(tp => tp.id === id));
+      if (order.tapas.length >= 4) pickDrink('papa'); else askMore();
     }, { noCancel: n > 0, voice: q + ' ' + left.map(tp => tp.n).join('. ') });
+  };
+  // después de cada ración (hasta 4): la ventana de Sí / No de siempre
+  const askMore = () => {
+    const q = '¿Quieres otra ración?'; S.mode = 'panel'; askT = performance.now();
+    showPanel(`<div class="big-emoji">🍤</div><h2 style="text-align:center">${q}</h2>
+    <div class="row"><button class="btn big" data-act="yes">✅ Sí</button><button class="btn big ghost" data-act="no">❌ No</button></div>`);
+    bindPanel({ yes: () => { closePanel(); speak('Sí', 'adrian'); pickTapa(order.tapas.length); }, no: () => { closePanel(); speak('No', 'adrian'); pickDrink('papa'); } });
+    speak(q, 'mama');
   };
   const pickDrink = who => {
     const q = who === 'papa' ? '¿Qué bebe Papá?' : '¿Qué bebe Mamá?';

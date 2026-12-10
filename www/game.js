@@ -2274,9 +2274,22 @@ function hotelAsk(o) {
   speak(q, 'mama');
 }
 function hotelGo(o) { if (typeof o === 'string') o = hotelObjs.find(x => x.id === o); if (!o) return; hotelRoute({ x: o.spot.x, y: o.spot.y }); A.hgoal = o; S.camFollow = true; }
-function hotelWalk(w) { const ar = HA[S.harea]; A.hgoal = null; hotelRoute({ x: clamp(w.x, 6, ar.w - 6), y: clamp(w.y, 5, ar.h - 3) }); }
+function hotelWalk(w) { const ar = HA[S.harea]; A.hgoal = null; hotelRoute(outOfBlocks({ x: clamp(w.x, 6, ar.w - 6), y: clamp(w.y, 5, ar.h - 3) })); }
+// un punto dentro de un objeto se lleva a su borde más cercano (si no, Adrian se queda empujando contra él sin llegar nunca)
+function outOfBlocks(p) {
+  const q = { x: p.x, y: p.y };
+  for (let n = 0; n < 3; n++) hotelObjs.forEach(ob => {
+    if (!ob.block) return; const [x, y, w, h] = ob.block, m = 7;
+    if (q.x > x - m && q.x < x + w + m && q.y > y - m && q.y < y + h + m) {
+      const dl = q.x - (x - m), dr = x + w + m - q.x, dt = q.y - (y - m), db = y + h + m - q.y, mn = Math.min(dl, dr, dt, db);
+      if (mn === dl) q.x = x - m; else if (mn === dr) q.x = x + w + m; else if (mn === dt) q.y = y - m; else q.y = y + h + m;
+    }
+  });
+  return q;
+}
 // en el comedor, para cambiar de fila de mostradores se rodean por el pasillo de la derecha
 function hotelRoute(to) {
+  if (A.lying) poolStandUp();
   A.via = [to];
   if (S.harea === 'buffet' && S.bufRows) {
     const lo = Math.min(A.y, to.y), hi = Math.max(A.y, to.y);
@@ -2288,7 +2301,10 @@ function hotelRoute(to) {
       A.via = [{ x: X, y: A.y }, { x: X, y: to.y }, to];
     }
   } else if (S.harea === 'kids') A.via = kidsDetour(A, to);
-  else if (S.harea === 'pool') A.via = kidsDetour(A, poolTarget(to));
+  else if (S.harea === 'pool') { // se rodean las piscinas en las que no está ni va a entrar
+    const tg = poolTarget(to);
+    A.via = poolPath(A, tg, [POOL.big, POOL.kid].filter(r => !inRect(A, r) && !inRect(tg, r, 1)).map(r => [r[0], r[1], r[0] + r[2], r[1] + r[3]]));
+  }
   A.target = A.via.shift();
 }
 // parque infantil: si un juego (o el banco, o un árbol) está en medio, se rodea por el lado más corto
@@ -2301,9 +2317,9 @@ function segHitsRect(ax, ay, bx, by, r) { // ¿el tramo a→b cruza el rectángu
   }
   return t0;
 }
-function kidsDetour(from, to) {
+function kidsDetour(from, to, extra = []) { // extra: más zonas que rodear [x0, y0, x1, y1] (p. ej. las piscinas)
   const ar = HA[S.harea], m = 9, out = [];
-  const rects = hotelObjs.filter(o => o.block).map(o => [o.block[0] - m, o.block[1] - m, o.block[0] + o.block[2] + m, o.block[1] + o.block[3] + m]);
+  const rects = hotelObjs.filter(o => o.block).map(o => [o.block[0] - m, o.block[1] - m, o.block[0] + o.block[2] + m, o.block[1] + o.block[3] + m]).concat(extra.map(r => [r[0] - m, r[1] - m, r[2] + m, r[3] + m]));
   let cur = { x: from.x, y: from.y };
   for (let n = 0; n < 6; n++) {
     let hit = null, ht = 2;
@@ -2323,6 +2339,31 @@ function kidsDetour(from, to) {
   out.push(to);
   return out;
 }
+// zona de piscinas: camino más corto pasando por las esquinas de los obstáculos (tumbonas, palmeras, piscinas…)
+function poolPath(from, to, extra = []) {
+  const ar = HA[S.harea], m = 9;
+  const inside = (p, r) => p.x > r[0] && p.x < r[2] && p.y > r[1] && p.y < r[3];
+  const rects = hotelObjs.filter(o => o.block).map(o => [o.block[0] - m, o.block[1] - m, o.block[0] + o.block[2] + m, o.block[1] + o.block[3] + m])
+    .concat(extra.map(r => [r[0] - m, r[1] - m, r[2] + m, r[3] + m]));
+  const push = p => { const q = { x: p.x, y: p.y }; for (let k = 0; k < 3; k++) rects.forEach(r => { if (!inside(q, r)) return; const d = [q.x - r[0], r[2] - q.x, q.y - r[1], r[3] - q.y], mn = Math.min(...d); if (mn === d[0]) q.x = r[0] - 1; else if (mn === d[1]) q.x = r[2] + 1; else if (mn === d[2]) q.y = r[1] - 1; else q.y = r[3] + 1; }); return q; };
+  const st = push(from), en = push(to), pre = Math.hypot(st.x - from.x, st.y - from.y) > .5 ? [st] : []; // si está pegado a algo, primero se separa
+  const free = (a, b) => rects.every(r => segHitsRect(a.x, a.y, b.x, b.y, [r[0] + .5, r[1] + .5, r[2] - .5, r[3] - .5]) == null);
+  if (free(st, en)) return pre.concat([en]);
+  from = st; to = en;
+  const nodes = [from, to];
+  rects.forEach(r => [[r[0] - 1, r[1] - 1], [r[2] + 1, r[1] - 1], [r[0] - 1, r[3] + 1], [r[2] + 1, r[3] + 1]].forEach(([x, y]) => {
+    const p = { x, y }; if (x > 4 && x < ar.w - 4 && y > 3 && y < ar.h - 2 && !rects.some(q => inside(p, q))) nodes.push(p);
+  }));
+  const n = nodes.length, dist = new Array(n).fill(Infinity), prev = new Array(n).fill(-1), done = new Array(n).fill(false); dist[0] = 0;
+  for (let it = 0; it < n; it++) {
+    let u = -1; for (let i = 0; i < n; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || dist[u] === Infinity || u === 1) break; done[u] = true;
+    for (let v = 0; v < n; v++) { if (done[v]) continue; const d = dist[u] + Math.hypot(nodes[u].x - nodes[v].x, nodes[u].y - nodes[v].y); if (d < dist[v] && free(nodes[u], nodes[v])) { dist[v] = d; prev[v] = u; } }
+  }
+  if (prev[1] < 0) return pre.concat([to]);
+  const out = []; for (let v = 1; v > 0; v = prev[v]) out.unshift({ x: nodes[v].x, y: nodes[v].y });
+  return pre.concat(out);
+}
 function hotelCollide(o) {
   const ar = HA[S.harea];
   o.x = clamp(o.x, 6, ar.w - 6); o.y = clamp(o.y, 5, ar.h - 3);
@@ -2341,6 +2382,7 @@ function updateHotel(dt) {
   let mx = 0, my = 0;
   if (keys['arrowleft'] || keys['a']) mx -= 1; if (keys['arrowright'] || keys['d']) mx += 1;
   if (keys['arrowup'] || keys['w']) my -= 1; if (keys['arrowdown'] || keys['s']) my += 1;
+  if ((mx || my) && A.lying) poolStandUp();
   if (mx || my) { A.target = null; A.hgoal = null; A.via = null; }
   else if (A.target) {
     const dx = A.target.x - A.x, dy = A.target.y - A.y, m = Math.hypot(dx, dy);
@@ -2352,9 +2394,16 @@ function updateHotel(dt) {
   A.walk = mm > .05;
   if (A.walk) {
     const ox = A.x, oy = A.y, sp = S.harea === 'pool' ? poolSpeed() : 95; // por dentro se anda más despacio
+    const d0 = A.target ? Math.hypot(A.target.x - A.x, A.target.y - A.y) : 0;
     A.x += mx * sp * dt; A.y += my * sp * dt; hotelCollide(A);
     if (A.target && Math.hypot(A.x - ox, A.y - oy) < sp * dt * .2) { // atascado: probar de lado
       A.x = ox + (Math.abs(mx) > Math.abs(my) ? 0 : Math.sign(mx || 1)) * sp * dt; A.y = oy + (Math.abs(mx) > Math.abs(my) ? Math.sign(my || 1) : 0) * sp * dt; hotelCollide(A);
+    }
+    // si casi no avanza durante un rato, se para (y si ya estaba al lado de lo que iba a hacer, lo hace)
+    if (A.target && d0 - Math.hypot(A.target.x - A.x, A.target.y - A.y) < sp * dt * .3) A.stuckT = (A.stuckT || 0) + dt; else A.stuckT = 0; // no se acerca al sitio
+    if (A.stuckT > .7) {
+      A.stuckT = 0; const g = A.hgoal; A.target = null; A.via = null; A.hgoal = null; A.run = false; A.walk = false;
+      if (g && g.spot && Math.hypot(A.x - g.spot.x, A.y - g.spot.y) < 30) { A.face = 'up'; g.act(); return; }
     }
     if (Math.abs(mx) > Math.abs(my)) A.face = mx < 0 ? 'left' : 'right'; else A.face = my < 0 ? 'up' : 'down';
     const last = trail[trail.length - 1];
@@ -3248,7 +3297,7 @@ function enterPool() {
   say('mama', 'Primero, crema solar. Así el sol no te quema.');
   creamScene();
 }
-function exitPool() { sfx.door(); A.run = false; S.poolWith = null; PA.lying = MA.lying = false; loadArea('lobby', 0, { x: 520, y: 262 }, [0, 1]); }
+function exitPool() { sfx.door(); A.run = false; A.lying = false; S.poolWith = null; PA.lying = MA.lying = false; loadArea('lobby', 0, { x: 520, y: 262 }, [0, 1]); }
 // punto del borde por donde entraría al agua (se para un poco antes)
 function poolEdge(to) {
   let best = null;
@@ -3270,6 +3319,9 @@ function poolTarget(to) {
   A.run = !poolAt(A) && !poolAt(to) && Math.hypot(to.x - A.x, to.y - A.y) > 170;
   return to;
 }
+// tumbarse en una tumbona libre; al mandarle a otro sitio se levanta
+function poolLieDown(x, y) { A.lying = true; A.lieSpot = { x: x + 26, y: y + 30 }; A.x = x + 26; A.y = y + 9; A.face = 'down'; A.walk = false; sfx.rustle(); S.joy = clamp(S.joy + 3, 0, 100); say('mama', 'Muy bien. A descansar un poco.'); }
+function poolStandUp() { A.lying = false; if (A.lieSpot) { A.x = A.lieSpot.x; A.y = A.lieSpot.y; } sfx.rustle(); say('adrian', 'Descansar se acabó 😎'); }
 // con quién va: a la grande nunca solo; a la infantil, también solo
 function poolWhoAsk(w, goal) {
   const big = w === 'big';
@@ -3471,7 +3523,8 @@ function poolObjs(o) {
     c.fillStyle = '#fff'; [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2 + .4; c.save(); c.translate(542 + Math.cos(a) * 4.5, 289 + Math.sin(a) * 4.5); c.rotate(a); c.fillRect(-1, -1.6, 2, 3.2); c.restore(); }); // flotador
   } });
   // tumbona de aluminio con colchoneta de rayas y respaldo levantado; sombra abajo a la derecha
-  const tumb = (x, y, cush, towel, who) => o.push({ id: 'tumbona', block: [x, y, 52, 18], ys: y + 2, draw(c, t) {
+  const tumb = (x, y, cush, towel, who, busy) => o.push({ id: 'tumbona', block: [x, y, 52, 18], ys: y + 2,
+    ...(who || busy ? {} : { label: '🛋️ Tumbona', nolabel: true, ask: '¿Tumbarse en la tumbona?', hit: [x - 2, y - 4, 56, 26], spot: { x: x + 26, y: y + 30 }, act: () => poolLieDown(x, y) }), draw(c, t) {
     c.fillStyle = SHADOW; poly(c, [x + 4, y + 18, x + 56, y + 18, x + 62, y + 24, x + 10, y + 24]); poly(c, [x + 2, y + 2, x + 12, y + 2, x + 20, y + 12, x + 8, y + 14]);
     c.fillStyle = '#8d99a6'; [[x + 3, y + 15], [x + 47, y + 15]].forEach(([lx, ly]) => c.fillRect(lx, ly, 2.2, 5)); // patas
     c.fillStyle = '#ced4da'; rr(c, x, y + 4, 52, 13, 3); // marco
@@ -3481,7 +3534,7 @@ function poolObjs(o) {
     if (who) drawLying(c, x + 26, y + 9, who, t);
   } });
   // sombrilla de gajos con flecos; su sombra cae en el suelo abajo a la derecha
-  const umbrella = (x, y, col) => o.push({ id: 'sombrilla', block: [x - 2, y - 2, 4, 4], ys: y + 40, draw(c) {
+  const umbrella = (x, y, col) => o.push({ id: 'sombrilla', ys: y + 40, draw(c) { // el palo es fino: no bloquea el paso
     c.fillStyle = SHADOW; ell(c, x + 18, y + 10, 30, 11);
     c.fillStyle = '#6c757d'; ell(c, x, y, 5, 2); c.fillStyle = '#8d6e63'; c.fillRect(x - 1.1, y - 54, 2.2, 54); c.fillStyle = '#bcaaa4'; c.fillRect(x - 1.1, y - 54, .8, 54);
     const N = 10, R = 31, top = y - 62, rim = y - 47;
@@ -3491,7 +3544,7 @@ function poolObjs(o) {
     for (let i = 0; i < N; i++) { const a = (i + .5) / N; c.fillStyle = i % 2 ? col : '#ffffff'; c.beginPath(); c.arc(x - R + a * 2 * R, rim + Math.sin(a * Math.PI) * 4, 3.1, 0, Math.PI); c.fill(); } // flecos
     c.fillStyle = '#5d4037'; circ(c, x, top - 1, 1.8);
   } });
-  tumb(POOL_TUMB.papa.x, POOL_TUMB.papa.y, '#90e0ef', '#457b9d'); tumb(POOL_TUMB.mama.x, POOL_TUMB.mama.y, '#90e0ef', '#2a9d8f'); umbrella(696, 446, '#e63946');
+  tumb(POOL_TUMB.papa.x, POOL_TUMB.papa.y, '#90e0ef', '#457b9d', null, true); tumb(POOL_TUMB.mama.x, POOL_TUMB.mama.y, '#90e0ef', '#2a9d8f', null, true); umbrella(696, 446, '#e63946');
   tumb(780, 452, '#ffd6a5', '#f4a261', looks[4]); umbrella(806, 446, '#0077b6');
   [[70, 52], [140, 52], [210, 52]].forEach(([x, y], i) => { tumb(x, y, i < 3 ? '#caffbf' : '#ffd6a5', i % 3 === 1 ? '#e9c46a' : null, i === 1 ? looks[5] : i === 4 ? looks[6] : null); if (i % 2 === 0) umbrella(x + 60, y - 4, i < 3 ? '#2a9d8f' : '#e76f51'); });
   [[90, 452], [160, 452], [230, 452]].forEach(([x, y]) => tumb(x, y, '#bde0fe', null));

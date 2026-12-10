@@ -5613,11 +5613,58 @@ function openProfile() {
 }
 $('#btnCfg').onclick = () => openProfile();
 
+/* ---------- Actualizaciones (solo Android): al arrancar mira en GitHub si hay una versión nueva ---------- */
+const UPD_API = 'https://api.github.com/repos/JorgesJ/AdrianAventura/releases/latest';
+const isAndroid = () => !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android');
+const updNative = (m, a) => window.Capacitor.nativePromise('Updater', m, a || {});
+function checkUpdate() {
+  if (!isAndroid()) return;
+  Promise.all([updNative('info'), fetch(UPD_API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)]).then(([me, rel]) => {
+    if (!rel || !me) return;
+    const v = +String(rel.tag_name || '').replace(/\D/g, '');
+    const apk = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
+    if (apk && v > +me.code) updAsk(apk.browser_download_url);
+  }).catch(() => { }); // sin internet o sin respuesta: no se dice nada
+}
+function updAsk(url) {
+  if (LOCKED) { setTimeout(() => updAsk(url), 5000); return; } // si el juego está bloqueado por el TIMER, se espera
+  const box = $('#upd'), card = $('#updCard'); box.hidden = false;
+  const close = () => { box.hidden = true; };
+  card.innerHTML = `<div class="big-emoji">🆕</div><h2>¡Hay un juego nuevo!</h2>
+    <p style="text-align:center;font-size:20px;font-weight:800">¿Quieres actualizar?</p>
+    <div class="row"><button class="btn big" data-p="yes">✅ Sí</button><button class="btn big ghost" data-p="no">❌ No</button></div>`;
+  speak('Hay un juego nuevo. ¿Quieres actualizar?', 'mama');
+  card.querySelector('[data-p="no"]').onclick = () => { speak('No', 'adrian'); close(); };
+  card.querySelector('[data-p="yes"]').onclick = () => { speak('Sí', 'adrian'); go(); };
+  let waitPerm = false;
+  function go() {
+    card.innerHTML = `<div class="big-emoji">⏳</div><h2>Descargando el juego nuevo…</h2><p style="text-align:center">Espera un poco.</p>`;
+    updNative('install', { url }).then(r => {
+      if (r && r.needPermission) { // la primera vez: Papá o Mamá dan permiso en Android
+        waitPerm = true;
+        card.innerHTML = `<div class="big-emoji">👨‍👩‍👦</div><h2>Papá o Mamá</h2>
+          <p style="text-align:center;font-size:18px">Activad <b>«Permitir de esta fuente»</b> y volved al juego.</p>
+          <button class="btn ghost" data-p="cancel">Cancelar</button>`;
+        card.querySelector('[data-p="cancel"]').onclick = () => { waitPerm = false; close(); };
+        return;
+      }
+      close(); // Android enseña su pantalla de "Instalar"
+    }).catch(() => {
+      card.innerHTML = `<div class="big-emoji">📶</div><h2>No se ha podido descargar</h2>
+        <p style="text-align:center">Lo probamos otro día.</p><button class="btn" data-p="ok">Cerrar</button>`;
+      card.querySelector('[data-p="ok"]').onclick = close;
+    });
+  }
+  // al volver de dar el permiso, se instala
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && waitPerm) { waitPerm = false; go(); } });
+}
+
 /* ---------- Pantalla de inicio ---------- */
 const HEIGHTS = [1.00, 1.10, 1.20, 1.30, 1.40, 1.50];
 (function title() {
   showKidInfo();
   $('#btnData').onclick = () => openProfile();
+  setTimeout(checkUpdate, 1500); // ¿hay una versión nueva del juego?
   $('#btnStart').onclick = () => {
     $('#title').hidden = true; $('#title').classList.remove('show'); hudEl.hidden = false;
     newDay(); S.zone = null;

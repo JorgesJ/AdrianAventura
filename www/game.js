@@ -2654,7 +2654,7 @@ function nfcScene(n) {
 }
 
 /* ---------- Escenas de la habitación (todo a escala) ---------- */
-function roomWC() {
+function roomWC(spotId = 'vater') { // también el aseo de la piscina (spotId = 'aseos')
   const caca = S.poo > 50, before = S.bladder;
   timedScene({
     title: '🚽 Aseo', secs: 7, fit: [100, 66],
@@ -2674,7 +2674,7 @@ function roomWC() {
       if (inside) outlinedText(c, T < 3.4 ? '🎵 la la la…' : '¡FLUSSSH! 🌊', W / 2, 170, 26, '#fff', '#1d7fb8');
       if (T > 5.6) { outlinedText(c, '🧼 ¡Lávate las manos!', W / 2, 170, 24, '#fff', '#2a9d8f'); emoji(c, '🫧', sink, fl - 26 * cs - Math.sin(t * 3) * 2 * cs, 7 * cs); }
     },
-    end() { S.bladder = 0; S.poo = 0; S.wc++; S.joy = clamp(S.joy + (before > 60 ? 6 : 2), 0, 100); S.warn = {}; passTime(5); backInRoom('vater'); say('adrian', caca ? 'Caca se acabó 🚽' : 'Pipí se acabó 🚽'); routineDone('pipi'); }
+    end() { S.bladder = 0; S.poo = 0; S.wc++; S.joy = clamp(S.joy + (before > 60 ? 6 : 2), 0, 100); S.warn = {}; passTime(5); backInRoom(spotId); say('adrian', caca ? 'Caca se acabó 🚽' : 'Pipí se acabó 🚽'); if (spotId === 'vater') routineDone('pipi'); }
   });
 }
 function teethScene() { closeUpScene('dientes', () => { S.teethT = S.time; passTime(3); backInRoom('lavabo'); say('adrian', 'Lavarse los dientes se acabó 🦷'); routineDone('dientes'); }); }
@@ -3451,7 +3451,7 @@ function poolBack(c, t) {
   // fachada del hotel: ventanas con marco y reflejo, apliques y puerta de cristal
   c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH); c.fillStyle = '#e9dcc3'; c.fillRect(0, -WH, W, 6); c.fillStyle = '#d9c7a7'; c.fillRect(0, -8, W, 8);
   for (let x = 30; x < W - 40; x += 90) {
-    if (x > 370 && x < 500) continue;
+    if ((x > 370 && x < 500) || (x > 540 && x < 600)) continue; // puerta del hotel y aseos
     c.fillStyle = '#fff'; c.fillRect(x - 2, -60, 48, 34); c.fillStyle = '#9fd8f5'; c.fillRect(x + 1, -57, 42, 28);
     c.fillStyle = 'rgba(255,255,255,.45)'; poly(c, [x + 1, -40, x + 16, -57, x + 24, -57, x + 1, -33]); c.fillStyle = '#fff'; c.fillRect(x + 21, -57, 2, 28);
     c.fillStyle = '#d9c7a7'; c.fillRect(x - 4, -26, 52, 3);
@@ -3461,6 +3461,10 @@ function poolBack(c, t) {
   c.fillStyle = '#adb5bd'; c.fillRect(445, -34, 2, 10); c.fillRect(453, -34, 2, 10); // tiradores
   c.fillStyle = '#1d3557'; rr(c, 406, -73, 88, 11, 3); text(c, 'HOTEL JAIME I', 450, -67.5, 6.5, '#ffd166');
   [380, 520].forEach(x => { c.fillStyle = '#495057'; c.fillRect(x - 2, -52, 4, 8); c.fillStyle = 'rgba(255,214,102,.75)'; circ(c, x, -54, 3); }); // apliques
+  // aseos: puerta de madera con cartel 🚻 (0,9 × 2,1 m)
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(569, -59, 36, 59); c.fillStyle = '#5c3d2e'; c.fillRect(570, -58, 32, 58); c.fillStyle = '#8b5e3c'; c.fillRect(572, -56, 28, 56);
+  c.fillStyle = '#7a4f33'; c.fillRect(575, -52, 22, 20); c.fillRect(575, -28, 22, 24); c.fillStyle = '#ffd166'; circ(c, 595, -28, 1.5);
+  c.fillStyle = '#1d7fb8'; rr(c, 566, -72, 40, 11, 3); text(c, 'ASEOS', 586, -66.5, 6, '#fff'); emoji(c, '🚻', 586, -45, 10);
   // suelo de baldosa antideslizante con juntas y tonos variados
   for (let y = 0; y < H; y += 26) for (let x = 0; x < W; x += 26) { const v = ((x * 7 + y * 13) % 5) * 2; c.fillStyle = `rgb(${236 - v},${228 - v},${212 - v})`; c.fillRect(x, y, 26, 26); }
   c.strokeStyle = 'rgba(160,140,110,.18)'; c.lineWidth = .7; for (let x = 0; x <= W; x += 26) line(c, x, 0, x, H - 22); for (let y = 0; y <= H - 22; y += 26) line(c, 0, y, W, y);
@@ -3497,6 +3501,7 @@ function poolBack(c, t) {
 function poolObjs(o) {
   const looks = S.poolLooks || (S.poolLooks = Array.from({ length: 7 }, (_, i) => { const L = randLook(i < 4); const tr = pick(['#264653', '#e9c46a', '#9b5de5', '#00bbf9', '#f15bb5', '#2a9d8f']); return Object.assign(L, { shirt: i % 3 === 2 ? tr : L.skin, pants: L.skin, trunks: tr }); }));
   o.push({ id: 'salida', label: '🏨 Hotel', ask: '¿Volver al hotel?', hit: [415, -66, 70, 76], spot: { x: 450, y: 22 }, act: exitPool });
+  o.push({ id: 'aseos', label: '🚻 Baño', ask: () => S.poo > 50 ? '¿Hacer caca?' : '¿Hacer pipí?', hit: [562, -74, 48, 84], spot: { x: 586, y: 22 }, act: () => roomWC('aseos') });
   // duchas de acero con su plato y el agua que gotea
   POOL_SHOWERS.forEach(sh => o.push({ id: sh.id, label: '🚿 Ducha', ask: '¿Ducharse?', hit: [sh.x - 16, sh.y - 62, 32, 70], spot: { x: sh.x, y: sh.y + 3 }, ys: sh.y - 6, act: () => poolShower(sh),
     draw(c, t) {

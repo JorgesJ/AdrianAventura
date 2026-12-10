@@ -4404,13 +4404,86 @@ function drawSwipeHint(c, x, y, u, t) {
   c.strokeStyle = 'rgba(230,57,70,.35)'; c.lineWidth = 1.6 * u; c.setLineDash([2 * u, 2 * u]); line(c, x - 38 * u, y, x + 38 * u, y); c.setLineDash([]);
   emoji(c, '👆', hx, y + 3 * u, 18 * u);
 }
+/* ---------- Cola del parque infantil (común a tobogán, red, tirolina, columpio y balancín) ----------
+   Fila de niños de pie a la izquierda del juego, como en las atracciones. Espera de 10 a 60 s.
+   Cada niño hace UN turno; al acabar, unos (al azar) vuelven al final de la fila y otros se van a jugar.
+   Adrian avanza en la fila; le toca cuando no queda nadie delante. Contador arriba: "faltan N" y "⏳ s".
+   Posiciones en "puestos" (0 = el primero, junto al juego; crece hacia la izquierda). */
+function kidsLine(turnT, o = {}) {
+  const per = o.per || 1; // niños por turno (balancín: 2)
+  const turns = clamp(Math.round(rint(10, 60) / turnT), 1, o.max || 5); // turnos delante de Adrian (contando el que está jugando)
+  const kid = p => ({ L: randLook(true), p });
+  const Q = { line: [], gone: [], est: turnT, tA: 0, shown: 999 };
+  for (let i = 0; i < (turns - 1) * per; i++) Q.line.push(kid(i));
+  Q.line.push({ me: true, L: ADRIAN, pair: o.pair || null, p: Q.line.length });
+  // pone a cada uno en su sitio (Adrian con Papá o Mamá ocupa dos puestos)
+  Q.slots = () => { let s = 0; return Q.line.map(m => { const x = s; s += m.pair ? 2 : 1; return x; }); };
+  // acaba un turno: los que han jugado se van o vuelven a la fila; entran los siguientes (o le toca a Adrian)
+  Q.next = (done = []) => {
+    if (Q.tA > 1) Q.est = lerp(Q.est, Q.tA, .5); // aprende lo que dura de verdad un turno (para el contador)
+    Q.tA = 0;
+    done.forEach(L => { if (Math.random() < .5) Q.line.push({ L, p: -1 }); else Q.gone.push({ L, p: -1 }); });
+    if (Q.line[0] && Q.line[0].me) { Q.line.shift(); return { me: true }; }
+    const kids = []; while (kids.length < per && Q.line.length && !Q.line[0].me) kids.push(Q.line.shift().L);
+    if (!kids.length && Q.line[0] && Q.line[0].me) { Q.line.shift(); return { me: true }; }
+    return { kids };
+  };
+  Q.ahead = () => { const i = Q.line.findIndex(m => m.me); return (i < 0 ? 0 : i) + per; }; // niños delante (contando los que juegan)
+  Q.left = () => { // segundos que faltan (nunca sube, mínimo 1)
+    const i = Q.line.findIndex(m => m.me), turnsLeft = Math.ceil((i < 0 ? 0 : i) / per);
+    Q.shown = Math.max(1, Math.min(Q.shown, Math.ceil(turnsLeft * Q.est + Math.max(1, Q.est - Q.tA))));
+    return Q.shown;
+  };
+  Q.update = dt => {
+    Q.tA += dt;
+    const sl = Q.slots();
+    Q.line.forEach((m, i) => { const d = sl[i] - m.p; m.mv = Math.abs(d) > .04; if (m.mv) m.p += Math.sign(d) * Math.min(Math.abs(d), 1.4 * dt); }); // la fila avanza andando
+    Q.gone.forEach(m => { m.p += 1.8 * dt; }); for (let i = Q.gone.length - 1; i >= 0; i--) if (Q.gone[i].p > 30) Q.gone.splice(i, 1); // se van a jugar por el parque
+  };
+  // fx, y = sitio del primero de la fila (en pantalla); los que andan van un poco por delante para no taparse
+  Q.draw = (c, fx, y, cs, t) => {
+    // si cabe, la fila va a la izquierda del juego (apretada lo justo y un poco hacia el fondo, en perspectiva);
+    // si no cabe (pantalla en vertical), da la vuelta: el primero junto al juego y los demás en una fila delante, en el césped
+    const sl0 = Q.slots(), mi = Q.line.findIndex(m => m.me), meSlot = mi < 0 ? 0 : sl0[mi] + (Q.line[mi].pair ? 1 : 0);
+    const turn = fx - 16 * cs < (meSlot + .4) * 10 * cs;
+    const want = turn ? 17 * cs : clamp((fx - 16 * cs) / Math.max(1, meSlot + .4), 8 * cs, 17 * cs);
+    Q.sp = Q.sp ? lerp(Q.sp, want, .05) : want;
+    const sp = Q.sp, x1 = Math.max(14 * cs, fx - 4 * cs), y2 = y + 26 * cs;
+    const pos = p => {
+      if (!turn) return { x: fx - p * sp, y: y - Math.max(0, p) * 2.2 * cs * (17 * cs - sp) / (9 * cs), back: false };
+      if (p <= 1) return { x: lerp(fx, x1, Math.max(0, p)), y: lerp(y, y2, Math.max(0, p)), back: false };
+      return { x: x1 + (p - 1) * sp, y: y2, back: true }; // fila de delante: mirando hacia el juego
+    };
+    const items = Q.line.map((m, i) => ({ m, i })).concat(Q.gone.map(m => ({ m, gone: true })));
+    items.forEach(it => { const q = pos(it.m.p); it.x = q.x; it.back = q.back; it.walking = it.gone || it.m.mv; it.y = q.y + (it.walking ? 6 * cs : 0); });
+    items.sort((a, b) => a.y - b.y || (turn ? 0 : b.m.p - a.m.p)); // de atrás hacia delante
+    items.forEach(({ m, gone, x, y: yy, back, walking }) => {
+      if (x < -30 * cs || x > VW + 30 * cs) return;
+      const fwd = back ? 'left' : 'right', bwd = back ? 'right' : 'left'; // hacia dónde está el juego
+      const face = gone ? bwd : walking ? (Q.slots()[Q.line.indexOf(m)] > m.p ? bwd : fwd) : fwd;
+      if (m.pair) { const q2 = pos(m.p + 1); drawPerson(c, q2.x, q2.y + (walking ? 6 * cs : 0), AT(m.pair, cs), t, walking, face); } // Papá o Mamá, detrás de Adrian
+      drawPerson(c, x, yy, AT(m.L, cs), t, walking, face);
+      if (m.me) { c.fillStyle = '#ffd23f'; c.strokeStyle = '#7a4b00'; c.lineWidth = 1; const ay = yy - 48 * ADRIAN.s * cs + Math.sin(t * 5) * 2; poly(c, [x - 5, ay, x + 5, ay, x, ay + 7]); c.stroke(); } // flecha encima de Adrian
+    });
+  };
+  // cuadro de arriba mientras espera: "Esperando el turno · faltan N" y "⏳ N s"
+  Q.box = (c, W) => {
+    c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 110, 80, 220, 70, 18);
+    text(c, `Esperando el turno · faltan ${Q.ahead()}`, W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${Q.left()} s`, W / 2, 128, 30, '#e63946', '#fff');
+  };
+  return Q;
+}
+const KIDS_WAIT = 'Hay niños esperando. Hay que esperar el turno.';
+
 function swingPlay(eq) {
   if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
-  const busy = Math.random() < .45, waitS = rint(5, 20), other = randLook(true), other2 = randLook(true), farKid = Math.random() < .5 ? randLook(true) : null, nextKid = randLook(true);
+  const busy = Math.random() < .45, other2 = randLook(true), farKid = Math.random() < .5 ? randLook(true) : null, nextKid = randLook(true);
+  let other = randLook(true);
+  const Q = busy ? kidsLine(9) : null; // fila de niños (10-60 s): cada uno se columpia un rato
   const HINT = 'Mueve el dedo a un lado y a otro';
   let ph = busy ? 'wait' : 'play', T = 0, started = false, endT = 0, ended = false;
   let ang = 0, vel = 0, kick = 0, fingerX = null, lastMove = -9, spd = 0, sndT = 0, cs = 1;
-  if (busy) say('mama', 'Hay niños en el columpio. Hay que esperar el turno.'); else speak(HINT, 'mama');
+  if (busy) say('mama', KIDS_WAIT); else speak(HINT, 'mama');
   const swingSnd = (a0, v0) => { // chirrido en cada punta y "fiuuu" al pasar por abajo si va rápido
     if (T - sndT < .3) return;
     if (Math.sign(v0) !== Math.sign(vel) && Math.abs(ang) > .15) { sfx.creak(); sndT = T; }
@@ -4433,7 +4506,11 @@ function swingPlay(eq) {
     },
     update(dt) {
       const T0 = T; T += dt;
-      if (ph === 'wait') { if (T > waitS) { ph = 'play'; T = 0; sndStopAll(); speak('Ahora te toca a ti. ' + HINT, 'mama'); } return; }
+      if (Q) Q.update(dt);
+      if (ph === 'wait') { // acaba su turno al pasar por abajo y se baja; sube el siguiente de la fila
+        if (Q.tA > 9 && Math.abs(Math.sin(gt * 2.4)) < .12) { const r = Q.next([other]); if (r.me) { ph = 'play'; T = 0; sndStopAll(); speak('Ahora te toca a ti. ' + HINT, 'mama'); } else other = r.kids[0]; }
+        return;
+      }
       const following = ph === 'play' && fingerX != null && performance.now() / 1000 - lastMove < .18;
       if (!following) { // suelto: péndulo que va frenando poco a poco
         const a0 = ang, v0 = vel;
@@ -4455,12 +4532,13 @@ function swingPlay(eq) {
       const far = farKid || ph === 'wait' ? { L: ph === 'wait' ? other2 : farKid, ang: farA, kick: Math.cos(t * 2.4 + 1) } : { L: null, ang: Math.sin(t * 1.3) * .04, kick: 0 };
       const near = ph === 'wait' ? { L: other, ang: autoA, kick: Math.cos(t * 2.4) } : { L: ADRIAN, ang, kick };
       swingFrameDraw(c, cs, x0, y, t, near, far);
-      if (ph === 'wait') drawPerson(c, x0 - 72 * cs, y + 2 * cs, AT(ADRIAN, cs), t, false, 'right');
-      if (ph === 'end') { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, x0 - 72 * cs, q), y + 2 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
+      if (Q) Q.draw(c, x0 - 72 * cs, y + 2 * cs, cs, t);
+      if (ph === 'end' && !Q) { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, x0 - 72 * cs, q), y + 2 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
       if (ph === 'play' && !started) drawSwipeHint(c, x0, H * .93, Math.min(cs, 2.2), t);
-      sceneTitle(c, `${eq.emoji} ${eq.name}`, ph === 'play' && !started ? `👆 ${HINT}` : ph === 'wait' ? 'Hay otros niños. Esperar el turno…' : '');
-      if (ph === 'wait' || (ph === 'play' && started)) {
-        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+      sceneTitle(c, `${eq.emoji} ${eq.name}`, ph === 'play' && !started ? `👆 ${HINT}` : ph === 'wait' ? 'Hay niños esperando. Esperar el turno…' : '');
+      if (ph === 'wait') Q.box(c, W); // cola: faltan N y ⏳ s
+      else if (ph === 'play' && started) {
+        const left = Math.max(0, Math.ceil(eq.secs - T));
         c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
         text(c, ph === 'wait' ? 'Esperando el turno' : 'Columpiándose', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff');
       }
@@ -4647,13 +4725,14 @@ function slidePick(eq) {
 }
 function slidePlay(eq, sl) {
   const HC = 'Toca la pantalla para subir la escalera', HT = 'Toca para tirarte';
-  const busy = Math.random() < .45, waitS = rint(5, 20), nextKid = randLook(true);
+  const busy = Math.random() < .45, nextKid = randLook(true);
+  const Q = busy ? kidsLine(sl.steps * .5 + 1.3 + sl.dur + slideWalkDur(sl)) : null; // fila de niños (10-60 s)
   let other = busy ? Object.assign(slideNew(), { L: randLook(true) }) : null;
   let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
   const me = slideNew();
   let idle = 0, hintOn = !busy, nextVoice = 10, seenTop = false;
   const hintVoice = () => speak(me.ph === 'top' ? HT : HC, 'mama');
-  if (busy) say('mama', 'Hay un niño en el tobogán. Hay que esperar el turno.'); else speak(HC, 'mama');
+  if (busy) say('mama', KIDS_WAIT); else speak(HC, 'mama');
   const finish = () => { ph = 'end'; endT = 0; me.stop = true; if (me.ph !== 'walk') { me.ph = 'walk'; me.t = 99; } say('adrian', `${eq.name} se acabó ${eq.emoji}`); };
   enterScene({
     tap() {
@@ -4664,10 +4743,10 @@ function slidePlay(eq, sl) {
       } else if (me.ph === 'top') { idle = 0; hintOn = false; slideGo(me, sl); }
     },
     update(dt) {
-      T += dt;
+      T += dt; if (Q) Q.update(dt);
       if (ph === 'wait') {
-        slideKidUpdate(other, dt, sl, true);
-        if (T > waitS && other.ph === 'walk') { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); }
+        const evo = slideKidUpdate(other, dt, sl, true);
+        if (evo === 'foot') { const r = Q.next([other.L]); if (r.me) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else other = Object.assign(slideNew(), { L: r.kids[0] }); } // un turno cada niño
         return;
       }
       if (ph === 'play') {
@@ -4692,21 +4771,22 @@ function slidePlay(eq, sl) {
       kidsBg(c, W, H, y, cs, 75);
       slideBack(c, sl, g, cs, y);
       if (other && other.ph !== 'walk') drawSlideKid(c, other, sl, g, cs, t, other.L);
-      if (ph === 'wait') drawPerson(c, g.LX - 28 * cs, y + 1 * cs, AT(ADRIAN, cs), t, false, 'right');
-      else if (me.ph !== 'walk') drawSlideKid(c, me, sl, g, cs, t, ADRIAN);
+      if (Q) Q.draw(c, g.LX - 28 * cs, y + 1 * cs, cs, t);
+      if (ph !== 'wait' && me.ph !== 'walk') drawSlideKid(c, me, sl, g, cs, t, ADRIAN);
       slideFront(c, sl, g, cs);
       if (other && other.ph === 'walk') drawSlideKid(c, other, sl, g, cs, t, other.L); // volviendo andando: por delante del tobogán
       if (ph !== 'wait' && me.ph === 'walk') drawSlideKid(c, me, sl, g, cs, t, ADRIAN);
-      if (ph === 'end') { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, g.LX - 28 * cs, q), y + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
+      if (ph === 'end' && !Q) { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, g.LX - 28 * cs, q), y + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
       const hu = Math.min(cs, 2.2);
       if (ph === 'play' && hintOn) {
         if (me.ph === 'climb') drawTapHint(c, Math.max(30, g.LX - 34 * cs), y - g.Hh - 22 * cs, hu, t);
         else if (me.ph === 'top') drawTapHint(c, g.PX + 26 * cs, g.PY - 20 * cs, hu, t);
       }
-      const sub = ph === 'wait' ? 'Hay otro niño. Esperar el turno…' : ph !== 'play' ? '' : me.ph === 'climb' ? `👆 Toca para subir (${me.step}/${sl.steps})` : me.ph === 'top' ? `👆 ${HT}` : '';
+      const sub = ph === 'wait' ? 'Hay niños esperando. Esperar el turno…' : ph !== 'play' ? '' : me.ph === 'climb' ? `👆 Toca para subir (${me.step}/${sl.steps})` : me.ph === 'top' ? `👆 ${HT}` : '';
       sceneTitle(c, `🎢 ${sl.name}`, sub);
-      if (ph === 'wait' || (ph === 'play' && started)) {
-        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+      if (ph === 'wait') Q.box(c, W); // cola: faltan N y ⏳ s
+      else if (ph === 'play' && started) {
+        const left = Math.max(0, Math.ceil(eq.secs - T));
         c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
         if (last) outlinedText(c, '¡Última vez!', W / 2, 115, 26, '#e63946', '#fff');
         else { text(c, ph === 'wait' ? 'Esperando el turno' : 'Tirándose', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff'); }
@@ -4826,12 +4906,13 @@ function netPick(eq) {
 }
 function netPlay(eq, nt) {
   const HC = 'Toca la pantalla para subir la red';
-  const busy = Math.random() < .45, waitS = rint(5, 20), nextKid = randLook(true);
+  const busy = Math.random() < .45, nextKid = randLook(true);
+  const Q = busy ? kidsLine(nt.steps * .5 + 6.3) : null; // fila de niños (10-60 s)
   let other = busy ? Object.assign(slideNew(), { L: randLook(true) }) : null;
   let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
   const me = slideNew();
   let idle = 0, hintOn = !busy, nextVoice = 10;
-  if (busy) say('mama', 'Hay un niño en la red. Hay que esperar el turno.'); else speak(HC, 'mama');
+  if (busy) say('mama', KIDS_WAIT); else speak(HC, 'mama');
   const finish = () => { ph = 'end'; endT = 0; say('adrian', `${eq.name} se acabó ${eq.emoji}`); };
   enterScene({
     tap() {
@@ -4840,10 +4921,10 @@ function netPlay(eq, nt) {
       if (!started) { started = true; T = 0; }
     },
     update(dt) {
-      T += dt;
+      T += dt; if (Q) Q.update(dt);
       if (ph === 'wait') {
-        netKidUpdate(other, dt, nt, true);
-        if (T > waitS && other.ph === 'climb' && other.step === 0) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); }
+        const evo = netKidUpdate(other, dt, nt, true);
+        if (evo === 'ground') { const r = Q.next([other.L]); if (r.me) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else other = Object.assign(slideNew(), { L: r.kids[0] }); } // un turno cada niño
         return;
       }
       if (ph === 'play') {
@@ -4868,16 +4949,18 @@ function netPlay(eq, nt) {
       kidsBg(c, W, H, y, cs, 75);
       netBack(c, nt, g, cs, y);
       if (other) drawNetKid(c, other, g, cs, t, other.L);
-      if (ph === 'wait') drawPerson(c, g.foot - 16 * cs, g.gy + 1 * cs, AT(ADRIAN, cs), t, false, 'right');
+      if (Q) Q.draw(c, g.foot - 16 * cs, g.gy + 1 * cs, cs, t);
+      if (ph === 'wait') { }
       else if (ph === 'end') drawPerson(c, g.foot, g.gy + 1 * cs, AT(ADRIAN, cs), t, false, 'down');
       else drawNetKid(c, me, g, cs, t, ADRIAN);
       netFront(c, nt, g, cs, y);
-      if (ph === 'end') { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, g.foot - 16 * cs, q), g.gy + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
+      if (ph === 'end' && !Q) { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, g.foot - 16 * cs, q), g.gy + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
       if (ph === 'play' && hintOn && me.ph === 'climb') drawTapHint(c, Math.max(30, g.Rg(0).x - 30 * cs), g.Rg(g.N).y - 10 * cs, Math.min(cs, 2.2), t);
-      const sub = ph === 'wait' ? 'Hay otro niño. Esperar el turno…' : ph !== 'play' ? '' : me.ph === 'climb' ? `👆 Toca para subir (${me.step}/${nt.steps})` : me.ph === 'top' ? '👋 ¡Hola, Papá y Mamá!' : 'Bajando…';
+      const sub = ph === 'wait' ? 'Hay niños esperando. Esperar el turno…' : ph !== 'play' ? '' : me.ph === 'climb' ? `👆 Toca para subir (${me.step}/${nt.steps})` : me.ph === 'top' ? '👋 ¡Hola, Papá y Mamá!' : 'Bajando…';
       sceneTitle(c, `🕸️ ${nt.name}`, sub);
-      if (ph === 'wait' || (ph === 'play' && started)) {
-        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+      if (ph === 'wait') Q.box(c, W); // cola: faltan N y ⏳ s
+      else if (ph === 'play' && started) {
+        const left = Math.max(0, Math.ceil(eq.secs - T));
         c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
         if (last) outlinedText(c, '¡Última vez!', W / 2, 115, 26, '#e63946', '#fff');
         else { text(c, ph === 'wait' ? 'Esperando el turno' : 'Trepando', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff'); }
@@ -5037,13 +5120,14 @@ function zipPick(eq) {
 }
 function zipPlay(eq, z) {
   const HC = 'Toca la pantalla para subir la escalera', HT = 'Toca para tirarte';
-  const busy = Math.random() < .45, waitS = rint(5, 20), nextKid = randLook(true);
+  const busy = Math.random() < .45, nextKid = randLook(true);
+  const Q = busy ? kidsLine(z.steps * .5 + 1.3 + z.dur + 2.2 + zipBackDur(z)) : null; // fila de niños (10-60 s)
   let other = busy ? Object.assign(slideNew(), { L: randLook(true) }) : null;
   let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
   const me = Object.assign(slideNew(), { L: ADRIAN });
   let idle = 0, hintOn = !busy, nextVoice = 10, seenTop = false;
   const hintVoice = () => speak(me.ph === 'top' ? HT : HC, 'mama');
-  if (busy) say('mama', 'Hay un niño en la tirolina. Hay que esperar el turno.'); else speak(HC, 'mama');
+  if (busy) say('mama', KIDS_WAIT); else speak(HC, 'mama');
   const finish = () => { ph = 'end'; endT = 0; me.stop = true; say('adrian', `${eq.name} se acabó ${eq.emoji}`); };
   enterScene({
     tap() {
@@ -5054,10 +5138,10 @@ function zipPlay(eq, z) {
       } else if (me.ph === 'top') { idle = 0; hintOn = false; zipGo(me, z); }
     },
     update(dt) {
-      T += dt;
+      T += dt; if (Q) Q.update(dt);
       if (ph === 'wait') {
         const ev = zipKidUpdate(other, dt, z, true);
-        if (T > waitS && ev === 'foot') { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); }
+        if (ev === 'foot') { const r = Q.next([other.L]); if (r.me) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else other = Object.assign(slideNew(), { L: r.kids[0] }); } // un turno cada niño
         return;
       }
       if (ph === 'play') {
@@ -5084,20 +5168,21 @@ function zipPlay(eq, z) {
       const rider = ph === 'wait' ? other : me, st = zipSeatState(rider, z, t);
       if (rider.ph === 'climb') drawZipKid(c, rider, z, g, cs, t, null, st);
       const sp = zipSeatDraw(c, z, g, cs, st, t);
-      if (ph === 'wait') drawPerson(c, g.foot - 14 * cs, y + 1 * cs, AT(ADRIAN, cs), t, false, 'right');
+      if (Q) Q.draw(c, g.foot - 14 * cs, y + 1 * cs, cs, t);
       zipFront(c, z, g, cs, y);
       if (rider.ph === 'off' || rider.ph === 'back') drawZipKid(c, rider, z, g, cs, t, sp, st); // por delante de todo
       if (rider.ph === 'ride' && zipSeatState(rider, z, t).q < .9) outlinedText(c, '¡Yujuuu!', sp.x, sp.y - 40 * cs, 4 * cs + 8, '#fff', '#e76f51');
-      if (ph === 'end') { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, g.foot - 14 * cs, q), y + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
+      if (ph === 'end' && !Q) { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, g.foot - 14 * cs, q), y + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
       const hu = Math.min(cs, 2.2);
       if (ph === 'play' && hintOn) {
         if (me.ph === 'climb') drawTapHint(c, Math.max(30, g.LX - 34 * cs), y - g.Hh - 22 * cs, hu, t);
         else if (me.ph === 'top') drawTapHint(c, g.S.x + 26 * cs, g.S.y + g.R - 6 * cs, hu, t);
       }
-      const sub = ph === 'wait' ? 'Hay otro niño. Esperar el turno…' : ph !== 'play' ? '' : me.ph === 'climb' ? `👆 Toca para subir (${me.step}/${z.steps})` : me.ph === 'top' ? `👆 ${HT}` : me.ph === 'back' ? 'Llevando el asiento…' : '';
+      const sub = ph === 'wait' ? 'Hay niños esperando. Esperar el turno…' : ph !== 'play' ? '' : me.ph === 'climb' ? `👆 Toca para subir (${me.step}/${z.steps})` : me.ph === 'top' ? `👆 ${HT}` : me.ph === 'back' ? 'Llevando el asiento…' : '';
       sceneTitle(c, `🚡 ${z.name}`, sub);
-      if (ph === 'wait' || (ph === 'play' && started)) {
-        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+      if (ph === 'wait') Q.box(c, W); // cola: faltan N y ⏳ s
+      else if (ph === 'play' && started) {
+        const left = Math.max(0, Math.ceil(eq.secs - T));
         c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
         if (last) outlinedText(c, '¡Última vez!', W / 2, 115, 26, '#e63946', '#fff');
         else { text(c, ph === 'wait' ? 'Esperando el turno' : 'En la tirolina', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff'); }
@@ -5155,10 +5240,12 @@ function seesawDraw(c, u, x0, y, a, L1, L2, k1, k2) {
 function seesawPlay(eq, partner) {
   if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
   const HC = 'Toca la pantalla para subir';
-  const busy = Math.random() < .45, waitS = rint(5, 20), o1 = randLook(true), o2 = randLook(true), nextKid = randLook(true);
+  const busy = Math.random() < .45, nextKid = randLook(true);
+  let o1 = randLook(true), o2 = randLook(true);
+  const Q = busy ? kidsLine(SAW.cyc * 5, { per: 2, pair: partner }) : null; // fila de niños (10-60 s), de dos en dos
   let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
   let p = null, queued = false, idle = 0, hintOn = !busy, nextVoice = 10, wp = 0;
-  if (busy) say('mama', 'Hay niños en el balancín. Hay que esperar el turno.'); else speak(HC, 'mama');
+  if (busy) say('mama', KIDS_WAIT); else speak(HC, 'mama');
   const finish = () => { ph = 'end'; endT = 0; say('adrian', `${eq.name} se acabó ${eq.emoji}`); };
   const sawSnd = (p0, p1) => { // golpe al tocar el suelo cada lado y crujido al pasar por el medio
     if (p0 < .5 && p1 >= .5) sfx.thump();
@@ -5174,10 +5261,10 @@ function seesawPlay(eq, partner) {
       if (p == null) push(); else if (p > .6) queued = true;
     },
     update(dt) {
-      T += dt;
+      T += dt; if (Q) Q.update(dt);
       if (ph === 'wait') {
         const w0 = wp; wp = (wp + dt / SAW.cyc) % 1; if (wp < w0) sfx.thump(); else sawSnd(w0, wp);
-        if (T > waitS && w0 > wp) { ph = 'play'; T = 0; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); }
+        if (w0 > wp && Q.tA > SAW.cyc * 5) { const r = Q.next([o1, o2]); if (r.me) { ph = 'play'; T = 0; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else { o1 = r.kids[0]; o2 = r.kids[1] || randLook(true); } } // turno de cada pareja
         return;
       }
       if (ph === 'play') {
@@ -5203,16 +5290,17 @@ function seesawPlay(eq, partner) {
       let seat;
       if (ph === 'wait') {
         seat = seesawDraw(c, cs, x0, y, sawAng(wp), o1, o2, sawKick(wp, true), sawKick(wp, false));
-        drawPerson(c, x0 - 80 * cs, y + 1 * cs, AT(partner, cs), t, false, 'right'); drawPerson(c, x0 - 68 * cs, y + 1 * cs, AT(ADRIAN, cs), t, false, 'right');
       } else {
         seat = seesawDraw(c, cs, x0, y, sawAng(p == null ? 0 : p), ADRIAN, partner, sawKick(p, true), sawKick(p, false));
       }
-      if (ph === 'end') { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, x0 - 74 * cs, q), y + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
+      if (Q) Q.draw(c, x0 - 68 * cs, y + 1 * cs, cs, t);
+      if (ph === 'end' && !Q) { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, x0 - 74 * cs, q), y + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
       if (ph === 'play' && hintOn && p == null) drawTapHint(c, Math.max(30, seat.x - 6 * cs), seat.y - 50 * cs, Math.min(cs, 2.2), t);
       if (ph === 'play' && p != null && p > .3 && p < .7) outlinedText(c, '¡Arriba!', seat.x, seat.y - 44 * cs, 4 * cs + 8, '#fff', '#e76f51');
-      sceneTitle(c, `⚖️ ${eq.name} con ${partner === PAPA ? 'Papá' : 'Mamá'}`, ph === 'wait' ? 'Hay otros niños. Esperar el turno…' : ph === 'play' && p == null && !last ? `👆 ${HC}` : '');
-      if (ph === 'wait' || (ph === 'play' && started)) {
-        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+      sceneTitle(c, `⚖️ ${eq.name} con ${partner === PAPA ? 'Papá' : 'Mamá'}`, ph === 'wait' ? 'Hay niños esperando. Esperar el turno…' : ph === 'play' && p == null && !last ? `👆 ${HC}` : '');
+      if (ph === 'wait') Q.box(c, W); // cola: faltan N y ⏳ s
+      else if (ph === 'play' && started) {
+        const left = Math.max(0, Math.ceil(eq.secs - T));
         c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
         if (last) outlinedText(c, '¡Última vez!', W / 2, 115, 26, '#e63946', '#fff');
         else { text(c, ph === 'wait' ? 'Esperando el turno' : 'En el balancín', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff'); }

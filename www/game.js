@@ -667,7 +667,7 @@ function startPinch() {
 }
 cv.addEventListener('pointerdown', e => {
   if (!S) return;
-  if (S.mode === 'scene') { if (scene && scene.tap) scene.tap(e.clientX, e.clientY); return; }
+  if (S.mode === 'scene') { if (scene && scene.drag) scene.drag(e.clientX, e.clientY, 'down'); if (scene && scene.tap) scene.tap(e.clientX, e.clientY); return; }
   if (S.mode !== 'world') return;
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { cv.setPointerCapture(e.pointerId); } catch (_) { }
@@ -675,6 +675,7 @@ cv.addEventListener('pointerdown', e => {
   else if (touches.size === 2) startPinch();
 });
 cv.addEventListener('pointermove', e => {
+  if (S && S.mode === 'scene' && scene && scene.drag && e.buttons) { scene.drag(e.clientX, e.clientY, 'move'); return; } // escenas que se juegan arrastrando el dedo (columpio)
   const tp = touches.get(e.pointerId); if (!tp) return;
   const px = tp.x, py = tp.y; tp.x = e.clientX; tp.y = e.clientY;
   if (S.mode !== 'world') return;
@@ -691,6 +692,7 @@ cv.addEventListener('pointermove', e => {
   if (joy.moved) { cam.x -= (tp.x - px) / ZOOM; cam.y -= (tp.y - py) / ZOOM; S.camFollow = false; }
 });
 function endJoy(e) {
+  if (S && S.mode === 'scene' && scene && scene.drag) scene.drag(e.clientX, e.clientY, 'up');
   if (!touches.has(e.pointerId)) return;
   touches.delete(e.pointerId);
   if (touches.size < 2) pinch = null;
@@ -3184,35 +3186,48 @@ function drawSeated(c, x, y, L, S2, t, o = {}) {
 // fondo de las escenas: cielo, árboles, fachada del hotel a lo lejos, valla y césped con suelo de goma
 function kidsBg(c, W, H, y, cs, rubber) {
   sky(c, { sky: ['#8ecae6', '#dff3ff'] }, false);
-  c.fillStyle = '#f4ead6'; c.fillRect(W * .62, y - 120 * cs, W * .5, 110 * cs); // hotel al fondo
-  c.fillStyle = '#9fd8f5'; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) c.fillRect(W * .65 + i * 22 * cs, y - 110 * cs + j * 30 * cs, 12 * cs, 16 * cs);
-  c.fillStyle = '#5a9e4b'; [[.08, 34], [.25, 28], [.48, 38]].forEach(([f, r]) => { circ(c, W * f, y - 40 * cs, r * cs); c.fillStyle = '#7a5230'; c.fillRect(W * f - 2 * cs, y - 40 * cs, 4 * cs, 32 * cs); c.fillStyle = '#5a9e4b'; });
+  // hotel al fondo: fachada con cornisa, ventanas con marco y reflejo, y balcones con barandilla
+  const hx = W * .62, top = y - 120 * cs;
+  c.fillStyle = '#f4ead6'; c.fillRect(hx, top, W - hx, 110 * cs);
+  c.fillStyle = '#e6d8bd'; c.fillRect(hx, top, 4 * cs, 110 * cs); // sombra del canto
+  c.fillStyle = '#d9c7a7'; c.fillRect(hx - 2 * cs, top - 5 * cs, W - hx + 4 * cs, 6 * cs); c.fillStyle = '#c4b190'; c.fillRect(hx - 2 * cs, top, W - hx + 4 * cs, 1.2 * cs); // cornisa
+  for (let i = 0; W * .65 + i * 22 * cs < W; i++) for (let j = 0; j < 3; j++) {
+    const wx = W * .65 + i * 22 * cs, wy = y - 110 * cs + j * 30 * cs;
+    c.fillStyle = '#fff'; c.fillRect(wx - 1.2 * cs, wy - 1.2 * cs, 14.4 * cs, 18.4 * cs);
+    c.fillStyle = '#9fd8f5'; c.fillRect(wx, wy, 12 * cs, 16 * cs);
+    c.fillStyle = 'rgba(255,255,255,.45)'; poly(c, [wx, wy + 9 * cs, wx + 7 * cs, wy, wx + 10 * cs, wy, wx, wy + 13 * cs]); // reflejo
+    c.fillStyle = '#d9c7a7'; c.fillRect(wx - 3 * cs, wy + 17 * cs, 18 * cs, 1.6 * cs); // suelo del balcón
+    c.fillStyle = '#fff'; c.fillRect(wx - 3 * cs, wy + 11.5 * cs, 18 * cs, 1 * cs); for (let b = 0; b <= 6; b++) c.fillRect(wx - 3 * cs + b * 3 * cs - .3 * cs, wy + 11.5 * cs, .6 * cs, 5.5 * cs); // barandilla
+  }
+  // árboles con volumen: tronco con sombra y copa de tres tonos
+  [[.08, 34], [.25, 28], [.48, 38]].forEach(([f, r]) => {
+    const tx = W * f, R = r * cs, cy = y - 18 * cs - R;
+    c.fillStyle = '#7a5230'; c.fillRect(tx - 2.5 * cs, cy, 5 * cs, y - 10 * cs - cy); c.fillStyle = '#5e3d22'; c.fillRect(tx + .5 * cs, cy, 2 * cs, y - 10 * cs - cy);
+    c.fillStyle = '#4a8a3d'; circ(c, tx + R * .18, cy + R * .12, R);
+    c.fillStyle = '#5a9e4b'; circ(c, tx - R * .14, cy - R * .08, R * .84);
+    c.fillStyle = '#72b85c'; circ(c, tx - R * .32, cy - R * .34, R * .44);
+  });
+  // césped con franjas y matitas
   c.fillStyle = '#7cc46a'; c.fillRect(0, y - 10 * cs, W, H);
-  c.strokeStyle = '#fff'; c.lineWidth = 1.2 * cs; for (let x = 0; x < W; x += 9 * cs) line(c, x, y - 10 * cs, x, y - 22 * cs); line(c, 0, y - 20 * cs, W, y - 20 * cs); line(c, 0, y - 14 * cs, W, y - 14 * cs); // valla
-  c.fillStyle = '#e07a5f'; rr(c, W / 2 - rubber * cs, y - 4 * cs, rubber * 2 * cs, 8 * cs, 3 * cs); // suelo de goma
+  c.fillStyle = '#76bd64'; for (let x = 0; x < W; x += 60 * cs) c.fillRect(x, y - 10 * cs, 30 * cs, H);
+  c.strokeStyle = '#5fa64f'; c.lineWidth = .8 * cs; c.lineCap = 'round';
+  for (let i = 0; i < 46; i++) { const gx = (i * 137.5 * cs) % W, gy = y - 4 * cs + ((i * 53) % 11) / 11 * (H - y + 4 * cs); line(c, gx, gy, gx - 1.2 * cs, gy - 3 * cs); line(c, gx, gy, gx + .2 * cs, gy - 3.6 * cs); line(c, gx, gy, gx + 1.5 * cs, gy - 2.8 * cs); }
+  // valla de madera blanca: tablas con punta, dos travesaños y sombra
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, y - 10 * cs, W, 1.6 * cs);
+  c.fillStyle = '#e9ecef'; c.fillRect(0, y - 20.5 * cs, W, 1.8 * cs); c.fillRect(0, y - 14.5 * cs, W, 1.8 * cs);
+  for (let x = 0; x < W + 9 * cs; x += 9 * cs) { c.fillStyle = '#fff'; poly(c, [x - 1.1 * cs, y - 10 * cs, x + 1.1 * cs, y - 10 * cs, x + 1.1 * cs, y - 22 * cs, x, y - 23.6 * cs, x - 1.1 * cs, y - 22 * cs]); c.fillStyle = '#dee2e6'; c.fillRect(x + .5 * cs, y - 22 * cs, .6 * cs, 12 * cs); }
+  // suelo de goma con motitas
+  if (rubber > 0) {
+    c.fillStyle = '#e07a5f'; rr(c, W / 2 - rubber * cs, y - 4 * cs, rubber * 2 * cs, 8 * cs, 3 * cs);
+    c.fillStyle = '#c9654b'; rr(c, W / 2 - rubber * cs, y + 2 * cs, rubber * 2 * cs, 2 * cs, 1 * cs);
+    for (let i = 0; i < rubber * 1.2; i++) { c.fillStyle = i % 2 ? '#f0a48c' : '#c45c43'; circ(c, W / 2 - rubber * cs + ((i * 41.3) % (rubber * 2)) * cs, y - 3 * cs + ((i * 7) % 5) * cs, .45 * cs); }
+  }
 }
 
 // los 6 juegos: dibujo de la estructura (frame) y del niño que juega (actor) en la escena de lado
 const KIDS_EQ = {
-  columpio: {
-    id: 'columpio', name: 'Columpio', emoji: '🎠', taps: 5, secs: 15, fit: [110, 82], rubber: 44, waitX: -48,
-    hint: 'Toca la pantalla para columpiarte', short: 'Toca para columpiarte más alto', play: 'Columpiándose',
-    tapSfx() { sfx.whoosh(.5); }, playSfx(T0, T) { if (Math.floor(T * 2.3 / Math.PI) !== Math.floor(T0 * 2.3 / Math.PI)) sfx.creak(); },
-    frame(c, t, u, x0, y) {
-      c.strokeStyle = '#457b9d'; c.lineWidth = 3 * u; c.lineCap = 'round';
-      line(c, x0 - 36 * u, y, x0 - 30 * u, y - 60 * u); line(c, x0 - 24 * u, y, x0 - 30 * u, y - 60 * u);
-      line(c, x0 + 36 * u, y, x0 + 30 * u, y - 60 * u); line(c, x0 + 24 * u, y, x0 + 30 * u, y - 60 * u);
-      c.lineWidth = 3.5 * u; line(c, x0 - 31 * u, y - 60 * u, x0 + 31 * u, y - 60 * u);
-    },
-    actor(c, t, u, x0, y, L, st) {
-      const amp = st.auto == null ? st.k * .55 : .7 * (st.left == null ? 1 : clamp(st.left / 2.5, 0, 1)), ang = amp * Math.sin(t * 2.3), R = 42 * u;
-      c.save(); c.translate(x0, y - 59 * u); c.rotate(-ang);
-      c.strokeStyle = '#adb5bd'; c.lineWidth = .8 * u; line(c, -6 * u, 0, -7 * u, R); line(c, 6 * u, 0, 7 * u, R);
-      c.fillStyle = '#e63946'; rr(c, -9 * u, R - 1 * u, 18 * u, 2.6 * u, 1 * u);
-      drawSeated(c, 0, R - 1 * u, L, L.s * u, t, { arms: 'up', kick: amp > .1 ? Math.cos(t * 2.3) * .8 : 0 });
-      c.restore();
-    },
-  },
+  // el columpio tiene su propia escena (swingPlay): se juega arrastrando el dedo
+  columpio: { id: 'columpio', name: 'Columpio', emoji: '🎠', secs: 30, fit: [150, 86] },
   tobogan: {
     id: 'tobogan', name: 'Tobogán', emoji: '🎢', taps: 5, secs: 16, fit: [120, 78], rubber: 50, waitX: -54,
     hint: 'Toca la pantalla para subir la escalera', short: 'Toca para subir un peldaño', play: 'Tirándose',
@@ -3375,8 +3390,152 @@ function kidsPlay(eq, partner) {
     }
   });
 }
+/* ---------- COLUMPIO (vista de lado, se juega con el dedo) ----------
+   Arrastrar a la derecha → el columpio va a la derecha; a la izquierda → a la izquierda.
+   Lento = columpio lento; rápido = más rápido y más alto. Si deja de mover el dedo, va frenando hasta pararse.
+   30 s desde que mueve el dedo por primera vez. Al final llega un niño a esperar su turno. */
+
+// brazo o pierna de dos trozos (hombro-codo-mano o cadera-rodilla-pie); bend = hacia qué lado se dobla
+function limb2(c, ax, ay, bx, by, l1, l2, bend) {
+  let dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || .01;
+  if (d > l1 + l2 - .01) { const k = (l1 + l2 - .01) / d; dx *= k; dy *= k; d = l1 + l2 - .01; }
+  const a = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)), b = Math.atan2(dy, dx) + bend * a;
+  const jx = ax + Math.cos(b) * l1, jy = ay + Math.sin(b) * l1;
+  c.beginPath(); c.moveTo(ax, ay); c.lineTo(jx, jy); c.lineTo(ax + dx, ay + dy); c.stroke();
+  return { x: ax + dx, y: ay + dy };
+}
+// el mismo muñeco de siempre (misma cabeza, ropa y tamaño), sentado y visto de lado mirando a la derecha.
+// (x, y) = cadera. o.kick: 1 piernas estiradas hacia delante, -1 dobladas hacia atrás. o.hand: dónde se agarran las manos
+function drawSideSeated(c, x, y, L, S2, o = {}) {
+  const k = clamp(o.kick || 0, -1, 1), q = (k + 1) / 2, lean = o.lean != null ? o.lean : -.05 - .26 * k;
+  const hand = o.hand || { x: 1, y: -11.5 };
+  c.save(); c.translate(x, y); c.scale(S2, S2); c.lineCap = 'round'; c.lineJoin = 'round';
+  const thA = lerp(.38, -.18, q), shA = thA + lerp(1.95, .12, q);
+  const leg = (ox, oy, dark) => {
+    const kx = ox + Math.cos(thA) * 7, ky = oy + Math.sin(thA) * 7, fx = kx + Math.cos(shA) * 7.5, fy = ky + Math.sin(shA) * 7.5;
+    c.strokeStyle = L.pants; c.lineWidth = 4.4; c.beginPath(); c.moveTo(ox, oy); c.lineTo(kx, ky); c.lineTo(fx, fy); c.stroke();
+    if (dark) { c.strokeStyle = 'rgba(0,0,0,.22)'; c.stroke(); }
+    c.fillStyle = '#333'; c.save(); c.translate(fx, fy); c.rotate(shA - Math.PI / 2); ell(c, 0, 1, 2.3, 3.2); c.restore();
+  };
+  const sh = { x: 12.5 * Math.sin(lean), y: -12.5 * Math.cos(lean) };
+  const arm = (dx, dark) => { c.strokeStyle = L.skin; c.lineWidth = 3.3; const h = limb2(c, sh.x + dx, sh.y, hand.x + dx, hand.y, 6.2, 6.2, 1); if (dark) { c.strokeStyle = 'rgba(0,0,0,.18)'; limb2(c, sh.x + dx, sh.y, hand.x + dx, hand.y, 6.2, 6.2, 1); } c.fillStyle = L.skin; circ(c, h.x, h.y, 1.9); };
+  leg(-.8, -.6, true); arm(-.6, true); // pierna y brazo del otro lado (detrás)
+  c.save(); c.rotate(lean); c.fillStyle = L.shirt; rr(c, -5, -15.5, 10, 16.5, 4.5); c.fillStyle = 'rgba(0,0,0,.1)'; rr(c, -5, -15.5, 3, 16.5, 2);
+  c.translate(.8, -22.5); drawHeadAt(c, L, 'right'); c.restore();
+  leg(.6, .2, false); arm(.6, false);
+  c.restore();
+}
+// cadena con eslabones
+function swingChain(c, x1, y1, x2, y2, u) {
+  c.lineCap = 'round'; c.strokeStyle = '#6c757d'; c.lineWidth = 1.3 * u; line(c, x1, y1, x2, y2);
+  c.setLineDash([1.5 * u, 1.1 * u]); c.strokeStyle = '#dee2e6'; c.lineWidth = .7 * u; line(c, x1, y1, x2, y2); c.setLineDash([]);
+}
+// un asiento colgando de (px, py), girado ang (positivo = hacia la derecha), con su niño (o vacío)
+function swingSeat(c, u, px, py, gy, ang, L, kick) {
+  const R = 42 * u, sx = px + Math.sin(ang) * R;
+  c.fillStyle = 'rgba(0,0,0,.16)'; ell(c, sx, gy, 9 * u * (1 - Math.abs(ang) * .3), 2 * u); // sombra en el suelo
+  c.save(); c.translate(px, py); c.rotate(-ang);
+  c.fillStyle = '#343a40'; rr(c, -2 * u, -1.5 * u, 4 * u, 3.5 * u, 1 * u); // enganche
+  swingChain(c, 0, 0, 0, R, u);
+  c.fillStyle = '#212529'; rr(c, -4.6 * u, R - .6 * u, 9.2 * u, 2.6 * u, 1.2 * u); c.fillStyle = '#495057'; rr(c, -4 * u, R - .4 * u, 8 * u, .7 * u, .3 * u); // asiento de goma
+  if (L) { const sc = L.s * u; drawSideSeated(c, 0, R - 1.4 * u, L, sc, { kick, hand: { x: 1.2, y: -15 } }); } // manos agarradas a la cadena, a la altura del hombro
+  c.restore();
+}
+// estructura en A vista desde un lado, con la viga hacia el fondo y los asientos colgando
+function swingFrameDraw(c, u, x0, y, t, near, far) {
+  const NP = { x: x0 - 18 * u, y: y - 60 * u }, D = { x: 40 * u, y: -16 * u }, FP = { x: NP.x + D.x, y: NP.y + D.y };
+  // suelo de goma (en perspectiva) con motitas
+  c.fillStyle = '#c9654b'; poly(c, [NP.x - 50 * u, y + 6 * u, NP.x + 50 * u, y + 6 * u, NP.x + 50 * u + D.x, y + 2 * u + D.y, NP.x - 50 * u + D.x, y + 2 * u + D.y]);
+  c.fillStyle = '#e07a5f'; poly(c, [NP.x - 50 * u, y + 4 * u, NP.x + 50 * u, y + 4 * u, NP.x + 50 * u + D.x, y + D.y, NP.x - 50 * u + D.x, y + D.y]);
+  for (let i = 0; i < 90; i++) { c.fillStyle = i % 2 ? '#f0a48c' : '#c45c43'; const a = (i * .618) % 1, b = (i * .371) % 1; circ(c, NP.x - 50 * u + a * 100 * u + b * D.x, y + 4 * u + b * (D.y - 4 * u), .45 * u); }
+  const tube = (x1, y1, x2, y2, w, col, hi) => { c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = w * u; line(c, x1, y1, x2, y2); c.strokeStyle = hi; c.lineWidth = w * .3 * u; line(c, x1 - w * .22 * u, y1, x2 - w * .22 * u, y2); };
+  const aFrame = (P, gy, col, hi) => {
+    tube(P.x, P.y, P.x - 27 * u, gy, 3, col, hi); tube(P.x, P.y, P.x + 27 * u, gy, 3, col, hi);
+    c.fillStyle = '#6c757d'; ell(c, P.x - 27 * u, gy, 3 * u, 1.2 * u); ell(c, P.x + 27 * u, gy, 3 * u, 1.2 * u); // anclajes
+    c.fillStyle = col; rr(c, P.x - 4 * u, P.y - 3 * u, 8 * u, 6 * u, 2 * u); c.fillStyle = '#ced4da'; circ(c, P.x - 1.6 * u, P.y, .8 * u); circ(c, P.x + 1.6 * u, P.y, .8 * u); // pieza de unión con tornillos
+  };
+  aFrame(FP, y + D.y, '#3b6787', '#6d9cbd'); // la A del fondo, más oscura
+  tube(NP.x, NP.y, FP.x, FP.y, 3.6, '#457b9d', '#8ec5e6'); // viga
+  const S1 = { x: NP.x + D.x * .3, y: NP.y + D.y * .3 }, S2 = { x: NP.x + D.x * .72, y: NP.y + D.y * .72 };
+  swingSeat(c, u, S2.x, S2.y, y + D.y * .72, far.ang, far.L, far.kick); // asiento del fondo
+  aFrame(NP, y, '#457b9d', '#8ec5e6'); // la A de delante
+  swingSeat(c, u, S1.x, S1.y, y + D.y * .3, near.ang, near.L, near.kick); // asiento de Adrian
+}
+// mano dibujada que enseña el gesto: arrastrar a un lado y a otro
+function drawSwipeHint(c, x, y, u, t) {
+  const p = Math.sin(t * 2.6), hx = x + p * 34 * u;
+  c.fillStyle = 'rgba(255,255,255,.85)'; rr(c, x - 52 * u, y - 13 * u, 104 * u, 26 * u, 13 * u);
+  c.fillStyle = '#e63946'; poly(c, [x - 48 * u, y, x - 41 * u, y - 5 * u, x - 41 * u, y + 5 * u]); poly(c, [x + 48 * u, y, x + 41 * u, y - 5 * u, x + 41 * u, y + 5 * u]);
+  c.strokeStyle = 'rgba(230,57,70,.35)'; c.lineWidth = 1.6 * u; c.setLineDash([2 * u, 2 * u]); line(c, x - 38 * u, y, x + 38 * u, y); c.setLineDash([]);
+  emoji(c, '👆', hx, y + 3 * u, 18 * u);
+}
+function swingPlay(eq) {
+  if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
+  const busy = Math.random() < .45, waitS = rint(5, 20), other = randLook(true), other2 = randLook(true), farKid = Math.random() < .5 ? randLook(true) : null, nextKid = randLook(true);
+  const HINT = 'Mueve el dedo a un lado y a otro';
+  let ph = busy ? 'wait' : 'play', T = 0, started = false, endT = 0, ended = false;
+  let ang = 0, vel = 0, kick = 0, fingerX = null, lastMove = -9, spd = 0, sndT = 0, cs = 1;
+  if (busy) say('mama', 'Hay niños en el columpio. Hay que esperar el turno.'); else speak(HINT, 'mama');
+  const swingSnd = (a0, v0) => { // chirrido en cada punta y "fiuuu" al pasar por abajo si va rápido
+    if (T - sndT < .3) return;
+    if (Math.sign(v0) !== Math.sign(vel) && Math.abs(ang) > .15) { sfx.creak(); sndT = T; }
+    else if (Math.sign(a0) !== Math.sign(ang) && Math.abs(vel) > 1.6) { sfx.whoosh(.3 + Math.min(.5, Math.abs(vel) * .1)); sndT = T; }
+  };
+  enterScene({
+    drag(x, y, kind) {
+      if (ph !== 'play') return;
+      if (kind === 'down') { fingerX = x; return; }
+      if (kind === 'up') { fingerX = null; return; }
+      if (fingerX == null) { fingerX = x; return; }
+      const dx = x - fingerX; fingerX = x;
+      if (Math.abs(dx) < .5) return;
+      if (!started && Math.abs(dx) > 1) { started = true; T = 0; }
+      const now = performance.now() / 1000, dtm = Math.max(.008, now - (lastMove > 0 ? lastMove : now - .016)); lastMove = now;
+      spd = lerp(spd, Math.abs(dx) / dtm, .3); // velocidad del dedo (px/s)
+      const boost = .75 + .7 * clamp(spd / 1400, 0, 1); // rápido = más alto
+      const a0 = ang, v0 = vel, na = clamp(ang + dx / (VW * .38) * .95 * boost, -1, 1);
+      vel = lerp(vel, (na - ang) / dtm, .5); ang = na; swingSnd(a0, v0);
+    },
+    update(dt) {
+      const T0 = T; T += dt;
+      if (ph === 'wait') { if (T > waitS) { ph = 'play'; T = 0; sndStopAll(); speak('Ahora te toca a ti. ' + HINT, 'mama'); } return; }
+      const following = ph === 'play' && fingerX != null && performance.now() / 1000 - lastMove < .18;
+      if (!following) { // suelto: péndulo que va frenando poco a poco
+        const a0 = ang, v0 = vel;
+        vel += (-5.8 * Math.sin(ang) - .42 * vel) * dt; ang += vel * dt;
+        if (Math.abs(ang) < .004 && Math.abs(vel) < .02) { ang = 0; vel = 0; }
+        swingSnd(a0, v0);
+      }
+      kick = lerp(kick, clamp(vel * .9, -1, 1), Math.min(1, dt * 8));
+      if (ph === 'play' && started && T > eq.secs) { ph = 'end'; endT = 0; fingerX = null; say('adrian', `${eq.name} se acabó ${eq.emoji}`); }
+      else if (ph === 'end') {
+        endT += dt;
+        if (endT > 3.5 && !ended) { ended = true; leaveScene(); passTime(6); S.joy = clamp(S.joy + 8, 0, 100); backInRoom(eq.id); benchParents(); say('mama', 'Hay niños esperando su turno.'); }
+      }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, y = H * .86, x0 = W / 2; cs = fitCs(W, H, eq.fit[0], eq.fit[1], 165);
+      kidsBg(c, W, H, y, cs, 0);
+      const farA = Math.sin(t * 2.4 + 1) * .55, autoA = Math.sin(t * 2.4) * .7;
+      const far = farKid || ph === 'wait' ? { L: ph === 'wait' ? other2 : farKid, ang: farA, kick: Math.cos(t * 2.4 + 1) } : { L: null, ang: Math.sin(t * 1.3) * .04, kick: 0 };
+      const near = ph === 'wait' ? { L: other, ang: autoA, kick: Math.cos(t * 2.4) } : { L: ADRIAN, ang, kick };
+      swingFrameDraw(c, cs, x0, y, t, near, far);
+      if (ph === 'wait') drawPerson(c, x0 - 72 * cs, y + 2 * cs, AT(ADRIAN, cs), t, false, 'right');
+      if (ph === 'end') { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, x0 - 72 * cs, q), y + 2 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
+      if (ph === 'play' && !started) drawSwipeHint(c, x0, H * .93, Math.min(cs, 2.2), t);
+      sceneTitle(c, `${eq.emoji} ${eq.name}`, ph === 'play' && !started ? `👆 ${HINT}` : ph === 'wait' ? 'Hay otros niños. Esperar el turno…' : '');
+      if (ph === 'wait' || (ph === 'play' && started)) {
+        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
+        text(c, ph === 'wait' ? 'Esperando el turno' : 'Columpiándose', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff');
+      }
+    }
+  });
+}
+
 function kidsAct(id) {
   const eq = KIDS_EQ[id];
+  if (id === 'columpio') return swingPlay(eq);
   if (id !== 'balancin') return kidsPlay(eq);
   S.mode = 'panel';
   showPanel(`<div class="big-emoji">⚖️</div><h2 style="text-align:center">¿Con quién subes al balancín?</h2>

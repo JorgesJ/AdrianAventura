@@ -3927,7 +3927,7 @@ const WSLIDES = {
 // medidas de la escena: cola en el suelo (x 0..50), torre (50..96), tobogán, piscina y zona de salida
 function wsGeo(sl) {
   const x0 = 50, TW = 46, H = sl.H, nF = Math.max(2, Math.round(H / 22)), rise = H / nF;
-  const pts = [{ x: -40, y: 0 }, { x: x0 + 3, y: 0 }];
+  const pts = [{ x: -600, y: 0 }, { x: x0 + 3, y: 0 }]; // suelo (la fila) y pie de la escalera
   for (let i = 0; i < nF; i++) pts.push({ x: i % 2 ? x0 + 3 : x0 + TW - 3, y: -(i + 1) * rise });
   pts.push({ x: x0 + TW - 6, y: -H });
   const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
@@ -3950,9 +3950,11 @@ function wsGeo(sl) {
     const k = q / .9; let y = sl.waves ? lerp(L.y, E.y, 1 - Math.pow(1 - k, 1.7)) - 9 * Math.sin(k * Math.PI * 3) * Math.sin(k * Math.PI) * (1 - k) : lerp(L.y, E.y, smooth(k));
     return { x: lerp(L.x, E.x, k), y };
   };
-  return { x0, TW, H, nF, rise, pts, at, Ltot, L, P, px, PW: 58, wy: 5, deckX: px + 60, wu: x0 + TW + sl.span - 10 + 92, hu: H + 46 };
+  const PW = 116; // piscina de caída (el doble que antes)
+  return { x0, TW, H, nF, rise, pts, at, Ltot, Lst: Ltot - cum[1], L, P, px, PW, PD: 34, wy: 5, deckX: px + PW + 2, wu: px + PW + 36, hu: H + 60 };
 }
-const WS_SP = 13; // separación entre personas en la cola
+const WS_SP = 22; // separación entre personas en la fila del suelo (sin taparse)
+const WS_CLIMB = 40; // velocidad al subir la escalera (de uno en uno)
 // dibujo pequeño de cada tobogán para los botones de la ventana
 function wsIcon(sl) {
   const top = sl.id === 'alto' ? 8 : sl.id === 'tubo' ? 18 : 32;
@@ -3986,7 +3988,7 @@ function wsTowerBack(c, g, sl, green) {
   const { x0, TW, H, pts } = g, MET = '#457b9d', MET2 = '#3b6787', HI = '#8ec5e6';
   const tube = (x1, y1, x2, y2, w, col, hi) => { c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = w; line(c, x1, y1, x2, y2); if (hi) { c.strokeStyle = hi; c.lineWidth = w * .3; line(c, x1 - w * .22, y1, x2 - w * .22, y2); } };
   c.fillStyle = SHADOW; ell(c, x0 + TW / 2 + 6, 2, TW / 2 + 12, 3.5);
-  [x0 + TW - 1, x0 + 1].forEach((px, i) => { tube(px + 6, -3, px + 6, -H - 30, 2.4, MET2); }); // postes del fondo
+  [x0 + TW - 1, x0 + 1].forEach((px, i) => { tube(px + 6, -3, px + 6, -H - 44, 2.4, MET2); }); // postes del fondo
   for (let y = -26; y > -H; y -= 26) { c.strokeStyle = 'rgba(59,103,135,.5)'; c.lineWidth = 1; line(c, x0 + 7, y, x0 + TW + 5, y - 26 < -H ? -H : y - 26); } // aspas
   // escalera: tramos con peldaños, barandilla y descansillos
   for (let i = 1; i < pts.length - 1; i++) {
@@ -3996,12 +3998,12 @@ function wsTowerBack(c, g, sl, green) {
     for (let k = 1; k <= n; k++) { const q = k / n, sx = lerp(a.x, b.x, q), sy = lerp(a.y, b.y, q); line(c, sx - 2, sy, sx + 2, sy); }
     c.fillStyle = MET2; c.fillRect(Math.min(a.x, b.x) - 3, b.y - 1, 6, 2.5); // descansillo
   }
-  [x0 + 1, x0 + TW - 1].forEach(px => { tube(px, 0, px, -H - 30, 3, MET, HI); c.fillStyle = '#6c757d'; ell(c, px, 0, 4, 1.4); }); // postes de delante
+  [x0 + 1, x0 + TW - 1].forEach(px => { tube(px, 0, px, -H - 44, 3, MET, HI); c.fillStyle = '#6c757d'; ell(c, px, 0, 4, 1.4); }); // postes de delante
   // plataforma de arriba, barandilla y tejadillo de lona
   c.fillStyle = MET2; rr(c, x0 - 3, -H, TW + 6, 4, 1); c.fillStyle = HI; c.fillRect(x0 - 3, -H, TW + 6, 1);
   c.strokeStyle = MET; c.lineWidth = 1.4; line(c, x0 - 2, -H - 12, x0 + TW - 8, -H - 12); [x0 - 2, x0 + 12, x0 + 26].forEach(px => line(c, px, -H, px, -H - 12));
-  c.fillStyle = sl.dark; poly(c, [x0 - 8, -H - 29, x0 + TW + 8, -H - 29, x0 + TW / 2, -H - 42]); c.fillStyle = sl.col; poly(c, [x0 - 6, -H - 30, x0 + TW + 6, -H - 30, x0 + TW / 2, -H - 41]);
-  for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? sl.col : '#fff'; c.beginPath(); c.arc(x0 - 6 + (i + .5) * (TW + 12) / 6, -H - 30, (TW + 12) / 12, 0, Math.PI); c.fill(); } // flecos
+  c.fillStyle = sl.dark; poly(c, [x0 - 8, -H - 43, x0 + TW + 8, -H - 43, x0 + TW / 2, -H - 56]); c.fillStyle = sl.col; poly(c, [x0 - 6, -H - 44, x0 + TW + 6, -H - 44, x0 + TW / 2, -H - 55]); // tejadillo alto: el monitor cabe debajo
+  for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? sl.col : '#fff'; c.beginPath(); c.arc(x0 - 6 + (i + .5) * (TW + 12) / 6, -H - 44, (TW + 12) / 12, 0, Math.PI); c.fill(); } // flecos
   // semáforo junto a la salida
   const sx = g.L.x + 4, sy = -H - 24; c.fillStyle = '#6c757d'; c.fillRect(sx - .8, sy + 8, 1.6, 20);
   c.fillStyle = '#212529'; rr(c, sx - 4, sy - 6, 8, 15, 2);
@@ -4039,19 +4041,21 @@ function wsSlideDraw(c, g, sl, t, front) {
   c.restore();
 }
 // piscina de caída vista de lado: paredes de gresite, agua con superficie que ondula y escalerilla a la derecha
-function wsPoolBack(c, g) { const { px, PW } = g; c.fillStyle = '#d6eef5'; c.fillRect(px, 0, PW, 24); c.fillStyle = '#e7dcc8'; c.fillRect(px - 4, -2, 4, 26); c.fillRect(px + PW, -2, 4, 26); }
+function wsPoolBack(c, g) { const { px, PW, PD } = g; c.fillStyle = '#d6eef5'; c.fillRect(px, 0, PW, PD); c.fillStyle = '#e7dcc8'; c.fillRect(px - 4, -2, 4, PD + 2); c.fillRect(px + PW, -2, 4, PD + 2); }
 function wsPoolFront(c, g, t) {
-  const { px, PW, wy } = g;
-  c.fillStyle = 'rgba(60,170,225,.72)'; c.beginPath(); c.moveTo(px, 24); for (let x = 0; x <= PW; x += 3) c.lineTo(px + x, wy + Math.sin(x * .3 + t * 4) * .8); c.lineTo(px + PW, 24); c.fill();
+  const { px, PW, wy, PD } = g;
+  c.fillStyle = 'rgba(60,170,225,.72)'; c.beginPath(); c.moveTo(px, PD); for (let x = 0; x <= PW; x += 3) c.lineTo(px + x, wy + Math.sin(x * .3 + t * 4) * .8); c.lineTo(px + PW, PD); c.fill();
+  c.fillStyle = 'rgba(0,80,140,.18)'; c.fillRect(px, PD - 8, PW, 8); // más hondo, más oscuro
   c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = .8; c.beginPath(); for (let x = 0; x <= PW; x += 3) { const yy = wy + Math.sin(x * .3 + t * 4) * .8; if (x) c.lineTo(px + x, yy); else c.moveTo(px + x, yy); } c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = .5; for (let x = px + 6; x < px + PW; x += 6) line(c, x, wy + 3, x, 24); for (let y = wy + 6; y < 24; y += 6) line(c, px, y, px + PW, y); // gresite
+  c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = .5; for (let x = px + 6; x < px + PW; x += 6) line(c, x, wy + 3, x, PD); for (let y = wy + 6; y < PD; y += 6) line(c, px, y, px + PW, y); // gresite
+  c.fillStyle = 'rgba(255,255,255,.18)'; for (let k = 0; k < 4; k++) { const x = px + ((t * 9 + k * 31) % PW); ell(c, x, wy + 9 + k * 5, 6, .8); } // reflejos de luz bajo el agua
   c.fillStyle = '#f6f1e7'; c.fillRect(px - 5, -2, 5, 3); c.fillRect(px + PW, -2, 18, 3); // bordes
   c.strokeStyle = '#8d99a6'; c.lineWidth = 1.4; c.lineCap = 'round'; [px + PW - 7, px + PW - 2].forEach(lx => { c.beginPath(); c.moveTo(lx, 14); c.lineTo(lx, -4); c.quadraticCurveTo(lx, -8, lx + 4, -8); c.stroke(); }); // escalerilla
-  c.fillStyle = '#fff'; rr(c, px + 14, -12, 30, 8, 2); text(c, 'ZONA DE CAÍDA', px + 29, -8, 3.4, '#0077b6');
+  c.fillStyle = '#fff'; rr(c, px + PW / 2 - 15, -12, 30, 8, 2); text(c, 'ZONA DE CAÍDA', px + PW / 2, -8, 3.4, '#0077b6');
 }
 // dónde está una persona de la escena (para que la cámara siga a Adrian)
 function wsPos(g, sl, p) {
-  if (p.ph === 'queue') return g.at(p.d);
+  if (p.ph === 'queue') return p.climb ? g.at(p.d) : { x: p.x, y: 0 };
   if (p.ph === 'go') return g.L;
   if (p.ph === 'slide') return g.P(Math.min(1, Math.pow(p.t / sl.dur, sl.tube ? 1 : 1.4)));
   if (p.ph === 'splash') return { x: g.P(1).x + 6, y: g.wy };
@@ -4062,7 +4066,10 @@ function wsPos(g, sl, p) {
 // una persona de la escena según su fase
 function wsDrawPerson(c, g, sl, p, t) {
   const L = p.L;
-  if (p.ph === 'queue') { const q = g.at(p.d); drawPerson(c, q.x, q.y, L, t, Math.abs(p.d - p.td) > .5, Math.abs(p.d - p.td) > .5 ? q.face : 'right'); return; }
+  if (p.ph === 'queue') {
+    if (!p.climb) { drawPerson(c, p.x, 0, L, t, p.mv, 'right'); return; } // esperando en la fila del suelo
+    const q = g.at(p.d); drawPerson(c, q.x, q.y, L, t, p.d > .5, p.d > .5 ? q.face : 'right'); return; // subiendo (solo uno en la escalera)
+  }
   if (p.ph === 'go') { const k = smooth(clamp(p.t / .5, 0, 1)); drawSideSeated(c, lerp(g.L.x - 6, g.L.x + 1, k), g.L.y - 1.5, L, L.s, { kick: 1, hand: { x: 1, y: -9 } }); return; }
   if (p.ph === 'slide') {
     const q = Math.min(1, Math.pow(p.t / sl.dur, sl.tube ? 1 : 1.4)), a = g.P(q), b = g.P(Math.min(1, q + .01)), dx = b.x - a.x, dy = b.y - a.y, left = dx < -.01;
@@ -4077,33 +4084,49 @@ function wsDrawPerson(c, g, sl, p, t) {
   if (p.ph === 'climb') { const k = smooth(clamp(p.t / .9, 0, 1)); drawPerson(c, g.px + g.PW - 4, lerp(g.wy + 14, 0, k), L, t, true, 'up'); return; }
   if (p.ph === 'out') { const x = lerp(g.px + g.PW - 4, p.ox, clamp(p.t / .8, 0, 1)); drawPerson(c, x, 0, L, t, p.t < .8, p.t < .8 ? 'right' : 'left'); }
 }
+// monitor de la torre: de pie en la plataforma, detrás de la barandilla, con silbato; en verde señala el tobogán
+const WS_MON = { s: 1.05, skin: '#c68863', hair: '#1b1b1b', shirt: '#ffd166', pants: '#1d3557', style: 'cap', cap: '#e63946', ph: 2 };
+function wsMonitor(c, g, t, green) {
+  const x = g.x0 + 10, y = -g.H, breathe = Math.sin(t * 2) * .4;
+  const hx = green ? 13 : 9, hy = green ? -38 + Math.sin(t * 6) * 1.5 : -15 + breathe; // en verde, brazo arriba señalando el tobogán (sin tapar al que va a tirarse)
+  drawPersonArm(c, x, y, WS_MON, WS_MON.s, t, 1, hx, hy, 'right');
+  c.strokeStyle = '#e63946'; c.lineWidth = .5; line(c, x - 2, y - 30 * WS_MON.s, x + 1.5, y - 24 * WS_MON.s); // cordón del silbato
+  c.fillStyle = '#c0c4c8'; rr(c, x + .5, y - 24.5 * WS_MON.s, 3, 1.8, .6);
+  c.fillStyle = '#1d3557'; c.fillRect(x - 6 * WS_MON.s, y - 21 * WS_MON.s, 12 * WS_MON.s, 2.2); text(c, 'MONITOR', x, y - 19.9 * WS_MON.s, 1.6, '#fff'); // cinta con su nombre
+  const MET = '#457b9d'; c.strokeStyle = MET; c.lineWidth = 1.4; c.lineCap = 'round'; line(c, g.x0 - 2, y - 12, g.x0 + g.TW - 8, y - 12); [g.x0 - 2, g.x0 + 12, g.x0 + 26].forEach(px => line(c, px, y, px, y - 12)); // barandilla por delante
+}
 function wsPlay(sl, who) {
   const g = wsGeo(sl), period = sl.dur + 2;
   const fam = who.length === 2 ? [['papa', PAPA], ['adrian', ADRIAN], ['mama', MAMA]] : [['adrian', ADRIAN], ...who.map(w => [w, w === 'papa' ? PAPA : MAMA])];
-  const maxSlots = Math.floor((g.Ltot - 40) / WS_SP), waitS = rint(10, 60);
-  const k = clamp(Math.round(waitS / period) - (who.length === 2 ? 1 : 0), 1, Math.max(1, maxSlots - fam.length - 2));
+  const climbT = g.Lst / WS_CLIMB, cycle = climbT + 1.6, waitS = rint(10, 60); // cada uno: subir la escalera y tirarse
+  const k = clamp(Math.round(waitS / cycle) - (who.length === 2 ? 1 : 0), 1, 6); // niños delante, según los segundos de espera
   const queue = []; // la cola: 0 = el primero (arriba)
   for (let i = 0; i < k; i++) queue.push({ L: Object.assign(randLook(true), { trunks: pick(['#264653', '#9b5de5', '#00bbf9', '#f15bb5', '#2a9d8f', '#ffb703']) }) });
   fam.forEach(([id, L]) => queue.push({ L, fam: id, me: id === 'adrian' }));
   for (let i = 0; i < 2; i++) queue.push({ L: Object.assign(randLook(true), { trunks: pick(['#264653', '#9b5de5', '#00bbf9', '#f15bb5']) }) });
   queue.forEach(p => { if (!p.fam) { p.L.shirt = p.L.skin; p.L.pants = p.L.skin; } p.ph = 'queue'; p.t = 0; });
-  queue.forEach((p, i) => { p.td = i * WS_SP; p.d = p.td; });
+  const slotX = i => g.x0 - 12 - (i - 1) * WS_SP; // sitio de cada uno en la fila del suelo (1 = el primero)
+  const startClimb = p => { p.climb = true; p.d = g.Lst + Math.max(0, g.x0 + 3 - p.x); }; // va al pie de la escalera y sube
+  queue.forEach((p, i) => { p.x = slotX(Math.max(1, i)); p.mv = false; if (i === 0) { p.climb = true; p.d = 0; } }); // el primero ya está arriba
   const me = queue.find(p => p.me), out = [], parts2 = []; // out = los que ya bajan o han bajado
   let green = false, greenT = 0, T = 0, ended = false, said = false, idle = 0, hintOn = false, nextVoice = 10, endT = -1;
-  const cam = Object.assign({}, g.at(me.d)); // la cámara sigue a Adrian
+  const cam = Object.assign({}, wsPos(g, sl, me)); // la cámara sigue a Adrian
   if (who.length === 2) say('papa', 'Yo voy delante. Mamá va detrás de ti.');
   else if (who.length === 1) say(who[0], 'Tú primero. Yo voy detrás.');
   speak('Hay que esperar el turno.', 'mama');
-  const deckSlot = id => g.deckX + 4 + ({ papa: 0, adrian: 9, mama: 18 }[id] || 0);
-  const goFront = () => { const p = queue.shift(); p.ph = 'go'; p.t = 0; out.push(p); green = false; queue.forEach((q, i) => q.td = i * WS_SP); if (p.me) { idle = 0; hintOn = false; } };
+  const deckSlot = id => g.deckX + 6 + ({ papa: 0, adrian: 16, mama: 32 }[id] || 0); // separados, sin taparse
+  const goFront = () => { const p = queue.shift(); p.ph = 'go'; p.t = 0; out.push(p); green = false; if (queue[0]) startClimb(queue[0]); if (p.me) { idle = 0; hintOn = false; } };
   const famDone = () => fam.every(([id]) => { const p = out.find(q => q.fam === id); return p && p.ph === 'out' && p.t > .8; });
   enterScene({
-    tap() { if (queue[0] === me && green && me.d < 1) goFront(); },
+    tap() { if (queue[0] === me && green && me.climb && me.d < 1) goFront(); },
     update(dt) {
       T += dt;
-      queue.forEach(p => { if (p.d > p.td) p.d = Math.max(p.td, p.d - 26 * dt); });
+      queue.forEach((p, i) => {
+        if (p.climb) { p.d = Math.max(0, p.d - WS_CLIMB * dt); return; }
+        const tx = slotX(i), dx = tx - p.x; p.mv = Math.abs(dx) > .5; if (p.mv) p.x += Math.sign(dx) * Math.min(Math.abs(dx), 30 * dt); // la fila avanza andando
+      });
       const busy = out.some(p => p.ph === 'go' || p.ph === 'slide');
-      if (!green && !busy && queue.length && queue[0].d < 1) { greenT += dt; if (greenT > .8) { green = true; greenT = 0; tone(880, .12, { type: 'sine', vol: .12 }); tone(1320, .15, { type: 'sine', vol: .1, when: .12 });
+      if (!green && !busy && queue.length && queue[0].climb && queue[0].d < 1) { greenT += dt; if (greenT > .8) { green = true; greenT = 0; tone(880, .12, { type: 'sine', vol: .12 }); tone(1320, .15, { type: 'sine', vol: .1, when: .12 });
         if (queue[0] === me) { say('socorrista', 'Ya puedes.'); speak('Toca para tirarte', 'mama'); hintOn = true; idle = 0; nextVoice = 10; } } }
       if (green && queue[0] && queue[0] !== me) { greenT += dt; if (greenT > (queue[0].fam ? .9 : .5)) { greenT = 0; goFront(); } }
       if (green && queue[0] === me) { idle += dt; if (!hintOn && idle > 5) { hintOn = true; nextVoice = idle + 10; speak('Toca para tirarte', 'mama'); } else if (hintOn && idle > nextVoice) { nextVoice = idle + 10; speak('Toca para tirarte', 'mama'); } }
@@ -4111,9 +4134,9 @@ function wsPlay(sl, who) {
         p.t += dt;
         if (p.ph === 'go' && p.t > .5) { p.ph = 'slide'; p.t = 0; noise(sl.dur + .2, { f: 'bandpass', freq: 600, freqTo: 1800, q: 1, vol: p.fam ? .22 : .08, a: .2 }); if (sl.tube && p.fam) noise(sl.dur, { f: 'bandpass', freq: 300, freqTo: 700, q: .8, vol: .14, a: .3 }); }
         else if (p.ph === 'slide' && p.t > sl.dur) { p.ph = 'splash'; p.t = 0; if (p.fam) sfx.splash(1.3); else sfx.splash(.4); const e = g.P(1); for (let i = 0; i < 26; i++) parts2.push({ x: e.x + 6, y: g.wy, vx: rnd(-30, 45), vy: rnd(-70, -25), life: 1 }); }
-        else if (p.ph === 'splash' && p.t > .6) { p.ph = 'swim'; p.t = 0; p.swimT = (g.px + g.PW - 10 - g.P(1).x - 6) / 22; }
+        else if (p.ph === 'splash' && p.t > .6) { p.ph = 'swim'; p.t = 0; p.swimT = (g.px + g.PW - 10 - g.P(1).x - 6) / 32; }
         else if (p.ph === 'swim' && p.t > p.swimT) { p.ph = 'climb'; p.t = 0; }
-        else if (p.ph === 'climb' && p.t > .9) { p.ph = 'out'; p.t = 0; p.ox = p.fam ? deckSlot(p.fam) : g.deckX + 40; }
+        else if (p.ph === 'climb' && p.t > .9) { p.ph = 'out'; p.t = 0; p.ox = p.fam ? deckSlot(p.fam) : g.deckX + 60; }
         else if (p.ph === 'out' && !p.fam && p.t > 1.2) p.ph = 'gone';
       });
       for (let i = out.length - 1; i >= 0; i--) if (out[i].ph === 'gone') out.splice(i, 1);
@@ -4135,23 +4158,21 @@ function wsPlay(sl, who) {
       wsSlideDraw(c, g, sl, t, false);
       queue.forEach(p => wsDrawPerson(c, g, sl, p, t));
       wsTowerFront(c, g);
-      // monitor de arriba
-      const MON = { s: 1.05, skin: '#c68863', hair: '#1b1b1b', shirt: '#ffd166', pants: '#1d3557', style: 'cap', cap: '#e63946', ph: 2 };
-      drawPerson(c, g.x0 - 1, -g.H, MON, t, false, green ? 'right' : 'down');
+      wsMonitor(c, g, t, green);
       out.forEach(p => { if (p.ph === 'go' || p.ph === 'slide') wsDrawPerson(c, g, sl, p, t); });
       wsSlideDraw(c, g, sl, t, true);
       out.forEach(p => { if (p.ph === 'splash' || p.ph === 'swim') wsDrawPerson(c, g, sl, p, t); });
       wsPoolFront(c, g, t);
       parts2.forEach(q => { c.fillStyle = `rgba(230,248,255,${q.life})`; circ(c, q.x, q.y, 1.1); });
       out.forEach(p => { if (p.ph === 'climb' || p.ph === 'out') wsDrawPerson(c, g, sl, p, t); });
-      const mq = me.ph === 'queue' ? g.at(me.d) : null;
+      const mq = me.ph === 'queue' ? wsPos(g, sl, me) : null;
       c.restore();
       if (mq && queue[0] === me && green && hintOn) drawTapHint(c, ox + (mq.x + 20) * u, oy + (mq.y - 32) * u, Math.min(u, 2.2), t);
       if (mq) { c.fillStyle = '#ffd23f'; c.strokeStyle = '#7a4b00'; c.lineWidth = 1; const ax = ox + mq.x * u, ay = oy + (mq.y - 48 * ADRIAN.s) * u + Math.sin(t * 5) * 2; poly(c, [ax - 5, ay, ax + 5, ay, ax, ay + 7]); c.stroke(); } // flecha encima de Adrian
       const pos = queue.indexOf(me);
       sceneTitle(c, `🌊 ${sl.name}`, pos > 0 ? 'Hay que esperar el turno…' : pos === 0 ? (green ? '👆 Toca para tirarte' : 'Espera el semáforo verde…') : '');
       if (pos > 0) {
-        const left = Math.max(1, Math.ceil(pos * period - (busyLeft(out, sl))));
+        const q0 = queue[0], left = Math.max(1, Math.ceil(pos * cycle - (q0 && q0.climb ? (g.Lst - Math.min(g.Lst, q0.d)) / WS_CLIMB : 0)));
         c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
         text(c, `Esperando el turno · faltan ${pos}`, W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff');
       }
@@ -5712,7 +5733,7 @@ function renderTitleBg(t) {
   const keep = S; S = fakeS; renderWorld(t); S = keep;
 }
 requestAnimationFrame(frame);
-if (location.hash === '#debug') window.DBG = { get S() { return S; }, get A() { return A; }, get PA() { return PA; }, get MA() { return MA; }, PLACES, openPlace, worldTap, startRide, startWC, startEat, goTo, endDay, enterHotel, loadArea, hotelGo, get hotelObjs() { return hotelObjs; }, saved, persist, newMorning, routinePopup, closeUpScene, setPijama, comedorAsk, enterBuffet, buffetDoor, enterPlayground, enterPool, setBanador, kidsAct, hotelWalkTo: w => hotelWalk(w) };
+if (location.hash === '#debug') window.DBG = { get S() { return S; }, get A() { return A; }, get PA() { return PA; }, get MA() { return MA; }, PLACES, openPlace, worldTap, startRide, startWC, startEat, goTo, endDay, enterHotel, loadArea, hotelGo, get hotelObjs() { return hotelObjs; }, saved, persist, newMorning, routinePopup, closeUpScene, setPijama, comedorAsk, enterBuffet, buffetDoor, enterPlayground, enterPool, setBanador, kidsAct, wsPlay: (id, who) => wsPlay(WSLIDES[id], who), hotelWalkTo: w => hotelWalk(w) };
 
 // Evitar zoom / scroll en iOS
 document.addEventListener('gesturestart', e => e.preventDefault());

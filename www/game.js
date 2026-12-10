@@ -3234,22 +3234,8 @@ const KIDS_EQ = {
   red: { id: 'red', name: 'Red de cuerda', emoji: '🕸️', secs: 30 },
   // la tirolina tiene su propia escena (zipPlay): se elige baja o alta, se sube tocando y se tira tocando (como el tobogán)
   tirolina: { id: 'tirolina', name: 'Tirolina', emoji: '🚡', secs: 30 },
-  balancin: {
-    id: 'balancin', name: 'Balancín', emoji: '⚖️', taps: 6, secs: 15, fit: [130, 70], rubber: 58, waitX: -66,
-    hint: 'Toca la pantalla para subir y bajar', short: 'Toca para subir y bajar', play: 'Balancín',
-    tapSfx() { setTimeout(() => sfx.thump(), 350); },
-    playSfx(T0, T) { if (Math.floor(T * .8) !== Math.floor(T0 * .8)) sfx.thump(); },
-    frame(c, t, u, x0, y) { c.fillStyle = '#457b9d'; poly(c, [x0 - 8 * u, y, x0 + 8 * u, y, x0 + 2 * u, y - 13 * u, x0 - 2 * u, y - 13 * u]); },
-    actor(c, t, u, x0, y, L, st) {
-      const n = this.taps, a = .2 * Math.cos(Math.PI * (st.k * n + (st.auto || 0) * .8)), px = x0, py = y - 13 * u, Lh = 50 * u;
-      const le = { x: px - Math.cos(a) * Lh, y: py + Math.sin(a) * Lh }, re = { x: px + Math.cos(a) * Lh, y: py - Math.sin(a) * Lh };
-      c.save(); c.translate(px, py); c.rotate(-a); c.fillStyle = '#e9c46a'; rr(c, -Lh, -1.5 * u, Lh * 2, 3 * u, 1 * u);
-      c.fillStyle = '#e63946'; [-1, 1].forEach(s => { c.fillRect(s * (Lh - 14 * u) - 1 * u, -9 * u, 2 * u, 8 * u); c.fillRect(s * (Lh - 14 * u) - 3 * u, -10 * u, 6 * u, 2 * u); }); c.restore();
-      c.fillStyle = '#1d3557'; circ(c, px, py, 2 * u);
-      drawSeated(c, le.x + 4 * u, le.y - 2 * u, L, L.s * u, t, { arms: 'front' });
-      const P2 = st.partner || PAPA; drawSeated(c, re.x - 4 * u, re.y - 2 * u, P2, P2.s * u, t, { arms: 'front' });
-    },
-  },
+  // el balancín tiene su propia escena (seesawPlay): se elige Papá o Mamá y cada toque = Adrian se impulsa y sube
+  balancin: { id: 'balancin', name: 'Balancín', emoji: '⚖️', secs: 30 },
   arenero: {
     id: 'arenero', name: 'Arenero', emoji: '🏖️', taps: 5, secs: 15, fit: [100, 60], rubber: 0, waitX: -60,
     hint: 'Toca la pantalla para llenar el cubo de arena', short: 'Toca para echar arena al cubo', play: 'Haciendo castillos',
@@ -4112,6 +4098,121 @@ function zipPlay(eq, z) {
   });
 }
 
+/* ---------- BALANCÍN (vista de lado; con Papá o Mamá; se juega tocando) ----------
+   Cada toque = Adrian empuja el suelo con los pies, su lado sube y vuelve a bajar (un viaje). Si deja de tocar,
+   se queda parado con Adrian abajo. 30 s desde el primer toque. Al acabar el tiempo: "Última vez" y se acaba al bajar. */
+const SAW = { A: .26, Lh: 55, cyc: 1.5 }; // ángulo máximo, media tabla y lo que dura un viaje (s)
+const sawAng = p => -SAW.A * Math.cos(TAU * p); // p = 0 Adrian abajo, .5 arriba, 1 abajo otra vez
+// piernas: dobladas con los pies en el suelo cuando su lado está abajo; estiradas al empujar; colgando arriba
+function sawKick(p, low) { // low = su lado toca el suelo en p = 0 (Adrian) o en p = .5 (el otro)
+  // el adulto (piernas más largas) apoya los pies hacia delante en vez de doblarlas hacia atrás
+  if (p == null) return low ? -1 : .6;
+  const d = low ? Math.min(p, 1 - p) : Math.abs(p - .5);
+  if (low && p < .15) return lerp(-1, .7, p / .15); // empujón
+  if (!low) return d < .15 ? lerp(.15, .6, d / .15) : .6;
+  return d < .15 ? lerp(-1, .35, d / .15) : .35;
+}
+// tabla, asideros, ruedas de goma, soporte y los dos niños (L1 a la izquierda mirando a la derecha; L2 a la derecha, mirando a la izquierda)
+function seesawDraw(c, u, x0, y, a, L1, L2, k1, k2) {
+  const Lh = SAW.Lh * u, py = y - 4 * u - Math.sin(SAW.A) * Lh, ca = Math.cos(a), sa = Math.sin(a);
+  const B = d => ({ x: x0 + ca * d, y: py + sa * d }); // punto de la tabla a d del centro (d < 0 = lado de Adrian); a > 0 = Adrian arriba
+  c.fillStyle = 'rgba(0,0,0,.14)'; ell(c, x0, y + 1 * u, Lh + 4 * u, 3 * u);
+  [-1, 1].forEach(s => { const gx = x0 + s * Math.cos(SAW.A) * (Lh - 4 * u); c.fillStyle = '#212529'; c.beginPath(); c.arc(gx, y, 4 * u, Math.PI, TAU); c.fill(); c.fillStyle = '#495057'; c.beginPath(); c.arc(gx, y, 2 * u, Math.PI, TAU); c.fill(); }); // ruedas de goma donde golpea
+  // soporte del fondo
+  c.fillStyle = '#3b6787'; poly(c, [x0 - 7 * u, y, x0 + 9 * u, y, x0 + 4 * u, py, x0 - 2 * u, py]);
+  // tabla de madera (girada)
+  c.save(); c.translate(x0, py); c.rotate(a);
+  c.fillStyle = '#b5763a'; rr(c, -Lh, -1.6 * u, Lh * 2, 3.6 * u, 1.4 * u); c.fillStyle = '#e9b872'; rr(c, -Lh, -1.6 * u, Lh * 2, 1.6 * u, .8 * u);
+  c.strokeStyle = 'rgba(120,70,20,.35)'; c.lineWidth = .35 * u; for (let i = -3; i <= 3; i++) if (i) line(c, i * Lh / 4, -1.4 * u, i * Lh / 4 + 6 * u, -1.4 * u);
+  [-1, 1].forEach(s => { c.fillStyle = '#e63946'; rr(c, s * (Lh - 6 * u) - 6 * u, -3.2 * u, 12 * u, 2 * u, 1 * u); }); // asientos acolchados
+  c.restore();
+  // asideros (perpendiculares a la tabla) y dónde se agarran
+  const grip = s => { const b = B(s * (Lh - 17 * u)), nx = sa, ny = -ca, top = { x: b.x + nx * 11 * u, y: b.y + ny * 11 * u };
+    c.lineCap = 'round'; c.strokeStyle = '#1d3557'; c.lineWidth = 1.8 * u; line(c, b.x, b.y, top.x, top.y); c.strokeStyle = '#8ec5e6'; c.lineWidth = .5 * u; line(c, b.x - .5 * u, b.y, top.x - .5 * u, top.y);
+    c.fillStyle = '#e63946'; circ(c, top.x, top.y, 1.6 * u); return top; };
+  const g1 = grip(-1), g2 = grip(1);
+  // niños sentados (siempre derechos), con las manos en el asidero
+  const rider = (L, s, kick, gp) => {
+    if (!L) return; const sp = B(s * (Lh - 6 * u)), hx = sp.x, hy = sp.y - 3.6 * u, S2 = L.s * u;
+    c.save(); c.translate(hx, hy); if (s > 0) c.scale(-1, 1);
+    drawSideSeated(c, 0, 0, L, S2, { kick, hand: { x: Math.abs(gp.x - hx) / S2, y: (gp.y - hy) / S2 } }); c.restore();
+  };
+  rider(L1, -1, k1, g1); rider(L2, 1, k2, g2);
+  // soporte de delante con el eje y los tornillos
+  c.fillStyle = '#457b9d'; poly(c, [x0 - 9 * u, y, x0 + 7 * u, y, x0 + 2.5 * u, py + 1 * u, x0 - 3.5 * u, py + 1 * u]); c.fillStyle = '#8ec5e6'; poly(c, [x0 - 9 * u, y, x0 - 6 * u, y, x0 - 2.5 * u, py + 1 * u, x0 - 3.5 * u, py + 1 * u]);
+  c.fillStyle = '#6c757d'; ell(c, x0 - 1 * u, y, 9 * u, 1.4 * u);
+  c.fillStyle = '#1d3557'; circ(c, x0, py, 2.6 * u); c.fillStyle = '#ced4da'; circ(c, x0, py, 1 * u);
+  return B(-(Lh - 6 * u));
+}
+function seesawPlay(eq, partner) {
+  if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
+  const HC = 'Toca la pantalla para subir';
+  const busy = Math.random() < .45, waitS = rint(5, 20), o1 = randLook(true), o2 = randLook(true), nextKid = randLook(true);
+  let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
+  let p = null, queued = false, idle = 0, hintOn = !busy, nextVoice = 10, wp = 0;
+  if (busy) say('mama', 'Hay niños en el balancín. Hay que esperar el turno.'); else speak(HC, 'mama');
+  const finish = () => { ph = 'end'; endT = 0; say('adrian', `${eq.name} se acabó ${eq.emoji}`); };
+  const sawSnd = (p0, p1) => { // golpe al tocar el suelo cada lado y crujido al pasar por el medio
+    if (p0 < .5 && p1 >= .5) sfx.thump();
+    if ((p0 < .25 && p1 >= .25) || (p0 < .75 && p1 >= .75)) sfx.creak();
+  };
+  const push = () => { p = 0; tone(300, .12, { type: 'triangle', vol: .1, to: 420 }); noise(.12, { f: 'bandpass', freq: 600, vol: .12 }); }; // empujón con los pies
+  enterScene({
+    tap() {
+      if (ph !== 'play') return;
+      idle = 0; hintOn = false;
+      if (!started) { started = true; T = 0; }
+      if (last) return;
+      if (p == null) push(); else if (p > .6) queued = true;
+    },
+    update(dt) {
+      T += dt;
+      if (ph === 'wait') {
+        const w0 = wp; wp = (wp + dt / SAW.cyc) % 1; if (wp < w0) sfx.thump(); else sawSnd(w0, wp);
+        if (T > waitS && w0 > wp) { ph = 'play'; T = 0; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); }
+        return;
+      }
+      if (ph === 'play') {
+        if (p != null) {
+          const p0 = p; p += dt / SAW.cyc; sawSnd(p0, Math.min(p, 1));
+          if (p >= 1) { sfx.thump(); p = null; if (last) { finish(); return; } if (queued) { queued = false; push(); } }
+        } else { // parado con Adrian abajo: si no toca, vuelve a salir la mano y Mamá lo repite
+          idle += dt;
+          if (!hintOn && idle > 5) { hintOn = true; nextVoice = idle + 10; speak(HC, 'mama'); }
+          else if (hintOn && idle > nextVoice) { nextVoice = idle + 10; speak(HC, 'mama'); }
+        }
+        if (started && T > eq.secs && !last) { last = true; queued = false; if (p == null) finish(); else speak('Última vez', 'mama'); }
+        return;
+      }
+      if (ph === 'end') {
+        endT += dt;
+        if (endT > 3.5 && !ended) { ended = true; leaveScene(); passTime(6); S.joy = clamp(S.joy + 8, 0, 100); backInRoom(eq.id); benchParents(); say('mama', 'Hay niños esperando su turno.'); }
+      }
+    },
+    draw(c, t) {
+      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, 170, 76, 165); const x0 = W / 2 + 6 * cs;
+      kidsBg(c, W, H, y, cs, 72);
+      let seat;
+      if (ph === 'wait') {
+        seat = seesawDraw(c, cs, x0, y, sawAng(wp), o1, o2, sawKick(wp, true), sawKick(wp, false));
+        drawPerson(c, x0 - 80 * cs, y + 1 * cs, AT(partner, cs), t, false, 'right'); drawPerson(c, x0 - 68 * cs, y + 1 * cs, AT(ADRIAN, cs), t, false, 'right');
+      } else {
+        seat = seesawDraw(c, cs, x0, y, sawAng(p == null ? 0 : p), ADRIAN, partner, sawKick(p, true), sawKick(p, false));
+      }
+      if (ph === 'end') { const q = clamp(endT / 1.8, 0, 1); drawPerson(c, lerp(-20, x0 - 74 * cs, q), y + 1 * cs, AT(nextKid, cs), t, q < 1, 'right'); } // llega un niño a esperar
+      if (ph === 'play' && hintOn && p == null) drawTapHint(c, Math.max(30, seat.x - 6 * cs), seat.y - 50 * cs, Math.min(cs, 2.2), t);
+      if (ph === 'play' && p != null && p > .3 && p < .7) outlinedText(c, '¡Arriba!', seat.x, seat.y - 44 * cs, 4 * cs + 8, '#fff', '#e76f51');
+      sceneTitle(c, `⚖️ ${eq.name} con ${partner === PAPA ? 'Papá' : 'Mamá'}`, ph === 'wait' ? 'Hay otros niños. Esperar el turno…' : ph === 'play' && p == null && !last ? `👆 ${HC}` : '');
+      if (ph === 'wait' || (ph === 'play' && started)) {
+        const left = Math.max(0, Math.ceil((ph === 'wait' ? waitS : eq.secs) - T));
+        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
+        if (last) outlinedText(c, '¡Última vez!', W / 2, 115, 26, '#e63946', '#fff');
+        else { text(c, ph === 'wait' ? 'Esperando el turno' : 'En el balancín', W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff'); }
+      }
+    }
+  });
+}
+
 function kidsAct(id) {
   const eq = KIDS_EQ[id];
   if (id === 'columpio') return swingPlay(eq);
@@ -4123,7 +4224,7 @@ function kidsAct(id) {
   showPanel(`<div class="big-emoji">⚖️</div><h2 style="text-align:center">¿Con quién subes al balancín?</h2>
     <div class="row"><button class="btn big blue" data-act="papa">👨 Papá</button><button class="btn big" data-act="mama">👩 Mamá</button></div>
     <button class="btn ghost" data-act="close">Ahora no</button>`);
-  bindPanel({ papa: () => { closePanel(); speak('Con Papá', 'adrian'); kidsPlay(eq, PAPA); }, mama: () => { closePanel(); speak('Con Mamá', 'adrian'); kidsPlay(eq, MAMA); } });
+  bindPanel({ papa: () => { closePanel(); speak('Con Papá', 'adrian'); seesawPlay(eq, PAPA); }, mama: () => { closePanel(); speak('Con Mamá', 'adrian'); seesawPlay(eq, MAMA); } });
   speak('¿Con quién subes al balancín? ¿Papá o Mamá?', 'mama');
 }
 

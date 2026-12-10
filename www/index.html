@@ -33,7 +33,7 @@
     <button id="btnMap" title="Mapa">🗺️</button>
     <button id="btnPass" title="Pasaporte">🏅</button>
     <button id="btnBag" title="Mochila">🎒</button>
-    <button id="btnCfg" title="Mis datos">⚙️</button>
+    <button id="btnCfg" title="Configuración">⚙️</button>
   </div>
 </div>
 
@@ -66,7 +66,7 @@
     <h1>Adrian en<br><span>PortAventura</span></h1>
     <p>Pasea por el parque con Papá y Mamá, sube a las atracciones, come en el restaurante, ve al baño y disfruta del parque con los papás.</p>
     <div class="info" id="kidInfo"></div>
-    <button class="btn blue" id="btnData">⚙️ Mis datos</button>
+    <button class="btn blue" id="btnData">⚙️ Configuración</button>
     <button class="btn big" id="btnStart">¡Entrar al parque! 🎟️</button>
     <details>
       <summary>Cómo se juega</summary>
@@ -74,8 +74,7 @@
         <li>Arrastra el dedo para mirar el parque. Con dos dedos acercas o alejas.</li>
         <li>Toca dos veces seguidas el suelo y Adrian irá andando (o usa las flechas del teclado).</li>
         <li>Toca una atracción, un restaurante o un baño y elige ✅ Sí para ir. También puedes usar el 🗺️ mapa.</li>
-        <li>Con el botón ⚙️ cambias el nombre, la edad y la altura.</li>
-        <li>Algunas atracciones piden una altura mínima. ¡Con Papá o Mamá puedes subir con menos altura!</li>
+        <li>El botón ⚙️ Configuración es solo para Papá y Mamá.</li>
         <li>Vigila la barriga 🍔 y las ganas de ir al baño 🚽.</li>
         <li>El parque cierra a las 20:00. ¡Consigue todos los sellos del pasaporte 🏅!</li>
       </ul>
@@ -83,8 +82,12 @@
   </div>
 </div>
 
-<!-- Mis datos (nombre, apellidos, edad, altura) -->
+<!-- Configuración (solo para Papá y Mamá, con contraseña) -->
 <div id="profile" class="modal" hidden><div class="card" id="profileCard"></div></div>
+
+<!-- TIMER: avisos y bloqueo -->
+<div id="timerWarn" hidden></div>
+<div id="lock" class="modal" hidden><div class="card" id="lockCard"></div></div>
 
 <script src="game.js"></script>
 <script>

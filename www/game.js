@@ -1026,22 +1026,19 @@ function whoPanel(emoji, q, ids, pick, o = {}) {
   choicePanel(emoji, q, opts, pick, Object.assign({ voice: q + ' ' + opts.map(p => p.say).join('. ') }, o));
 }
 function rideCard(p, again) {
-  const z = ZONE[p.zone], h = S.height;
-  const okAdult = h >= p.minA; // Adrian siempre sube con Papá y Mamá
+  const z = ZONE[p.zone];
+  const okAdult = true; // sin límite de altura (decisión del usuario): Adrian siempre sube con Papá y Mamá
   let block = '', voice = 'Sube con Papá y Mamá';
   if (S.time >= 1200) { block = '🌙 El parque está cerrado'; voice = 'El parque está cerrado. Vamos al hotel.'; }
   else if (S.bladder >= 85) { block = '🚽 Primero hacer pipí'; voice = 'Primero hacer pipí'; }
   else if (S.full <= 8) { block = '🍔 Primero comer'; voice = 'Primero comer'; }
-  const req = p.minA > 0 ? fmtH(p.minA) : 'Sin altura mínima';
-  const heightMsg = !okAdult ? `<div class="info bad">📏 Adrian mide ${fmtH(h)} y necesita ${fmtH(p.minA)}. ¡Cuando crezca un poco podrá subir!</div>` : '';
-  if (!okAdult && S.time < 1200) voice = 'Eres pequeño. No puedes subir';
   const q = p.queue > 0 ? `⏳ Cola: <b>${p.queue} segundos</b> (${queuePeople(p.queue)} personas delante)` : '✅ <b>¡Sin cola!</b> Pasa directamente';
   const times = saved.stamps[p.id] || 0;
   const dis = c => (block || !c) ? 'disabled' : '';
   showPanel(`<div class="big-emoji">${p.emoji}</div><h2>${p.name}</h2><span class="zone-tag">${z.emoji} ${z.name}</span>
     <p>${p.desc}</p>
-    <div class="info">📏 Altura: <b>${req}</b><br>${q}<br>⚡ Intensidad: ${'🔥'.repeat(p.int)}${times ? `<br>🏅 Has subido ${times} ${times === 1 ? 'vez' : 'veces'}` : ''}</div>
-    ${heightMsg}${block ? `<div class="info bad">${block}</div>` : ''}
+    <div class="info">${q}<br>⚡ Intensidad: ${'🔥'.repeat(p.int)}${times ? `<br>🏅 Has subido ${times} ${times === 1 ? 'vez' : 'veces'}` : ''}</div>
+    ${block ? `<div class="info bad">${block}</div>` : ''}
     <button class="btn orange" data-act="both" ${dis(okAdult)}>👨‍👩‍👦 Subir con Papá y Mamá</button>
     <button class="btn ghost" data-act="close">Volver al parque</button>`);
   bindPanel({ both: () => startRide(p, ['papa', 'mama']) });
@@ -5428,14 +5425,11 @@ $('#btnPass').onclick = () => {
   if (S.mode !== 'world') return; S.mode = 'panel';
   const got = RIDES.filter(r => saved.stamps[r.id]).length;
   const st = RIDES.map(r => `<div class="stamp ${saved.stamps[r.id] ? 'got' : ''}"><span class="e">${r.emoji}</span>${r.name}${saved.stamps[r.id] ? `<br>×${saved.stamps[r.id]}` : ''}</div>`).join('');
-  const hs = HEIGHTS.map(h => `<button data-h="${h}" class="${Math.abs(h - S.height) < .001 ? 'sel' : ''}">${fmtH(h)}</button>`).join('');
   showPanel(`<h2>🏅 Pasaporte de ${kidName()}</h2><p>${kidSummary()}</p><p><b>${got}/${RIDES.length}</b> atracciones conseguidas</p>
     <div class="info">Hoy: 🎢 ${S.rides.length} viajes · 🍽️ ${S.eats.length} comidas · 🚻 ${S.wc} visitas al baño · 💶 ${S.spent} € gastados</div>
     <div class="stamps">${st}</div>
-    <h3>📏 Altura de Adrian</h3><div class="heights">${hs}</div>
     <button class="btn ghost" data-act="reset">Borrar sellos</button>
     <button class="btn" data-act="close">Cerrar</button>`);
-  panelCard.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { S.height = saved.height = +b.dataset.h; persist(); panelCard.querySelectorAll('[data-h]').forEach(x => x.classList.toggle('sel', x === b)); toast(`Adrian mide ${fmtH(S.height)}`); });
   bindPanel({ reset: () => { if (confirm('¿Borrar todos los sellos del pasaporte?')) { saved.stamps = {}; persist(); closePanel(); } } });
 };
 
@@ -5464,46 +5458,106 @@ function hud() {
   bJoy.style.width = S.joy + '%'; bJoy.style.background = S.joy < 30 ? '#e63946' : '#ffbe0b';
 }
 
-/* ---------- Mis datos: nombre, apellidos, edad y altura (con teclado propio) ---------- */
+/* ---------- Nombre del niño: sale del registro de la recepción del hotel ---------- */
 const capWords = s => String(s || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
-function kidName() { return saved.name ? capWords(saved.name) : 'Adrian'; }
-function kidSummary() {
-  const n = [capWords(saved.name), capWords(saved.surname)].filter(Boolean).join(' ') || 'Adrian';
-  return `🧒 <b>${n}</b>${saved.age ? ` · ${saved.age} años` : ''} · 📏 ${fmtH(saved.height)}`;
+function kidName() {
+  const h = saved.hotel && saved.hotel.names && saved.hotel.names.adrian;
+  const n = (h && h.n) || saved.name;
+  return n ? capWords(n) : 'Adrian';
 }
+function kidSummary() { return `🧒 <b>${kidName()}</b>`; }
 function showKidInfo() { $('#kidInfo').innerHTML = kidSummary(); }
 const KB_LETTERS = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚ'.split('');
-const FIELDS = [
-  { k: 'name', label: 'Nombre', say: 'Escribe tu nombre', num: false, max: 20 },
-  { k: 'surname', label: 'Apellidos', say: 'Escribe tus apellidos', num: false, max: 30 },
-  { k: 'age', label: 'Edad', say: 'Escribe tu edad', num: true, max: 2, unit: ' años' },
-  { k: 'cm', label: 'Altura', say: 'Escribe cuánto mides', num: true, max: 3, unit: ' cm' },
-];
+
+/* ---------- Contraseña de Papá y Mamá (una sola para todo) ---------- */
+const PARENT_PIN = '01092014';
+// teclado de números con puntos ●●●●●●●● (no se dice en voz alta)
+function pinPad(card, o) {
+  let pin = '', bad = false;
+  const r = () => {
+    card.innerHTML = `${o.top ? o.top() : ''}<h2 style="text-align:center">${o.title}</h2>
+      <div class="box on" style="text-align:center;font-size:26px;letter-spacing:8px;min-height:50px;line-height:50px;border:3px solid #1d7fb8;border-radius:12px;background:#eef6fb">${'●'.repeat(pin.length) || '&nbsp;'}</div>
+      ${bad ? '<div class="info bad" style="text-align:center;font-size:22px">❌ Error</div>' : ''}
+      <div class="kb num">${'123456789'.split('').map(k => `<button data-d="${k}">${k}</button>`).join('')}<button data-d="0">0</button><button class="wide" data-d="del">⌫ Borrar</button></div>
+      ${o.back ? '<button class="btn ghost" data-p="back">Salir</button>' : ''}`;
+    card.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+      const d = b.dataset.d; bad = false;
+      if (d === 'del') pin = pin.slice(0, -1); else if (pin.length < PARENT_PIN.length) pin += d;
+      if (pin.length === PARENT_PIN.length) { if (pin === PARENT_PIN) { pin = ''; o.ok(); return; } bad = true; pin = ''; }
+      r();
+    });
+    const bk = card.querySelector('[data-p="back"]'); if (bk) bk.onclick = o.back;
+  };
+  r();
+}
+
+/* ---------- TIMER: tiempo máximo de juego (cuenta solo con el juego abierto) ---------- */
+const LOCK_MS = 60 * 60 * 1000; // bloqueado 60 minutos
+const ENDMSG = 'ADRIAN JUEGO DEL HOTEL SE ACABÓ.';
+let LOCKED = false, timerSaveT = 0, lockT = 0, warnTm = 0;
+const timerOn = () => !!(saved.timer && saved.timer.left > 0);
+const fmtLeft = sec => { const m = Math.ceil(sec / 60), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
+function timerTick(dt) {
+  if (LOCKED || !timerOn() || document.hidden) return;
+  const t = saved.timer, before = t.left; t.left = Math.max(0, t.left - dt);
+  [[600, 'Quedan 10 minutos de juego'], [300, 'Quedan 5 minutos de juego'], [60, 'Queda 1 minuto de juego']]
+    .forEach(([sec, msg]) => { if (before >= sec && t.left < sec) timerWarn(msg); });
+  timerSaveT += dt; if (timerSaveT > 5) { timerSaveT = 0; persist(); }
+  if (t.left <= 0) timerEnd();
+}
+function timerWarn(msg) {
+  const el = $('#timerWarn'); el.textContent = `⏱️ ${msg}`; el.hidden = false;
+  clearTimeout(warnTm); warnTm = setTimeout(() => el.hidden = true, 7000);
+  speak(msg, 'mama');
+}
+function hushAll() { // para la voz y los sonidos al acabar el tiempo
+  sndStopAll(); speakQ.length = 0;
+  try { if (NATIVE_TTS) window.Capacitor.nativePromise('TextToSpeech', 'stop', {}).catch(() => { }); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { }
+}
+function timerEnd() {
+  saved.timer = null; saved.lockUntil = Date.now() + LOCK_MS; persist();
+  hushAll(); showLock(true);
+}
+function exitApp() { // Android: se cierra el juego. En el iPad Apple no lo deja: se queda la pantalla de bloqueo.
+  try { if (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android') window.Capacitor.nativePromise('App', 'exitApp', {}).catch(() => { }); } catch (e) { }
+}
+function showLock(fresh) {
+  LOCKED = true;
+  $('#profile').hidden = true; $('#timerWarn').hidden = true;
+  const box = $('#lock'), card = $('#lockCard'); box.hidden = false;
+  const head = () => `<div class="big-emoji">⏱️</div><h2>${ENDMSG}</h2>`;
+  const lockedView = () => pinPad(card, {
+    top: () => head() + `<div class="info" style="text-align:center;font-size:18px">🔒 Se abre solo en <b id="lockLeft">${Math.max(1, Math.ceil((saved.lockUntil - Date.now()) / 60000))} min</b></div>`,
+    title: 'Contraseña de Papá o Mamá', ok: unlock,
+  });
+  if (fresh) {
+    card.innerHTML = head() + '<button class="btn big orange" data-p="ok">✅ Aceptar</button>';
+    speak('Adrian, juego del hotel se acabó', 'mama');
+    card.querySelector('[data-p="ok"]').onclick = () => { lockedView(); exitApp(); };
+  } else lockedView();
+}
+function unlock() {
+  saved.lockUntil = 0; persist(); LOCKED = false; $('#lock').hidden = true;
+}
+function lockCheck(dt) { // cada segundo: ¿ya han pasado los 60 minutos?
+  if (!saved.lockUntil) return;
+  if (!LOCKED) { if (saved.lockUntil > Date.now()) showLock(false); else { saved.lockUntil = 0; persist(); } return; }
+  if ((lockT -= dt) > 0) return; lockT = 1;
+  if (Date.now() >= saved.lockUntil) unlock();
+  else { const el = $('#lockLeft'); if (el) el.textContent = `${Math.max(1, Math.ceil((saved.lockUntil - Date.now()) / 60000))} min`; }
+}
+
+/* ---------- ⚙️ Configuración: solo para Papá y Mamá ---------- */
 function openProfile() {
   const inGame = S && S.mode === 'world';
   if (S && !inGame) return;
   if (inGame) { S.mode = 'panel'; actionBtn.hidden = true; }
   const box = $('#profile'), card = $('#profileCard');
-  const v = { name: saved.name || '', surname: saved.surname || '', age: String(saved.age || ''), cm: String(Math.round(saved.height * 100)) };
-  let cur = saved.name ? null : 'name', err = '', wipe = false;
-  // 🕒 Cambiar la hora (solo para papá/mamá: pide el código secreto)
-  let view = 'data', pin = '', pinErr = false;
+  let view = 'pin', wipe = false;
+  let th = 1, tm = 0; // horas y minutos del timer que se va a poner
   const CLOCK_PRESETS = [[480, '🌅 8:00 · Desayuno'], [780, '🍝 13:00 · Comida'], [1140, '🌇 19:00 · Atardecer'], [1200, '🌙 20:00 · Noche y cena'], [1320, '🕙 22:00 · A dormir']];
   const setClock = m => { S.time = clamp(m, 360, 1439); if (S.time < 1140) S.duskWarn = false; if (S.time < 1170) S.closeT = 0; S.bedT = 0; };
-  const renderPin = () => {
-    card.innerHTML = `<h2>🔒 Código secreto</h2>
-      <div class="box on" style="text-align:center;font-size:30px;letter-spacing:12px;min-height:50px;line-height:50px">${'●'.repeat(pin.length)}</div>
-      ${pinErr ? '<div class="info bad" style="text-align:center;font-size:22px">❌ Error</div>' : ''}
-      <div class="kb num">${'123456789'.split('').map(k => `<button data-d="${k}">${k}</button>`).join('')}<button data-d="0">0</button><button class="wide" data-d="del">⌫ Borrar</button></div>
-      <button class="btn ghost" data-p="back">Volver</button>`;
-    card.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
-      const d = b.dataset.d; pinErr = false;
-      if (d === 'del') pin = pin.slice(0, -1); else if (pin.length < 4) pin += d;
-      if (pin.length === 4) { if (pin === '9773') view = 'clock'; else pinErr = true; pin = ''; }
-      render();
-    });
-    card.querySelector('[data-p="back"]').onclick = () => { view = 'data'; pin = ''; pinErr = false; render(); };
-  };
+  const close = () => { box.hidden = true; if (inGame && S.mode === 'panel') S.mode = 'world'; };
   const renderClock = () => {
     card.innerHTML = `<h2>🕒 Cambiar la hora</h2>
       <div style="text-align:center;font-size:46px;font-weight:900;margin:6px 0">${fmtTime(S.time)}</div>
@@ -5512,55 +5566,50 @@ function openProfile() {
       <button class="btn big orange" data-p="ok">✅ Listo</button>`;
     card.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { setClock(S.time + +b.dataset.c); render(); });
     card.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { setClock(+b.dataset.t); render(); });
-    card.querySelector('[data-p="ok"]').onclick = () => { view = 'data'; close(); };
+    card.querySelector('[data-p="ok"]').onclick = () => { view = 'menu'; render(); };
   };
-  const render = () => {
-    if (view === 'pin') return renderPin();
-    if (view === 'clock') return renderClock();
-    const f = FIELDS.find(x => x.k === cur);
-    const keys = !f ? '' : f.num
-      ? `<div class="kb num">${'123456789'.split('').map(k => `<button data-k="${k}">${k}</button>`).join('')}<button data-k="0">0</button><button class="wide" data-k="del">⌫ Borrar</button></div>`
-      : `<div class="kb">${KB_LETTERS.map(k => `<button data-k="${k}">${k}</button>`).join('')}<button class="wide" data-k=" ">␣ Espacio</button><button class="wide" data-k="del">⌫ Borrar</button></div>`;
-    card.innerHTML = `<h2>⚙️ Mis datos</h2>
-      ${FIELDS.map(x => `<div class="field"><label>${x.label}</label><div class="box ${cur === x.k ? 'on' : ''}" data-f="${x.k}">${v[x.k]}${v[x.k] && x.unit ? x.unit : ''}</div></div>`).join('')}
-      <div class="heights" style="margin-top:6px">${HEIGHTS.map(h => `<button data-h="${h}" class="${+v.cm === Math.round(h * 100) ? 'sel' : ''}">${fmtH(h)}</button>`).join('')}</div>
-      ${keys}
-      ${err ? `<div class="info bad">${err}</div>` : ''}
+  const renderTimer = () => {
+    const on = timerOn(), mins = th * 60 + tm;
+    card.innerHTML = `<h2>⏱️ Timer</h2>
+      <div class="info" style="text-align:center;font-size:18px">${on ? `Quedan <b>${fmtLeft(saved.timer.left)}</b> de juego` : 'El timer está apagado'}</div>
+      <p style="text-align:center;font-weight:800;margin:10px 0 0">Tiempo máximo de juego</p>
+      <div class="tstep"><button class="btn" data-h="-1">−</button><b>${th} h</b><button class="btn" data-h="1">+</button></div>
+      <div class="tstep"><button class="btn" data-m="-5">−</button><b>${tm} min</b><button class="btn" data-m="5">+</button></div>
+      <button class="btn big orange" data-p="set" ${mins > 0 ? '' : 'disabled'}>▶️ Poner el timer</button>
+      ${on ? '<button class="btn purple" data-p="off">⏹️ Quitar el timer</button>' : ''}
+      <button class="btn ghost" data-p="back">Volver</button>`;
+    card.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { th = clamp(th + +b.dataset.h, 0, 12); render(); });
+    card.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { tm = (tm + +b.dataset.m + 60) % 60; render(); });
+    card.querySelector('[data-p="set"]').onclick = () => { if (!mins) return; saved.timer = { left: mins * 60 }; persist(); view = 'menu'; render(); toast(`⏱️ Timer puesto: ${fmtLeft(mins * 60)}`); };
+    const off = card.querySelector('[data-p="off"]'); if (off) off.onclick = () => { saved.timer = null; persist(); render(); toast('⏱️ Timer quitado'); };
+    card.querySelector('[data-p="back"]').onclick = () => { view = 'menu'; render(); };
+  };
+  const renderMenu = () => {
+    card.innerHTML = `<h2>⚙️ Configuración</h2>
       ${inGame ? '<button class="btn purple" data-p="clock">🕒 Cambiar la hora</button>' : ''}
       <button class="btn ${sndOn() ? 'blue' : 'ghost'}" data-p="snd">${sndOn() ? '🔊 Sonidos: sí' : '🔇 Sonidos: no'}</button>
-      <button class="btn big orange" data-p="save">💾 Guardar</button>
-      <button class="btn ghost" data-p="cancel">Cancelar</button>
-      ${wipe ? `<div class="info bad" style="font-size:16px">¿Borrar el nombre, los apellidos, la edad, la altura y el registro del hotel?</div><div class="row"><button class="btn" data-p="wipeYes">✅ Sí, borrar</button><button class="btn ghost" data-p="wipeNo">❌ No</button></div>`
-        : '<button class="btn ghost" data-p="wipe" style="margin-top:14px">🗑️ Borrar mis datos</button>'}`;
-    card.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cur = b.dataset.f; err = ''; render(); speak(FIELDS.find(x => x.k === cur).say, 'mama'); });
-    card.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { v.cm = String(Math.round(+b.dataset.h * 100)); cur = null; render(); });
-    card.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-      const k = b.dataset.k;
-      if (k === 'del') v[cur] = v[cur].slice(0, -1);
-      else if (v[cur].length < f.max && !(k === ' ' && (!v[cur] || v[cur].endsWith(' ')))) v[cur] += k;
-      render();
-    });
-    card.querySelector('[data-p="save"]').onclick = () => {
-      const cm = +v.cm, age = +v.age;
-      if (!(cm >= 80 && cm <= 200)) { err = '📏 La altura tiene que estar entre 80 y 200 cm'; cur = 'cm'; render(); speak('Escribe cuánto mides', 'mama'); return; }
-      if (v.age && !(age >= 1 && age <= 99)) { err = 'La edad no es correcta'; cur = 'age'; render(); speak('Escribe tu edad', 'mama'); return; }
-      saved.name = v.name.trim(); saved.surname = v.surname.trim(); saved.age = v.age ? age : ''; saved.height = cm / 100;
-      persist(); showKidInfo(); if (S) S.height = saved.height;
-      close(); speak('Guardado', 'mama');
-    };
-    card.querySelector('[data-p="cancel"]').onclick = close;
-    const cb = card.querySelector('[data-p="clock"]'); if (cb) cb.onclick = () => { view = 'pin'; pin = ''; pinErr = false; render(); };
+      <button class="btn orange" data-p="timer">⏱️ Timer: ${timerOn() ? `quedan ${fmtLeft(saved.timer.left)}` : 'apagado'}</button>
+      ${wipe ? `<div class="info bad" style="font-size:16px">¿Borrar los nombres y el registro del hotel?</div><div class="row"><button class="btn" data-p="wipeYes">✅ Sí, borrar</button><button class="btn ghost" data-p="wipeNo">❌ No</button></div>`
+        : '<button class="btn ghost" data-p="wipe" style="margin-top:14px">🗑️ Borrar mis datos</button>'}
+      <button class="btn ghost" data-p="exit">Salir</button>`;
+    const cb = card.querySelector('[data-p="clock"]'); if (cb) cb.onclick = () => { view = 'clock'; render(); };
     card.querySelector('[data-p="snd"]').onclick = () => { saved.sound = !sndOn(); persist(); if (!saved.sound) sndStopAll(); else sfx.bip(); render(); };
-    const wb = card.querySelector('[data-p="wipe"]'); if (wb) wb.onclick = () => { wipe = true; render(); card.scrollTop = card.scrollHeight; };
+    card.querySelector('[data-p="timer"]').onclick = () => { view = 'timer'; render(); };
+    card.querySelector('[data-p="exit"]').onclick = close;
+    const wb = card.querySelector('[data-p="wipe"]'); if (wb) wb.onclick = () => { wipe = true; render(); };
     const wn = card.querySelector('[data-p="wipeNo"]'); if (wn) wn.onclick = () => { wipe = false; render(); };
     const wy = card.querySelector('[data-p="wipeYes"]'); if (wy) wy.onclick = () => {
-      saved.name = ''; saved.surname = ''; saved.age = ''; saved.height = 1.20; saved.hotel = null; persist(); showKidInfo(); if (S) S.height = saved.height;
+      saved.name = ''; saved.surname = ''; saved.age = ''; saved.hotel = null; persist(); showKidInfo();
       close(); speak('Datos borrados', 'mama');
     };
   };
-  const close = () => { box.hidden = true; if (inGame && S.mode === 'panel') S.mode = 'world'; };
+  const render = () => {
+    if (view === 'pin') return pinPad(card, { title: '🔒 Contraseña de Papá o Mamá', ok: () => { view = 'menu'; render(); }, back: close });
+    if (view === 'clock') return renderClock();
+    if (view === 'timer') return renderTimer();
+    renderMenu();
+  };
   render(); box.hidden = false; card.scrollTop = 0;
-  if (cur) speak(FIELDS[0].say, 'mama');
 }
 $('#btnCfg').onclick = () => openProfile();
 
@@ -5583,6 +5632,8 @@ const HEIGHTS = [1.00, 1.10, 1.20, 1.30, 1.40, 1.50];
 let last = performance.now(), gt = 0, titleCam = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; gt += dt;
+  timerTick(dt); lockCheck(dt);
+  if (LOCKED) { requestAnimationFrame(frame); return; } // juego parado por el TIMER
   try {
     if (!S) { // fondo animado detrás del título
       if (!cam) { cam = { x: CX, y: CY }; npcs = Array.from({ length: 40 }, () => makeNpc()); bubbles = []; A = { x: -999, y: -999 }; PA = { x: -999, y: -999 }; MA = { x: -999, y: -999 }; trail = [{ x: 0, y: 0 }]; }

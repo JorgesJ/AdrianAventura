@@ -84,6 +84,13 @@ details li{margin:4px 0}
 
 /* Mis datos */
 #profile{z-index:15}
+#lock{z-index:40;background:rgba(0,30,50,.92)}
+#lockCard h2{text-align:center;font-size:30px;line-height:1.2;color:#e63946}
+#timerWarn{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);z-index:35;background:#fff;border:4px solid #e63946;border-radius:18px;padding:12px 22px;font-size:26px;font-weight:900;color:#e63946;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:center;pointer-events:none}
+#timerWarn[hidden]{display:none}
+.tstep{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}
+.tstep b{min-width:110px;text-align:center;font-size:26px}
+.tstep .btn{width:64px;margin:0;font-size:24px;padding-left:0;padding-right:0}
 .field{display:flex;align-items:center;gap:8px;margin:6px 0}
 .field label{width:92px;font-weight:800;font-size:15px}
 .field .box{flex:1;min-height:44px;border:3px solid #ccd;border-radius:12px;background:#fff;padding:6px 10px;font-size:22px;font-weight:900;letter-spacing:1px;cursor:pointer;word-break:break-all}

@@ -844,11 +844,21 @@ function collide(o) {
   }
   for (const t of trees) { const dx = o.x - t.x, dy = o.y - t.y, dd = Math.hypot(dx, dy); if (dd < 12 && dd > 0) { o.x = t.x + dx / dd * 12; o.y = t.y + dy / dd * 12; } }
 }
+// Papá y Mamá siguen el rastro de Adrian a su mismo ritmo (sin tirones): no se paran a cada paso
+// y solo se giran cuando cambian claramente de dirección (antes temblaban)
 function followParent(P_, k, dt, ox) {
   const tp = trail[Math.max(0, trail.length - 1 - k)];
   const dx = tp.x + ox - P_.x, dy = tp.y - P_.y, m = Math.hypot(dx, dy);
-  P_.walk = m > 2;
-  if (m > 1) { const sp = Math.min(m, Math.max(150, m * 4) * dt); P_.x += dx / m * sp; P_.y += dy / m * sp; if (Math.abs(dx) > Math.abs(dy)) P_.face = dx < 0 ? 'left' : 'right'; else P_.face = dy < 0 ? 'up' : 'down'; }
+  const base = S.loc === 'hotel' ? walkSpeed() : 160;
+  let moved = false;
+  if (m > 1.5) {
+    const sp = Math.min(m, base * (m > 40 ? 1.6 : m > 20 ? 1.2 : 1) * dt); // si se queda atrás, aprieta un poco el paso
+    P_.x += dx / m * sp; P_.y += dy / m * sp; moved = sp > base * dt * .15;
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (m > 4) { if (ax > ay * 1.4) P_.face = dx < 0 ? 'left' : 'right'; else if (ay > ax * 1.4) P_.face = dy < 0 ? 'up' : 'down'; }
+  }
+  P_.walkT = moved ? .25 : Math.max(0, (P_.walkT || 0) - dt); // sigue con el paso un momento: no se para y arranca a cada rato
+  P_.walk = P_.walkT > 0;
 }
 function updateNpc(n, dt) {
   const a = nodes[n.a], b = nodes[n.b]; const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -2301,7 +2311,7 @@ function hotelRoute(to) {
   else if (S.harea === 'pool') { // se rodean las piscinas en las que no está ni va a entrar
     const tg = poolTarget(to);
     A.via = poolPath(A, tg, [POOL.big, POOL.kid].filter(r => !inRect(A, r) && !inRect(tg, r, 1)).map(r => [r[0], r[1], r[0] + r[2], r[1] + r[3]]));
-  }
+  } else A.via = poolPath(A, to); // NORMA: en todas las demás zonas (recepción, pasillo, habitación y las nuevas) se rodean los muebles
   A.target = A.via.shift();
 }
 // parque infantil: si un juego (o el banco, o un árbol) está en medio, se rodea por el lado más corto
@@ -2390,7 +2400,7 @@ function updateHotel(dt) {
   const mm = Math.hypot(mx, my); if (mm > 1) { mx /= mm; my /= mm; }
   A.walk = mm > .05;
   if (A.walk) {
-    const ox = A.x, oy = A.y, sp = S.harea === 'pool' ? poolSpeed() : 95; // por dentro se anda más despacio
+    const ox = A.x, oy = A.y, sp = S.harea === 'pool' ? poolSpeed() : walkSpeed(); // mismo ritmo en pantalla que en el parque de atracciones
     const d0 = A.target ? Math.hypot(A.target.x - A.x, A.target.y - A.y) : 0;
     A.x += mx * sp * dt; A.y += my * sp * dt; hotelCollide(A);
     if (A.target && Math.hypot(A.x - ox, A.y - oy) < sp * dt * .2) { // atascado: probar de lado
@@ -3334,7 +3344,9 @@ function poolWhoAsk(w, goal) {
     hotelRoute(goal);
   });
 }
-function poolSpeed() { const w = poolAt(A); return w === 'big' ? 50 : w === 'kid' ? 65 : A.run ? 165 : 95; }
+// andar: el mismo ritmo en pantalla que en el parque de atracciones (160 a zoom 1), en todas las zonas
+const walkSpeed = () => 160 / (HA[S.harea].zm || 1);
+function poolSpeed() { const w = poolAt(A); return w === 'big' ? 50 : w === 'kid' ? 65 : A.run ? walkSpeed() * 1.3 : walkSpeed(); } // corriendo, solo un poco más rápido
 function whistle() { tone(2950, .16, { type: 'square', vol: .06 }); tone(2950, .55, { type: 'square', vol: .06, when: .22 }); tone(3150, .55, { type: 'square', vol: .03, when: .22 }); }
 function poolUpdate(dt) {
   poolParents(dt);
@@ -5700,7 +5712,7 @@ function renderTitleBg(t) {
   const keep = S; S = fakeS; renderWorld(t); S = keep;
 }
 requestAnimationFrame(frame);
-if (location.hash === '#debug') window.DBG = { get S() { return S; }, get A() { return A; }, PLACES, openPlace, worldTap, startRide, startWC, startEat, goTo, endDay, enterHotel, loadArea, hotelGo, get hotelObjs() { return hotelObjs; }, saved, persist, newMorning, routinePopup, closeUpScene, setPijama, comedorAsk, enterBuffet, buffetDoor, enterPlayground, enterPool, setBanador, kidsAct, hotelWalkTo: w => hotelWalk(w) };
+if (location.hash === '#debug') window.DBG = { get S() { return S; }, get A() { return A; }, get PA() { return PA; }, get MA() { return MA; }, PLACES, openPlace, worldTap, startRide, startWC, startEat, goTo, endDay, enterHotel, loadArea, hotelGo, get hotelObjs() { return hotelObjs; }, saved, persist, newMorning, routinePopup, closeUpScene, setPijama, comedorAsk, enterBuffet, buffetDoor, enterPlayground, enterPool, setBanador, kidsAct, hotelWalkTo: w => hotelWalk(w) };
 
 // Evitar zoom / scroll en iOS
 document.addEventListener('gesturestart', e => e.preventDefault());

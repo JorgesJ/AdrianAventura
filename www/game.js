@@ -2457,7 +2457,7 @@ function renderHotel(t) {
   ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#7a4b00'; ctx.lineWidth = 1;
   const my = A.y - 46 + Math.sin(t * 5) * 2; poly(ctx, [A.x - 4, my, A.x + 4, my, A.x, my + 6]); ctx.stroke();
   if (A.hgoal) { ctx.strokeStyle = 'rgba(255,210,63,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(A.hgoal.spot.x, A.hgoal.spot.y, 12 + Math.sin(t * 6) * 2, 6, 0, 0, TAU); ctx.stroke(); }
-  { const DL = dayLight(); if ((S.harea === 'kids' || S.harea === 'pool') && (DL.dark > .01 || DL.warm > .01)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(255,120,40,${.16 * DL.warm})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = `rgba(6,12,45,${DL.dark})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } else if (DL.dark > .01) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(40,20,10,${DL.dark * .35})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = `rgba(255,160,60,${DL.dark * .12})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } }
+  { const DL = dayLight(); if ((S.harea === 'kids' || S.harea === 'pool') && (DL.dark > .01 || DL.warm > .01)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(255,120,40,${.16 * DL.warm})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = `rgba(6,12,45,${DL.dark})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } if (S.harea === 'kids') kidsLights(ctx, t); else if (DL.dark > .01) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(40,20,10,${DL.dark * .35})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = `rgba(255,160,60,${DL.dark * .12})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } }
   hotelObjs.forEach(o => { if (!o.label || !o.hit || o.label.length < 3 || o.nolabel) return; const [x, y, w] = o.hit; ctx.save(); ctx.translate(x + w / 2, y - 2); ctx.scale(1 / ZM, 1 / ZM); label(ctx, 0, 0, o.label, '#6a4c93', ''); ctx.restore(); });
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawPlateHUD();
@@ -5486,58 +5486,219 @@ function kidsAct(id) {
   whoPanel('⚖️', '¿Con quién subes al balancín?', ['papa', 'mama'], id => seesawPlay(eq, id === 'papa' ? PAPA : MAMA));
 }
 
-// vista desde arriba del parque infantil
+// vista desde arriba del parque infantil (con el detalle de la zona de piscinas: sombras abajo a la derecha, brillos, texturas)
+const KIDS_FLOORS = [[95, 92, 110, 62], [280, 70, 120, 72], [465, 92, 110, 58], [85, 240, 345, 64], [505, 252, 110, 50]]; // suelo de goma de cada juego
+const KIDS_LAMPS = [[343, 120], [417, 120], [60, 226], [700, 226]]; // farolas
+const KIDS_BINS = [[338, 176], [440, 232], [612, 228]]; // papeleras
+const KIDS_FOUNT = { x: 680, y: 172 }; // fuente para beber
 function kidsBack(c, t) {
   const ar = HA.kids, W = ar.w, H = ar.h, WH = ar.wallH;
-  c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH); c.fillStyle = '#d9c7a7'; c.fillRect(0, -6, W, 6); // fachada del hotel
-  for (let x = 30; x < W - 40; x += 90) { if (x > 300 && x < 420) continue; c.fillStyle = '#fff'; c.fillRect(x, -58, 44, 30); c.fillStyle = '#9fd8f5'; c.fillRect(x + 2, -56, 40, 26); }
-  c.fillStyle = '#6c757d'; c.fillRect(348, -60, 64, 60); c.fillStyle = 'rgba(160,210,240,.9)'; c.fillRect(351, -57, 28, 57); c.fillRect(381, -57, 28, 57); // puerta de cristal
-  c.fillStyle = '#1d3557'; rr(c, 336, -72, 88, 11, 3); text(c, 'HOTEL JAIME I', 380, -66.5, 6.5, '#ffd166');
-  c.fillStyle = '#7cc46a'; c.fillRect(0, 0, W, H); c.fillStyle = '#74bd62'; for (let y = 0; y < H; y += 40) c.fillRect(0, y, W, 20); // césped
-  c.fillStyle = '#d9c7a7'; c.fillRect(355, 0, 50, 200); c.fillRect(40, 190, 680, 26); // caminos
-  c.fillStyle = '#e07a5f'; [[95, 92, 110, 62], [280, 70, 120, 72], [465, 92, 110, 58], [85, 240, 345, 64], [505, 252, 110, 50]].forEach(([x, y, w, h]) => rr(c, x, y, w, h, 8)); // suelo de goma
-  c.fillStyle = '#8d5524'; rr(c, 328, 298, 104, 60, 4); c.fillStyle = '#f2d49b'; rr(c, 332, 302, 96, 52, 3); // arenero
-  c.fillStyle = '#6b4226'; c.fillRect(BENCH.x, BENCH.y - 12, 50, 7); // respaldo del banco
-  c.fillStyle = '#fff'; for (let x = 0; x <= W; x += 16) c.fillRect(x - 1, H - 12, 2, 12); c.fillRect(0, H - 10, W, 2); c.fillRect(0, H - 5, W, 2); // valla
-  for (let y = 0; y < H; y += 16) { c.fillRect(-2, y, 2, 12); c.fillRect(W, y, 2, 12); }
+  // fachada del hotel: ventanas con marco y reflejo, apliques y puerta de cristal
+  c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH); c.fillStyle = '#e9dcc3'; c.fillRect(0, -WH, W, 6); c.fillStyle = '#d9c7a7'; c.fillRect(0, -8, W, 8);
+  for (let x = 30; x < W - 40; x += 90) {
+    if (x > 300 && x < 420) continue;
+    c.fillStyle = '#fff'; c.fillRect(x - 2, -60, 48, 34); c.fillStyle = '#9fd8f5'; c.fillRect(x + 1, -57, 42, 28);
+    c.fillStyle = 'rgba(255,255,255,.45)'; poly(c, [x + 1, -40, x + 16, -57, x + 24, -57, x + 1, -33]); c.fillStyle = '#fff'; c.fillRect(x + 21, -57, 2, 28);
+    c.fillStyle = '#d9c7a7'; c.fillRect(x - 4, -26, 52, 3);
+  }
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(346, -62, 68, 62); c.fillStyle = '#6c757d'; c.fillRect(348, -60, 64, 60);
+  c.fillStyle = 'rgba(160,210,240,.9)'; c.fillRect(351, -57, 28, 57); c.fillRect(381, -57, 28, 57); c.fillStyle = 'rgba(255,255,255,.4)'; poly(c, [351, -30, 370, -57, 376, -57, 351, -22]); poly(c, [381, -30, 400, -57, 406, -57, 381, -22]);
+  c.fillStyle = '#adb5bd'; c.fillRect(375, -34, 2, 10); c.fillRect(383, -34, 2, 10); // tiradores
+  c.fillStyle = '#1d3557'; rr(c, 336, -73, 88, 11, 3); text(c, 'HOTEL JAIME I', 380, -67.5, 6.5, '#ffd166');
+  [310, 450].forEach(x => { c.fillStyle = '#495057'; c.fillRect(x - 2, -52, 4, 8); c.fillStyle = 'rgba(255,214,102,.75)'; circ(c, x, -54, 3); }); // apliques
+  // césped con franjas y matitas
+  c.fillStyle = '#7cc46a'; c.fillRect(0, 0, W, H); c.fillStyle = '#74bd62'; for (let y = 0; y < H; y += 40) c.fillRect(0, y, W, 20);
+  c.strokeStyle = '#5fa34d'; c.lineWidth = .8; for (let i = 0; i < 140; i++) { const x = (i * 97) % W, y = (i * 57) % (H - 14); line(c, x, y, x - 1.5, y - 3); line(c, x, y, x + 1.5, y - 3); }
+  // jardineras con flores junto a la fachada
+  [[20, 300], [440, 300]].forEach(([x, w]) => { c.fillStyle = '#8d6e63'; c.fillRect(x, 0, w, 10); c.fillStyle = '#6d4c41'; c.fillRect(x, 8, w, 3); for (let i = 0; i < w / 9; i++) { c.fillStyle = i % 2 ? '#4f8f3f' : '#5fa34d'; circ(c, x + 5 + i * 9, 1, 5); c.fillStyle = ['#ff6b6b', '#ffd166', '#f15bb5', '#fff'][i % 4]; circ(c, x + 5 + i * 9 + 1.5, -1.5, 1.6); } });
+  // caminos de tierra clara con bordillo y piedrecitas
+  const path = (x, y, w, h) => { c.fillStyle = '#c9b48f'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#e2d2b2'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(140,115,80,.35)'; for (let i = 0; i < w * h / 90; i++) circ(c, x + (i * 37) % w, y + (i * 23) % h, .7); };
+  path(355, 11, 50, 182); path(40, 190, 680, 26);
+  // suelo de goma: borde más oscuro, motitas de colores y brillo
+  KIDS_FLOORS.forEach(([x, y, w, h]) => {
+    c.fillStyle = '#b95a43'; rr(c, x - 2, y - 2, w + 4, h + 4, 9); c.fillStyle = '#e07a5f'; rr(c, x, y, w, h, 8);
+    for (let i = 0; i < w * h / 26; i++) { c.fillStyle = ['#c8644a', '#f19a80', '#ffd166', '#8ecae6'][i % 4]; c.fillRect(x + 3 + (i * 41) % (w - 6), y + 3 + (i * 29) % (h - 6), .9, .9); }
+    c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, x + 3, y + 3, w - 6, 5, 3);
+  });
+  // arenero: marco de tablones con esquinas, arena con huellas y ondas
+  c.fillStyle = SHADOW; c.fillRect(334, 356, 104, 6);
+  c.fillStyle = '#8d5524'; rr(c, 328, 298, 104, 60, 4); c.fillStyle = '#a0682f'; c.fillRect(328, 298, 104, 4); c.fillRect(328, 354, 104, 4);
+  c.strokeStyle = 'rgba(60,35,15,.45)'; c.lineWidth = .6; [360, 395].forEach(x => { line(c, x, 298, x, 302); line(c, x, 354, x, 358); });
+  c.fillStyle = '#f2d49b'; rr(c, 332, 302, 96, 52, 3); c.fillStyle = 'rgba(190,150,90,.35)'; for (let i = 0; i < 60; i++) circ(c, 335 + (i * 31) % 90, 305 + (i * 17) % 46, .8);
+  c.strokeStyle = 'rgba(200,160,100,.5)'; c.lineWidth = .7; [318, 330, 342].forEach(y => { c.beginPath(); c.moveTo(338, y); c.quadraticCurveTo(360, y - 3, 380, y); c.stroke(); });
+  c.fillStyle = '#6b4226'; [[328, 298], [428, 298], [328, 354], [428, 354]].forEach(([x, y]) => rr(c, x - 1, y - 1, 6, 6, 1));
+  // sombra del toldo del banco
+  c.fillStyle = 'rgba(40,30,10,.13)'; rr(c, BENCH.x - 4, BENCH.y - 10, 66, 34, 4);
+  // valla de madera blanca con punta, travesaños y sombra
+  c.fillStyle = SHADOW; c.fillRect(0, H - 2, W, 4);
+  for (let x = 0; x <= W; x += 12) { c.fillStyle = '#fff'; poly(c, [x - 2, H, x + 2, H, x + 2, H - 12, x, H - 14, x - 2, H - 12]); c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x + 1, H - 12, 1, 12); }
+  c.fillStyle = '#f1f3f5'; c.fillRect(0, H - 10, W, 2); c.fillRect(0, H - 5, W, 2);
+  for (let y = 0; y < H; y += 12) { c.fillStyle = '#fff'; c.fillRect(-2, y, 2, 10); c.fillRect(W, y, 2, 10); }
   c.fillStyle = '#5c4033'; c.fillRect(-10, H, W + 20, 8);
 }
+// cartel de madera en un poste, con el dibujo y el nombre del juego
+function kidsSign(c, x, y, emo, name) {
+  c.fillStyle = SHADOW; ell(c, x + 3, y + 1, 5, 1.6);
+  c.fillStyle = '#6b4226'; c.fillRect(x - 1.4, y - 26, 2.8, 26); c.fillStyle = '#8b5e3c'; c.fillRect(x - 1.4, y - 26, 1.1, 26);
+  const w = Math.max(48, name.length * 5.4 + 22);
+  c.fillStyle = '#6b4226'; rr(c, x - w / 2 - 1.2, y - 44, w + 2.4, 20, 3.5); c.fillStyle = '#f6e7c8'; rr(c, x - w / 2, y - 43, w, 18, 3);
+  c.fillStyle = 'rgba(0,0,0,.4)'; circ(c, x - w / 2 + 2.8, y - 34, .8); circ(c, x + w / 2 - 2.8, y - 34, .8); // clavos
+  emoji(c, emo, x - w / 2 + 10, y - 34, 11); text(c, name, x + 6, y - 34, 7.2, '#5c3d2e');
+}
+const kidsTube = (c, x1, y1, x2, y2, w, col, hi) => { c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = w; line(c, x1, y1, x2, y2); if (hi) { c.strokeStyle = hi; c.lineWidth = w * .3; line(c, x1 - w * .22, y1, x2 - w * .22, y2); } };
+// luces de las farolas al atardecer y de noche (se pintan encima de lo oscuro)
+function kidsLights(c, t) {
+  const DL = dayLight(), on = clamp(DL.dark / .5, 0, 1); if (on < .02) return;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  KIDS_LAMPS.forEach(([x, y]) => { const g = c.createRadialGradient(x, y - 46, 2, x, y - 20, 70); g.addColorStop(0, `rgba(255,190,90,${.45 * on})`); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; circ(c, x, y - 20, 70); });
+  c.restore();
+  KIDS_LAMPS.forEach(([x, y]) => { c.fillStyle = `rgba(255,235,170,${on})`; circ(c, x, y - 47, 3); });
+}
+function kidsDrink() { // beber en la fuente
+  A.face = 'up'; sfx.glu(); setTimeout(() => sfx.glu && sfx.glu(), 450);
+  S.lastDrink = S.time; S.bladder = clamp(S.bladder + 8, 0, 100); passTime(2);
+  say('adrian', 'Beber se acabó 💧');
+}
 function kidsObjs(o) {
-  const kid1 = S.kidLooks || (S.kidLooks = [randLook(true), randLook(true), randLook(true), randLook(true)]);
-  const play = (id, label, ask, hit, spot, block, ys, draw) => o.push({ id, label, ask, hit, spot, block, ys, act: () => kidsAct(id), draw });
+  if (!S.kidLooks || S.kidLooks.length < 9) S.kidLooks = Array.from({ length: 9 }, () => randLook(true));
+  const kid1 = S.kidLooks, MET = '#457b9d', MET2 = '#2f5f86', HI = '#8ec5e6';
+  const play = (id, label, ask, hit, spot, block, ys, draw) => o.push({ id, label, ask, hit, spot, block, ys, nolabel: true, act: () => kidsAct(id), draw });
+  // 🎠 COLUMPIO: estructura en A de tubos azules, dos asientos con cadenas; un niño se columpia
   play('columpio', '🎠 Columpio', '¿Ir al columpio?', [100, 48, 100, 90], { x: 150, y: 146 }, [108, 114, 84, 8], 122, (c, t) => {
-    c.strokeStyle = '#457b9d'; c.lineWidth = 2.6; c.lineCap = 'round';
-    [115, 185].forEach(x => { line(c, x - 6, 120, x, 62); line(c, x + 6, 120, x, 62); }); c.lineWidth = 3; line(c, 113, 62, 187, 62);
-    [[135, 0, null], [165, 1.7, kid1[0]]].forEach(([x, ph, L]) => { const a = L ? Math.sin(t * 2.3 + ph) * .5 : Math.sin(t * .8) * .06; c.save(); c.translate(x, 63); c.rotate(-a); c.strokeStyle = '#adb5bd'; c.lineWidth = .6; line(c, -5, 0, -5, 38); line(c, 5, 0, 5, 38); if (L) drawSeated(c, 0, 37, L, L.s, t, { arms: 'up' }); c.fillStyle = '#e63946'; c.fillRect(-7, 37, 14, 2.5); c.restore(); });
+    c.fillStyle = SHADOW; poly(c, [110, 122, 190, 122, 212, 138, 132, 138]);
+    [115, 185].forEach(x => { kidsTube(c, x + 7, 118, x, 62, 2.6, MET2); }); // patas de atrás
+    kidsTube(c, 113, 62, 187, 62, 3.4, MET, HI); // barra de arriba
+    [[135, 0, null], [165, 1.7, kid1[0]]].forEach(([x, ph, L]) => {
+      const a = L ? Math.sin(t * 2.3 + ph) * .5 : Math.sin(t * .8) * .06;
+      c.save(); c.translate(x, 63); c.rotate(-a);
+      c.strokeStyle = '#adb5bd'; c.lineWidth = .8; c.setLineDash([1.4, .7]); line(c, -5, 0, -5, 38); line(c, 5, 0, 5, 38); c.setLineDash([]); // cadenas con eslabones
+      if (L) drawSeated(c, 0, 37, L, L.s, t, { arms: 'up' });
+      c.fillStyle = '#9d0208'; rr(c, -7.5, 37, 15, 3, 1); c.fillStyle = '#e63946'; rr(c, -7, 36.4, 14, 2.4, 1); c.restore();
+    });
+    [115, 185].forEach(x => { kidsTube(c, x - 7, 122, x, 62, 3, MET, HI); c.fillStyle = '#6c757d'; ell(c, x - 7, 122, 3.4, 1.3); ell(c, x + 7, 118, 3, 1.1); c.fillStyle = '#adb5bd'; rr(c, x - 3, 59, 6, 6, 1.5); c.fillStyle = '#495057'; circ(c, x - 1.2, 61, .6); circ(c, x + 1.2, 63, .6); }); // patas de delante, anclajes y piezas con tornillos
+    kidsSign(c, 72, 152, '🎠', 'Columpio');
   });
-  play('tobogan', '🎢 Tobogán', '¿Ir al tobogán?', [282, 50, 116, 82], { x: 300, y: 146 }, [292, 112, 92, 12], 124, c => {
-    c.strokeStyle = '#6c757d'; c.lineWidth = 1.3; line(c, 296, 124, 296, 80); line(c, 304, 124, 304, 80); for (let y = 116; y > 82; y -= 7) line(c, 296, y, 304, y);
-    c.fillStyle = '#457b9d'; c.fillRect(294, 80, 22, 4);
-    c.lineCap = 'round'; c.strokeStyle = '#f4a261'; c.lineWidth = 7; c.beginPath(); c.moveTo(316, 82); c.quadraticCurveTo(345, 84, 360, 108); c.lineTo(384, 118); c.stroke(); c.strokeStyle = '#ffd166'; c.lineWidth = 4; c.stroke();
+  // 🎢 TOBOGÁN: escalera, plataforma con tejadillo y rampa amarilla; un niño sube y se tira
+  const sP = q => { if (q < .75) { const k = q / .75; return { x: (1 - k) * (1 - k) * 318 + 2 * (1 - k) * k * 347 + k * k * 362, y: (1 - k) * (1 - k) * 82 + 2 * (1 - k) * k * 84 + k * k * 108 }; } const k = (q - .75) / .25; return { x: lerp(362, 388, k), y: lerp(108, 118, k) }; };
+  play('tobogan', '🎢 Tobogán', '¿Ir al tobogán?', [282, 50, 116, 82], { x: 300, y: 146 }, [292, 112, 92, 12], 124, (c, t) => {
+    c.fillStyle = SHADOW; poly(c, [294, 124, 320, 124, 400, 132, 392, 140, 300, 134]);
+    kidsTube(c, 306, 124, 306, 80, 2, '#6c757d'); for (let y = 118; y > 82; y -= 6) { c.strokeStyle = '#ced4da'; c.lineWidth = 1.3; line(c, 296, y, 306, y); } // escalera
+    c.strokeStyle = '#8d99a6'; c.lineWidth = 1.5; [[316, 84], [362, 108]].forEach(([x, y]) => line(c, x, y + 2, x, y + 16 + (y > 100 ? 0 : 24))); // patas de la rampa
+    box3(c, 292, 78, 28, 8, 4, '#457b9d', '#2f5f86'); c.fillStyle = HI; c.fillRect(292, 74, 28, 1);
+    // rampa: borde oscuro, canal amarillo, brillo
+    c.lineCap = 'round'; c.lineJoin = 'round'; const rp = () => { c.beginPath(); for (let i = 0; i <= 30; i++) { const p = sP(i / 30); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } };
+    rp(); c.strokeStyle = '#d9a400'; c.lineWidth = 8; c.stroke(); rp(); c.strokeStyle = '#ffd166'; c.lineWidth = 5.6; c.stroke(); c.save(); c.translate(0, -1.6); rp(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; c.stroke(); c.restore();
+    // niño: sube, se sienta arriba, baja y vuelve andando
+    const L = kid1[4], k = t % 7;
+    if (k < 2.6) drawPerson(c, 301, lerp(124, 84, k / 2.6), L, t, true, 'up');
+    else if (k < 3.1) drawSeated(c, 318, 82, L, L.s, t, { arms: 'side' });
+    else if (k < 4.5) { const p = sP(Math.pow((k - 3.1) / 1.4, 1.3)); drawSeated(c, p.x, p.y - 1, L, L.s, t, { arms: 'up' }); }
+    else { const q = (k - 4.5) / 2.5; drawPerson(c, lerp(392, 296, q), 128 + Math.sin(q * Math.PI) * 6, L, t, true, 'left'); }
+    kidsTube(c, 296, 124, 296, 80, 2.2, '#8d99a6', '#e9ecef'); // larguero de delante
+    c.strokeStyle = MET; c.lineWidth = 1.2; line(c, 292, 66, 320, 66); [292, 320].forEach(x => line(c, x, 74, x, 58)); // barandilla
+    c.fillStyle = '#c1121f'; poly(c, [288, 58, 324, 58, 306, 46]); c.fillStyle = '#e63946'; poly(c, [290, 57, 322, 57, 306, 47]); // tejadillo
+    kidsSign(c, 262, 142, '🎢', 'Tobogán');
   });
+  // 🕸️ RED: pirámide de cuerdas rojas con palo azul y bola; un niño trepa
   play('red', '🕸️ Red', '¿Ir a la red de cuerda?', [470, 50, 100, 80], { x: 520, y: 146 }, [484, 114, 72, 8], 122, (c, t) => {
-    c.strokeStyle = '#f4a261'; c.lineWidth = .7; for (let i = 0; i <= 8; i++) line(c, 520, 64, 486 + i * 8.5, 120); for (let h = 8; h < 56; h += 8) { const q = h / 56; line(c, lerp(486, 520, q), 120 - h, lerp(554, 520, q), 120 - h); }
-    c.strokeStyle = '#8d5524'; c.lineWidth = 2.4; c.lineCap = 'round'; line(c, 486, 120, 520, 62); line(c, 554, 120, 520, 62);
+    const cx = 520, cy = 118, top = 58, rx = 36, ry = 8, N = 12;
+    c.fillStyle = SHADOW; ell(c, cx + 10, cy + 6, rx + 4, ry + 2);
+    const rim = a => ({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
+    const ropes = back => { for (let i = 0; i < N; i++) { const a = i / N * TAU, p = rim(a); if ((Math.sin(a) < 0) !== back) continue; c.strokeStyle = back ? '#9d0208' : '#d62828'; c.lineWidth = 1.1; line(c, cx, top, p.x, p.y); } };
+    const rings = back => { for (let h = 1; h < 5; h++) { const q = h / 5; c.strokeStyle = back ? '#9d0208' : '#d62828'; c.lineWidth = .9; c.beginPath(); c.ellipse(cx, lerp(top, cy, q), rx * q, ry * q, 0, back ? Math.PI : 0, back ? TAU : Math.PI); c.stroke(); } };
+    ropes(true); rings(true);
+    kidsTube(c, cx, cy + 2, cx, top - 6, 2.8, MET, HI); c.fillStyle = '#e63946'; circ(c, cx, top - 8, 3.2); c.fillStyle = 'rgba(255,255,255,.6)'; circ(c, cx - 1, top - 9, 1); // palo y bola
     const h = 22 + 18 * Math.sin(t * .6); drawPerson(c, 540 - h * .3, 120 - h, kid1[1], t, true, 'up');
+    ropes(false); rings(false);
+    c.strokeStyle = '#6c757d'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI); c.stroke(); // anillo de abajo
+    for (let i = 0; i < N; i++) { const p = rim(i / N * TAU); if (Math.sin(i / N * TAU) >= 0) { c.fillStyle = '#495057'; circ(c, p.x, p.y, 1.1); } } // anclajes
+    kidsSign(c, 452, 148, '🕸️', 'Red');
   });
-  play('tirolina', '🚡 Tirolina', '¿Ir a la tirolina?', [86, 196, 340, 100], { x: 118, y: 296 }, [100, 262, 32, 10], 272, c => {
-    c.strokeStyle = '#6c757d'; c.lineWidth = 2.6; c.lineCap = 'round'; line(c, 110, 268, 110, 200); line(c, 410, 262, 410, 208);
-    c.lineWidth = .6; line(c, 110, 202, 410, 210);
-    box3(c, 100, 262, 32, 10, 12, '#a0522d', '#8b4513');
-    c.strokeStyle = '#495057'; line(c, 140, 203, 140, 236); c.fillStyle = '#e63946'; ell(c, 140, 237, 6, 2);
+  // 🚡 TIROLINA: plataforma de madera con escalera, cable con tope y muelle, asiento redondo; un niño viaja y vuelve con el asiento
+  const zC = q => ({ x: lerp(110, 404, q), y: lerp(202, 210, q) + Math.sin(q * Math.PI) * 6 });
+  play('tirolina', '🚡 Tirolina', '¿Ir a la tirolina?', [86, 196, 340, 100], { x: 118, y: 296 }, [100, 262, 32, 10], 272, (c, t) => {
+    c.fillStyle = SHADOW; c.fillRect(112, 272, 300, 3); poly(c, [100, 272, 132, 272, 146, 282, 114, 282]);
+    kidsTube(c, 110, 268, 110, 198, 3.2, '#6b4226', '#a0682f'); kidsTube(c, 410, 262, 410, 204, 3.2, '#6b4226', '#a0682f'); // postes de madera
+    c.strokeStyle = '#495057'; c.lineWidth = .8; c.beginPath(); for (let i = 0; i <= 30; i++) { const p = zC(i / 30); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } c.stroke(); // cable
+    c.strokeStyle = '#adb5bd'; c.lineWidth = .9; for (let i = 0; i < 6; i++) { const x = 388 + i * 2.2; c.beginPath(); c.ellipse(x, 209, .9, 2.4, 0, 0, TAU); c.stroke(); } c.fillStyle = '#212529'; rr(c, 400, 205, 4, 8, 1); // muelle y tope
+    box3(c, 100, 262, 32, 10, 12, '#a0522d', '#8b4513'); c.strokeStyle = '#5c3d2e'; c.lineWidth = .5; for (let x = 104; x < 132; x += 5) line(c, x, 250, x, 260); // plataforma con tablas
+    c.strokeStyle = '#6b4226'; c.lineWidth = 1.2; for (let y = 268; y < 284; y += 4) line(c, 112, y, 122, y); // escalera
+    // viaje: va sentado en el asiento, choca con el tope y vuelve andando tirando del asiento
+    const L = kid1[7], k = t % 9; let q, riding = false, walkX = null;
+    if (k < 3) { q = .04 + .9 * Math.pow(k / 3, 1.6); riding = true; } else if (k < 3.8) { q = .94 - Math.abs(Math.sin((k - 3) * 6)) * .02 * (3.8 - k); riding = true; } else if (k < 8.4) { const w = (k - 3.8) / 4.6; q = lerp(.94, .04, w); walkX = zC(q).x - 6; } else { q = .04; }
+    const p = zC(q), sy = p.y + 34;
+    c.fillStyle = '#495057'; rr(c, p.x - 3, p.y - 2, 6, 4, 1); c.strokeStyle = '#6c757d'; c.lineWidth = .7; line(c, p.x, p.y + 2, p.x, sy); // polea y cuerda
+    if (riding) drawSeated(c, p.x, sy, L, L.s, t, { arms: 'up' });
+    c.fillStyle = '#9d0208'; ell(c, p.x, sy + .6, 6.5, 2.2); c.fillStyle = '#e63946'; ell(c, p.x, sy, 6, 1.8); // asiento redondo
+    if (walkX != null) { c.strokeStyle = 'rgba(80,80,80,.6)'; c.lineWidth = .4; line(c, p.x, sy, walkX, 290 - 12); drawPerson(c, walkX, 290, L, t, true, 'left'); }
+    if (k >= 8.4) drawPerson(c, 116, 262, L, t, false, 'right');
+    kidsSign(c, 64, 304, '🚡', 'Tirolina');
   });
+  // ⚖️ BALANCÍN: soporte azul, tabla de madera con asideros y asientos; dos niños juegan
   play('balancin', '⚖️ Balancín', '¿Ir al balancín?', [505, 236, 110, 60], { x: 560, y: 304 }, [512, 274, 96, 10], 286, (c, t) => {
-    const a = Math.sin(t * 1.4) * .12; c.fillStyle = '#457b9d'; poly(c, [553, 284, 567, 284, 562, 272, 558, 272]);
-    c.save(); c.translate(560, 274); c.rotate(-a); c.fillStyle = '#e9c46a'; rr(c, -46, -2, 92, 4, 1.5); c.fillStyle = '#e63946'; c.fillRect(-34, -9, 2, 7); c.fillRect(32, -9, 2, 7); c.restore();
+    const a = Math.sin(t * 1.4) * .14;
+    c.fillStyle = SHADOW; poly(c, [516, 286, 608, 286, 618, 292, 524, 292]);
+    c.fillStyle = '#2f5f86'; poly(c, [551, 286, 569, 286, 563, 272, 557, 272]); c.fillStyle = MET; poly(c, [552, 285, 566, 285, 562, 273, 558, 273]); c.fillStyle = '#adb5bd'; circ(c, 560, 273, 2); c.fillStyle = '#495057'; circ(c, 560, 273, .8);
+    [-40, 40].forEach(d => { c.fillStyle = '#343a40'; ell(c, 560 + d, 287, 4, 1.6); }); // ruedas de goma de los extremos
+    c.save(); c.translate(560, 273); c.rotate(-a);
+    c.fillStyle = '#8b5e3c'; rr(c, -47, -2.5, 94, 5, 1.5); c.fillStyle = '#c8955c'; rr(c, -47, -2.5, 94, 3, 1.5); c.strokeStyle = 'rgba(90,55,25,.35)'; c.lineWidth = .4; line(c, -44, -1, 44, -1);
+    [-1, 1].forEach(s => { c.fillStyle = '#9d0208'; rr(c, s * 40 - 7, -4.5, 14, 2.6, 1); c.strokeStyle = '#e63946'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(s * 32, -2); c.lineTo(s * 32, -10); c.lineTo(s * 28, -10); c.stroke(); });
+    c.restore();
+    [-1, 1].forEach((s, i) => { const L = kid1[5 + i], ang = -a, x = 560 + Math.cos(ang) * s * 40, y = 273 + Math.sin(ang) * s * 40; drawSeated(c, x, y - 3, L, L.s, t, { arms: 'side' }); });
+    kidsSign(c, 490, 304, '⚖️', 'Balancín');
   });
+  // 🏖️ ARENERO: un niño con su pala, cubo, rastrillo y un castillo con bandera
   play('arenero', '🏖️ Arenero', '¿Ir al arenero?', [326, 290, 108, 70], { x: 380, y: 374 }, [328, 298, 104, 60], 300, (c, t) => {
     drawSeated(c, 400, 336, kid1[2], kid1[2].s, t, { arms: 'dig', dig: t * 6 });
-    c.fillStyle = '#d4a373'; poly(c, [352, 330, 364, 330, 362, 320, 354, 320]); c.fillRect(353, 317, 2, 3); c.fillRect(357, 317, 2, 3); c.fillRect(361, 317, 2, 3);
-    c.fillStyle = '#4361ee'; poly(c, [368, 340, 376, 340, 377, 331, 367, 331]);
+    c.fillStyle = '#d4a373'; poly(c, [352, 330, 364, 330, 362, 320, 354, 320]); c.fillStyle = '#c08b5c'; c.fillRect(353, 317, 2, 3); c.fillRect(357, 317, 2, 3); c.fillRect(361, 317, 2, 3); c.fillStyle = '#6c757d'; c.fillRect(357.5, 308, .8, 9); c.fillStyle = '#e63946'; poly(c, [358.3, 308, 364, 310, 358.3, 312]); // castillo con bandera
+    c.fillStyle = '#3a0ca3'; poly(c, [367, 341, 377, 341, 378, 331, 366, 331]); c.fillStyle = '#4361ee'; poly(c, [368, 340, 376, 340, 377, 332, 367, 332]); c.strokeStyle = '#3a0ca3'; c.lineWidth = .6; c.beginPath(); c.arc(372, 332, 4, Math.PI, 0); c.stroke(); // cubo con asa
+    c.strokeStyle = '#f15bb5'; c.lineWidth = 1; line(c, 410, 318, 420, 312); for (let i = 0; i < 4; i++) line(c, 419 + i * .8 - 1.5, 311 + i * .5, 421 + i * .8 - 1.5, 314 + i * .5); // rastrillo
+    kidsSign(c, 300, 352, '🏖️', 'Arenero');
   });
-  o.push({ id: 'banco', block: [BENCH.x, BENCH.y, 50, 10], ys: BENCH.y + 14, draw(c) { box3(c, BENCH.x, BENCH.y, 50, 10, 6, '#8b5e3c', '#6b4226'); c.fillStyle = '#4a3020'; c.fillRect(BENCH.x + 3, BENCH.y + 10, 3, 4); c.fillRect(BENCH.x + 44, BENCH.y + 10, 3, 4); } });
-  [[40, 30], [720, 30], [30, 380], [600, 140]].forEach(([x, y], i) => o.push({ id: 'arbol' + i, block: [x - 6, y - 4, 12, 8], ys: y + 4, draw(c) { c.fillStyle = '#7a5230'; c.fillRect(x - 3, y - 18, 6, 20); c.fillStyle = '#4f8f3f'; circ(c, x, y - 30, 20); c.fillStyle = '#5fa34d'; circ(c, x - 6, y - 36, 12); } }));
+  // banco de Papá y Mamá (tablas y patas de hierro) con su toldo de rayas
+  o.push({ id: 'banco', block: [BENCH.x, BENCH.y, 50, 10], ys: BENCH.y + 14, draw(c) {
+    c.fillStyle = '#343a40'; [3, 44].forEach(dx => { c.fillRect(BENCH.x + dx, BENCH.y - 12, 3, 26); });
+    c.fillStyle = '#6b4226'; c.fillRect(BENCH.x, BENCH.y - 12, 50, 3); c.fillRect(BENCH.x, BENCH.y - 7, 50, 3); // respaldo
+    box3(c, BENCH.x, BENCH.y, 50, 10, 6, '#8b5e3c', '#6b4226'); c.strokeStyle = 'rgba(60,35,15,.4)'; c.lineWidth = .5; [3, 6.5].forEach(dy => line(c, BENCH.x, BENCH.y - 6 + dy, BENCH.x + 50, BENCH.y - 6 + dy));
+  } });
+  o.push({ id: 'toldo', ys: BENCH.y + 30, draw(c) {
+    const x0 = BENCH.x - 6, x1 = BENCH.x + 56, y0 = BENCH.y - 62;
+    [x0 + 2, x1 - 2].forEach(x => { kidsTube(c, x, BENCH.y + 16, x, y0 + 6, 1.8, '#6c757d', '#ced4da'); });
+    for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff' : '#f4a261'; c.fillRect(x0 + i * (x1 - x0) / 8, y0, (x1 - x0) / 8 + .3, 9); }
+    for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff' : '#f4a261'; c.beginPath(); c.arc(x0 + (i + .5) * (x1 - x0) / 8, y0 + 9, (x1 - x0) / 16, 0, Math.PI); c.fill(); } // flecos
+    c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x0, y0 + 6, x1 - x0, 3);
+  } });
+  // árboles con tronco sombreado y copa de 3 tonos
+  [[40, 30], [720, 30], [30, 380], [600, 140]].forEach(([x, y], i) => o.push({ id: 'arbol' + i, block: [x - 6, y - 4, 12, 8], ys: y + 4, draw(c) {
+    c.fillStyle = SHADOW; ell(c, x + 12, y + 3, 22, 6);
+    c.fillStyle = '#6b4226'; c.fillRect(x - 3, y - 18, 6, 21); c.fillStyle = '#8b5e3c'; c.fillRect(x - 3, y - 18, 2, 21);
+    c.fillStyle = '#3f7d3a'; circ(c, x + 3, y - 28, 20); c.fillStyle = '#4f8f3f'; circ(c, x - 2, y - 32, 18); c.fillStyle = '#5fa34d'; circ(c, x - 7, y - 37, 11); c.fillStyle = 'rgba(255,255,255,.12)'; circ(c, x - 9, y - 40, 5);
+  } }));
+  // farolas (se encienden al atardecer)
+  KIDS_LAMPS.forEach(([x, y], i) => o.push({ id: 'farola' + i, block: [x - 3, y - 2, 6, 4], ys: y + 2, draw(c) {
+    c.fillStyle = SHADOW; poly(c, [x, y, x + 2, y, x + 26, y + 14, x + 24, y + 14]);
+    c.fillStyle = '#264653'; rr(c, x - 3, y - 4, 6, 5, 1.5); kidsTube(c, x, y - 2, x, y - 42, 2.2, '#264653', '#4a7c8c');
+    c.fillStyle = '#264653'; poly(c, [x - 5, y - 42, x + 5, y - 42, x + 3, y - 52, x - 3, y - 52]); c.fillStyle = 'rgba(255,240,200,.85)'; poly(c, [x - 3.5, y - 43, x + 3.5, y - 43, x + 2.2, y - 50, x - 2.2, y - 50]); c.fillStyle = '#264653'; poly(c, [x - 6, y - 52, x + 6, y - 52, x, y - 57]);
+  } }));
+  // papeleras verdes con tapa
+  KIDS_BINS.forEach(([x, y], i) => o.push({ id: 'papelera' + i, block: [x - 4, y - 3, 8, 6], ys: y + 3, draw(c) {
+    c.fillStyle = SHADOW; ell(c, x + 4, y + 2, 7, 2.2);
+    c.fillStyle = '#2d6a4f'; rr(c, x - 4.5, y - 13, 9, 14, 1.5); c.fillStyle = '#40916c'; c.fillRect(x - 4.5, y - 13, 3, 14); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = .4; [-1.5, 1.5].forEach(d => line(c, x + d, y - 11, x + d, y));
+    c.fillStyle = '#1b4332'; ell(c, x, y - 13, 5.2, 1.8); c.fillStyle = '#e9ecef'; ell(c, x, y - 13.4, 3.4, .9);
+  } }));
+  // fuente para beber (un toque: "¿Beber agua?")
+  const F = KIDS_FOUNT;
+  o.push({ id: 'fuente', label: '💧 Fuente', ask: '¿Beber agua?', hit: [F.x - 12, F.y - 30, 24, 36], spot: { x: F.x, y: F.y + 14 }, block: [F.x - 7, F.y - 4, 14, 8], ys: F.y + 4, act: kidsDrink, draw(c, t) {
+    c.fillStyle = SHADOW; poly(c, [F.x - 6, F.y + 3, F.x + 7, F.y + 3, F.x + 22, F.y + 12, F.x + 9, F.y + 12]);
+    c.fillStyle = '#adb5bd'; rr(c, F.x - 7, F.y - 2, 14, 5, 1.5); c.fillStyle = '#ced4da'; rr(c, F.x - 4, F.y - 22, 8, 21, 1.5); c.fillStyle = '#e9ecef'; c.fillRect(F.x - 4, F.y - 22, 2.5, 21); // pie de piedra
+    c.fillStyle = '#8d99a6'; ell(c, F.x, F.y - 23, 8, 3); c.fillStyle = '#b8c0c8'; ell(c, F.x, F.y - 23.6, 7, 2.3); c.fillStyle = 'rgba(120,190,230,.8)'; ell(c, F.x, F.y - 23.4, 4.5, 1.4); // pila con agua
+    c.fillStyle = '#6c757d'; rr(c, F.x - 1, F.y - 28, 2, 5, .8);
+    c.strokeStyle = 'rgba(170,220,250,.85)'; c.lineWidth = .9; c.beginPath(); c.moveTo(F.x, F.y - 28); c.quadraticCurveTo(F.x + 4, F.y - 33, F.x + 5, F.y - 24); c.stroke(); // chorrito
+    for (let i = 0; i < 3; i++) { const q = (t * 1.5 + i / 3) % 1; c.fillStyle = 'rgba(255,255,255,.9)'; circ(c, F.x + 4 * q + Math.sin(q * 3) * .5, F.y - 28 - Math.sin(q * Math.PI) * 4 + q * 4, .5); }
+  } });
+  // niños que corren por el parque
   o.push({ id: 'corre', ys: 205, draw(c, t) { const a = t * .5, x = 250 + Math.cos(a) * 50, y = 205 + Math.sin(a) * 14; drawPerson(c, x, y, kid1[3], t, true, Math.sin(a) > 0 ? 'left' : 'right'); } });
+  o.push({ id: 'corre2', ys: 222, draw(c, t) { const a = t * .35, x = 560 + Math.sin(a) * 80; drawPerson(c, x, 222, kid1[8], t, true, Math.cos(a) > 0 ? 'right' : 'left'); } });
   o.push({ id: 'salida', label: '🏨 Hotel', ask: '¿Volver al hotel?', hit: [345, -66, 70, 76], spot: { x: 380, y: 22 }, act: exitPlayground });
 }
 

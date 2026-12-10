@@ -1006,6 +1006,25 @@ function openPlace(p, quiet) {
 function bindPanel(acts) {
   panelCard.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { const a = b.dataset.act; if (a === 'close') closePanel(); else if (acts[a]) acts[a](); });
 }
+/* VENTANA DE ELEGIR (formato único para todo lo nuevo): dibujo grande arriba, la pregunta centrada,
+   un botón grande por opción (con su dibujo o emoji) y "Ahora no" abajo. Mamá lee la pregunta y las opciones;
+   al elegir, Adrian dice lo que ha elegido. Las preguntas de sí o no usan "✅ Sí / ❌ No" (como hotelAsk).
+   opts: [{ id, label: '👨 Papá', cls: 'blue', icon: '<svg…>', style: 'background:…', say: 'Con Papá' }] */
+function choicePanel(emoji, q, opts, pick, o = {}) {
+  S.mode = 'panel'; askT = performance.now();
+  showPanel(`<div class="big-emoji">${emoji}</div><h2 style="text-align:center">${q}</h2>
+    ${opts.map(p => `<button class="btn big ${p.cls || ''}" style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:10px;${p.style || ''}" data-ch="${p.id}">${p.icon || ''}<span>${p.label}</span></button>`).join('')}
+    ${o.noCancel ? '' : `<button class="btn ghost" data-act="close">${o.cancel || 'Ahora no'}</button>`}`);
+  panelCard.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { const p = opts.find(x => x.id === b.dataset.ch); closePanel(); speak(p.say || p.label.replace(/^\S+\s+/, ''), 'adrian'); pick(p.id); });
+  bindPanel({});
+  speak(o.voice || q, 'mama');
+}
+// ¿con quién va? (mismos botones y frases siempre): solo, Papá, Mamá o los dos
+const WHO_OPTS = { solo: { id: 'solo', label: '🧒 Yo solo', say: 'Yo solo' }, papa: { id: 'papa', label: '👨 Con Papá', cls: 'blue', say: 'Con Papá' }, mama: { id: 'mama', label: '👩 Con Mamá', say: 'Con Mamá' }, ambos: { id: 'ambos', label: '👨‍👩‍👦 Con Papá y Mamá', cls: 'orange', say: 'Con Papá y Mamá' } };
+function whoPanel(emoji, q, ids, pick, o = {}) {
+  const opts = ids.map(i => WHO_OPTS[i]);
+  choicePanel(emoji, q, opts, pick, Object.assign({ voice: q + ' ' + opts.map(p => p.say).join('. ') }, o));
+}
 function rideCard(p, again) {
   const z = ZONE[p.zone], h = S.height;
   const okAdult = h >= p.minA; // Adrian siempre sube con Papá y Mamá
@@ -2375,8 +2394,8 @@ function renderHotel(t) {
   hotelObjs.forEach(o => { if (o.draw) list.push({ y: o.ys, f: () => o.draw(ctx, t) }); });
   if (S.harea === 'lobby') list.push({ y: 62, f: () => drawPerson(ctx, 120, 62, RECEP, t, false, 'down') });
   const pool = S.harea === 'pool'; // en las piscinas, Papá y Mamá están tumbados en las tumbonas
-  list.push({ y: PA.y, f: () => pool ? drawLying(ctx, PA.x, PA.y, PAPA, t) : drawPerson(ctx, PA.x, PA.y, PAPA, t, PA.walk, PA.face) });
-  list.push({ y: MA.y, f: () => pool ? drawLying(ctx, MA.x, MA.y, MAMA, t) : drawPerson(ctx, MA.x, MA.y, MAMA, t, MA.walk, MA.face) });
+  list.push({ y: PA.y, f: () => pool ? drawPoolBody(ctx, PA, PAPA, t) : drawPerson(ctx, PA.x, PA.y, PAPA, t, PA.walk, PA.face) });
+  list.push({ y: MA.y, f: () => pool ? drawPoolBody(ctx, MA, MAMA, t) : drawPerson(ctx, MA.x, MA.y, MAMA, t, MA.walk, MA.face) });
   list.push({ y: A.y, f: () => { if (pool) drawPoolAdrian(ctx, t); else drawPerson(ctx, A.x, A.y, ADRIAN, t, A.walk, A.face); if (S.harea === 'buffet' && S.trayHeld) drawHandTray(ctx); } });
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#7a4b00'; ctx.lineWidth = 1;
@@ -2656,15 +2675,9 @@ function tvScene() {
 }
 // armario: elegir qué ponerse (lo que no lleva puesto): vestirse, pijama o bañador
 function wardrobeMenu() {
-  S.mode = 'panel';
   const now = S.pijama ? 'pijama' : S.banador ? 'banador' : 'ropa';
-  const opts = [['ropa', '👕 Vestirse'], ['pijama', '🛌 Ponerse el pijama'], ['banador', '🩳 Ponerse el bañador']].filter(o => o[0] !== now);
-  showPanel(`<div class="big-emoji">👕</div><h2 style="text-align:center">¿Qué te pones?</h2>
-    ${opts.map(o => `<button class="btn big" style="font-size:21px" data-w="${o[0]}">${o[1]}</button>`).join('')}
-    <button class="btn ghost" data-act="close">Nada</button>`);
-  panelCard.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const k = b.dataset.w; speak(opts.find(o => o[0] === k)[1].slice(3), 'adrian'); closePanel(); wardrobeScene(k); });
-  bindPanel({});
-  speak('¿Qué te pones?', 'mama');
+  const opts = [{ id: 'ropa', label: '👕 Vestirse' }, { id: 'pijama', label: '🛌 Ponerse el pijama' }, { id: 'banador', label: '🩳 Ponerse el bañador' }].filter(o => o.id !== now);
+  choicePanel('👕', '¿Qué te pones?', opts, k => wardrobeScene(k), { voice: '¿Qué te pones? ' + opts.map(o => o.label.slice(3)).join('. ') });
 }
 function wardrobeScene(kind) {
   if (!kind) kind = S.pijama ? 'ropa' : 'pijama';
@@ -3197,50 +3210,88 @@ function exitPlayground() { sfx.door(); loadArea('lobby', 0, { x: 130, y: 262 },
 /* ---------- PISCINAS del hotel (Fase 4, segunda parte: primera entrega) ----------
    Puerta en recepción → zona 'pool' (al aire libre, de 10:00 a 19:00). Hay que ir en bañador (armario de la habitación).
    Al llegar, Mamá le pone crema solar. Antes de meterse en el agua hay que ducharse (lo dice el socorrista).
-   Piscina grande (Adrian nada solo, sin manguitos) y piscina infantil (40 cm) con seta y chorros de agua.
-   Papá y Mamá se tumban en las tumbonas. Si Adrian corre cerca del agua, el socorrista pita: "No se corre".
-   Se anda igual que en el resto del hotel (doble toque); en el agua va más despacio. */
+   Piscina grande: Adrian sabe nadar pero NUNCA va solo: se pregunta con Papá, con Mamá o con los dos.
+   Piscina infantil (40 cm) con seta y chorros: se pregunta solo, con Papá, con Mamá o con los dos.
+   Quien le acompaña se mete en el agua a su lado; el otro se queda tumbado en la tumbona.
+   Si Adrian corre cerca del agua, el socorrista pita: "No se corre". Se anda con doble toque; en el agua va más despacio.
+   Luz del sol desde arriba a la izquierda: las sombras caen abajo a la derecha. */
 const poolOpen = () => S.time >= 600 && S.time < 1140;
 const POOL = { big: [60, 150, 460, 230], kid: [600, 262, 220, 140], seta: { x: 710, y: 332 } }; // [x, y, ancho, fondo]: 17,7 × 8,8 m y 8,5 × 5,4 m
 const POOL_SHOWERS = [{ id: 'ducha1', x: 300, y: 112 }, { id: 'ducha2', x: 596, y: 222 }];
-const POOL_TUMB = { pa: { x: 640, y: 452 }, ma: { x: 705, y: 452 } }; // tumbonas de Papá y Mamá (2 × 0,7 m)
+const POOL_TUMB = { papa: { x: 640, y: 452 }, mama: { x: 705, y: 452 } }; // tumbonas de Papá y Mamá (2 × 0,7 m)
 const inRect = (p, r, m = 0) => p.x > r[0] - m && p.x < r[0] + r[2] + m && p.y > r[1] - m && p.y < r[1] + r[3] + m;
 const poolAt = p => inRect(p, POOL.big) ? 'big' : inRect(p, POOL.kid) ? 'kid' : null;
 const waterDist = p => Math.min(...[POOL.big, POOL.kid].map(r => Math.hypot(Math.max(r[0] - p.x, 0, p.x - r[0] - r[2]), Math.max(r[1] - p.y, 0, p.y - r[1] - r[3]))));
-function poolParents() { PA.x = POOL_TUMB.pa.x + 26; PA.y = POOL_TUMB.pa.y + 9; MA.x = POOL_TUMB.ma.x + 26; MA.y = POOL_TUMB.ma.y + 9; PA.walk = MA.walk = false; }
+const SHADOW = 'rgba(40,30,10,.16)';
+// Papá y Mamá: tumbados en su tumbona, o con Adrian en el agua si le acompañan (S.poolWith = { pool, who: ['papa', 'mama'] })
+function poolParents(dt = 0, reset = false) {
+  [[PA, 'papa'], [MA, 'mama']].forEach(([P, key]) => {
+    const home = { x: POOL_TUMB[key].x + 26, y: POOL_TUMB[key].y + 9 };
+    const comp = S.poolWith && S.poolWith.who.includes(key);
+    if (reset || (!comp && P.lying)) { P.lying = true; P.x = home.x; P.y = home.y; P.walk = false; P.face = 'down'; return; }
+    let tx = home.x, ty = home.y;
+    if (comp) { const off = S.poolWith.who.length === 2 ? (key === 'papa' ? -20 : 20) : 20; tx = A.x + off; ty = A.y + 6; P.lying = false; }
+    const dx = tx - P.x, dy = ty - P.y, m = Math.hypot(dx, dy), w = poolAt(P), sp = w === 'big' ? 55 : w === 'kid' ? 70 : 120;
+    if (!comp && m < 4) { P.lying = true; P.x = home.x; P.y = home.y; P.walk = false; return; }
+    P.walk = m > 6;
+    if (P.walk && dt) { const k = Math.min(m, sp * dt) / m; P.x += dx * k; P.y += dy * k; P.face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); }
+    else if (!P.walk) P.face = A.face;
+  });
+}
 function enterPool() {
   if (!saved.hotel) { say('mama', 'Primero hay que ir a recepción'); return; }
   if (!poolOpen()) { say('mama', S.time < 600 ? 'La piscina está cerrada. Abre a las diez.' : 'La piscina está cerrada. Abre mañana.'); return; }
   if (!S.banador) { say('mama', 'Primero hay que ponerse el bañador. Está en el armario de la habitación.'); return; }
   sfx.door();
   loadArea('pool', 0, { x: 450, y: 30 }, [0, -1]);
-  S.showered = false; S.setaSaid = false; S.whistleT = 0; A.run = false; poolParents(); S.birdT = S.t + 3;
+  S.showered = false; S.setaSaid = false; S.whistleT = 0; S.poolWith = null; A.run = false; poolParents(0, true); S.birdT = S.t + 3;
   say('mama', 'Primero, crema solar. Así el sol no te quema.');
   creamScene();
 }
-function exitPool() { sfx.door(); A.run = false; loadArea('lobby', 0, { x: 520, y: 262 }, [0, 1]); }
-// ¿a dónde va? Si va al agua sin ducharse, se para en el borde. Si va lejos por fuera del agua, corre.
+function exitPool() { sfx.door(); A.run = false; S.poolWith = null; PA.lying = MA.lying = false; loadArea('lobby', 0, { x: 520, y: 262 }, [0, 1]); }
+// punto del borde por donde entraría al agua (se para un poco antes)
+function poolEdge(to) {
+  let best = null;
+  [POOL.big, POOL.kid].forEach(r => { const k = segHitsRect(A.x, A.y, to.x, to.y, [r[0], r[1], r[0] + r[2], r[1] + r[3]]); if (k != null && (best == null || k < best)) best = k; });
+  const k = Math.max(0, (best == null ? 1 : best) - 14 / (Math.hypot(to.x - A.x, to.y - A.y) || 1));
+  return { x: A.x + (to.x - A.x) * k, y: A.y + (to.y - A.y) * k };
+}
+// ¿a dónde va? Sin ducharse no entra al agua. Para entrar hay que decir con quién va. Si va lejos por fuera del agua, corre.
 function poolTarget(to) {
-  if (poolAt(to) && !S.showered && !poolAt(A)) {
-    let best = null;
-    [POOL.big, POOL.kid].forEach(r => { const k = segHitsRect(A.x, A.y, to.x, to.y, [r[0], r[1], r[0] + r[2], r[1] + r[3]]); if (k != null && (best == null || k < best)) best = k; });
-    const k = Math.max(0, (best == null ? 1 : best) - 14 / (Math.hypot(to.x - A.x, to.y - A.y) || 1));
-    to = { x: A.x + (to.x - A.x) * k, y: A.y + (to.y - A.y) * k };
-    say('socorrista', 'Antes de bañarse hay que ducharse.');
+  const w = poolAt(to);
+  if (w && !poolAt(A)) {
+    if (!S.showered) { to = poolEdge(to); say('socorrista', 'Antes de bañarse hay que ducharse.'); }
+    else if (!S.poolWith || S.poolWith.pool !== w) {
+      const goal = to; to = poolEdge(to);
+      if (w === 'big') say('socorrista', 'Los niños no pueden nadar solos.');
+      A.hgoal = { spot: to, act: () => poolWhoAsk(w, goal) };
+    }
   }
   A.run = !poolAt(A) && !poolAt(to) && Math.hypot(to.x - A.x, to.y - A.y) > 170;
   return to;
 }
+// con quién va: a la grande nunca solo; a la infantil, también solo
+function poolWhoAsk(w, goal) {
+  const big = w === 'big';
+  whoPanel(big ? '🏊' : '💦', big ? '¿Con quién vas a la piscina grande?' : '¿Con quién vas a la piscina pequeña?', big ? ['papa', 'mama', 'ambos'] : ['solo', 'papa', 'mama', 'ambos'], id => {
+    const who = id === 'ambos' ? ['papa', 'mama'] : id === 'solo' ? [] : [id];
+    S.poolWith = { pool: w, who };
+    if (!who.length) say('mama', 'Vale. Te miramos desde la tumbona.');
+    else say(who.length === 2 ? 'mama' : who[0], who.length === 2 ? '¡Vamos! Nos bañamos contigo.' : '¡Vamos! Me baño contigo.');
+    hotelRoute(goal);
+  });
+}
 function poolSpeed() { const w = poolAt(A); return w === 'big' ? 50 : w === 'kid' ? 65 : A.run ? 165 : 95; }
 function whistle() { tone(2950, .16, { type: 'square', vol: .06 }); tone(2950, .55, { type: 'square', vol: .06, when: .22 }); tone(3150, .55, { type: 'square', vol: .03, when: .22 }); }
 function poolUpdate(dt) {
-  poolParents();
+  poolParents(dt);
   if (S.mode === 'world' && S.time >= 1140) { say('socorrista', 'La piscina cierra. Hay que salir del agua.'); exitPool(); return; }
   if (A.run && A.walk && waterDist(A) < 26 && S.t > (S.whistleT || 0)) { // corre por el borde: el socorrista pita
     whistle(); S.whistleT = S.t + 6; A.run = false;
     say('socorrista', '¡No se corre en la piscina! Hay que andar despacio.');
   }
   const w = poolAt(A);
+  if (!w && S.poolWith && waterDist(A) > 30 && !(A.hgoal && A.hgoal.act)) S.poolWith = null; // sale del agua: los papás vuelven a la tumbona
   if (w) {
     S.joy = clamp(S.joy + dt * .6, 0, 100);
     if (A.walk && Math.random() < dt * 1.1) sfx.splash(.22);
@@ -3251,130 +3302,241 @@ function poolUpdate(dt) {
   }
   if (S.t > (S.birdT || 0)) { S.birdT = S.t + rnd(12, 22); if (!dayLight().night) sfx.birds(); }
 }
-// persona tumbada boca arriba en la tumbona (la cabeza a la izquierda)
+
+/* --- dibujo de las personas en la piscina --- */
+// tumbado boca arriba (la cabeza a la izquierda), respirando despacio; los adultos con gafas de sol
 function drawLying(c, x, y, L, t) {
   c.save(); c.translate(x + 20 * L.s, y - 3); c.rotate(-Math.PI / 2);
-  drawPerson(c, 0, 0, Object.assign({}, L, { ph: 0 }), t, false, 'down'); c.restore();
+  c.scale(1, 1 + Math.sin(t * 1.3 + L.ph) * .012);
+  drawPerson(c, 0, 0, Object.assign({}, L, { ph: 0 }), t, false, 'down');
+  if (L.s > .95) { c.save(); c.scale(L.s, L.s); c.translate(0, -34.5); c.fillStyle = '#1b1b1b'; rr(c, -6.6, -2.8, 5.4, 3.4, 1.4); rr(c, 1.2, -2.8, 5.4, 3.4, 1.4); c.fillRect(-1.4, -2, 2.8, .8); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-5.8, -2.4, 1.6, .7); c.fillRect(2, -2.4, 1.6, .7); c.restore(); }
+  c.restore();
 }
-// nadando: solo se ve la cabeza y los brazos; ondas alrededor y el cuerpo borroso bajo el agua
+// nadando (vista desde arriba en 3/4): cabeza y brazos fuera; cuerpo y piernas que patalean, vistos a través del agua
 function drawSwimmer(c, x, y, L, t, moving, face) {
-  const s = L.s;
+  const s = L.s, ph = L.ph || 0, dir = face === 'left' ? -1 : face === 'right' ? 1 : 0, vdir = face === 'up' ? -1 : face === 'down' ? 1 : 0;
   c.save(); c.translate(x, y);
-  for (let i = 0; i < 2; i++) { const k = ((t * .8 + i * .5) % 1); c.strokeStyle = `rgba(255,255,255,${.5 * (1 - k)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(0, -6 * s, (8 + k * 12) * s, (3 + k * 4) * s, 0, 0, TAU); c.stroke(); }
-  c.fillStyle = 'rgba(0,60,110,.18)'; ell(c, 0, 2 * s, 7 * s, 10 * s); // cuerpo bajo el agua
-  if (L.trunks) { c.fillStyle = L.trunks; c.globalAlpha = .35; rr(c, -5 * s, 4 * s, 10 * s, 5 * s, 2 * s); c.globalAlpha = 1; }
-  c.lineCap = 'round'; c.strokeStyle = L.skin; c.lineWidth = 3.2 * s;
-  if (moving) { const a = Math.sin(t * 7 + L.ph); line(c, -6 * s, -6 * s, -10 * s, (-6 - 9 * Math.max(0, a)) * s); line(c, 6 * s, -6 * s, 10 * s, (-6 - 9 * Math.max(0, -a)) * s); } // brazadas
-  else { const a = Math.sin(t * 4 + L.ph) * 2; line(c, -6 * s, -5 * s, (-11 + a) * s, -4 * s); line(c, 6 * s, -5 * s, (11 - a) * s, -4 * s); } // flotando
-  c.translate(0, -14 * s); c.scale(s, s); drawHeadAt(c, L, face || 'down'); c.restore();
-  c.fillStyle = 'rgba(110,200,240,.55)'; ell(c, x, y - 5 * s, 9 * s, 3 * s); // el agua tapa el cuello
+  // estela y ondas
+  if (moving) { c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = .9; for (let i = 1; i <= 3; i++) { const bx = -dir * i * 7 * s, by = -vdir * i * 5 * s - 6 * s; c.beginPath(); c.moveTo(bx - (vdir ? 6 : 3) * i * s * .6, by - (dir ? 3 : 0) * i * s * .6); c.lineTo(bx, by); c.lineTo(bx + (vdir ? 6 : 3) * i * s * .6, by + (dir ? 3 : 0) * i * s * .6); c.stroke(); } }
+  for (let i = 0; i < 2; i++) { const k = ((t * .7 + i * .5 + ph * .1) % 1); c.strokeStyle = `rgba(255,255,255,${.55 * (1 - k)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(0, -6 * s, (9 + k * 13) * s, (3.2 + k * 4.5) * s, 0, 0, TAU); c.stroke(); }
+  // cuerpo bajo el agua (borroso y teñido de azul): tronco, bañador y piernas pataleando
+  c.globalAlpha = .42;
+  const kick = moving ? Math.sin(t * 9 + ph) : Math.sin(t * 3 + ph) * .4;
+  c.strokeStyle = L.skin; c.lineCap = 'round'; c.lineWidth = 3.8 * s;
+  line(c, -2.6 * s, 8 * s, (-3.2 - kick * 1.5) * s, 19 * s); line(c, 2.6 * s, 8 * s, (3.2 + kick * 1.5) * s, 19 * s);
+  c.fillStyle = L.skin; rr(c, -6 * s, -4 * s, 12 * s, 13 * s, 5 * s);
+  if (L.trunks) { c.fillStyle = L.trunks; rr(c, -6 * s, 4.5 * s, 12 * s, 5 * s, 2 * s); if (L.shirt !== L.skin) { c.fillStyle = L.shirt; rr(c, -6 * s, -4 * s, 12 * s, 10 * s, 4 * s); } }
+  c.globalAlpha = 1;
+  c.fillStyle = 'rgba(20,110,170,.25)'; ell(c, 0, 6 * s, 9 * s, 13 * s); // el agua tiñe el cuerpo
+  // brazos: braza de crol (uno fuera del agua y otro dentro) o flotando
+  c.strokeStyle = L.skin; c.lineWidth = 3.3 * s;
+  const arm = (sx, a, out) => { const hx = sx * (8 + 6 * Math.cos(a)) * s, hy = (-6 - 10 * Math.max(0, Math.sin(a)) * out) * s; c.globalAlpha = out && Math.sin(a) > 0 ? 1 : .55; line(c, sx * 6 * s, -5 * s, hx, hy); c.fillStyle = L.skin; circ(c, hx, hy, 1.9 * s); c.globalAlpha = 1; return { x: hx, y: hy }; };
+  if (moving) {
+    const a = t * 6.5 + ph, h1 = arm(-1, a, 1), h2 = arm(1, a + Math.PI, 1);
+    [h1, h2].forEach((h, i) => { if (Math.sin(a + i * Math.PI) < -.7) for (let k = 0; k < 3; k++) { c.fillStyle = 'rgba(255,255,255,.85)'; circ(c, h.x + (k - 1) * 1.6 * s, h.y - 2 * s - ((t * 8 + k) % 1) * 4 * s, .8 * s); } }); // gotas al meter la mano
+  } else { const a = Math.sin(t * 4 + ph) * 2; arm(-1, Math.PI * .5 + a * .1, 0); arm(1, Math.PI * .5 - a * .1, 0); }
+  // cabeza fuera del agua, con brillo de mojado
+  c.save(); c.translate(0, -14 * s); c.scale(s, s); drawHeadAt(c, L, face || 'down'); c.restore();
+  c.restore();
+  // línea del agua alrededor del cuello
+  c.fillStyle = 'rgba(120,205,240,.6)'; ell(c, x, y - 5 * s, 9.5 * s, 3.2 * s);
+  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = .8; c.beginPath(); c.ellipse(x, y - 5 * s, 9.5 * s, 3.2 * s, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
 }
-// en la piscina infantil (40 cm): andando, con el agua por las rodillas
+// en la piscina infantil (40 cm): andando con el agua por las rodillas, con ondas y gotas al andar
 function drawWading(c, x, y, L, t, walking, face) {
+  const s = L.s;
   drawPerson(c, x, y, L, t, walking, face);
-  const s = L.s; c.fillStyle = 'rgba(150,215,245,.75)'; ell(c, x, y - 4 * s, 10 * s, 3.4 * s);
-  const k = (t * .9) % 1; c.strokeStyle = `rgba(255,255,255,${.6 * (1 - k)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y - 4 * s, (10 + k * 8) * s, (3.4 + k * 2.5) * s, 0, 0, TAU); c.stroke();
+  c.fillStyle = 'rgba(150,215,245,.78)'; ell(c, x, y - 4 * s, 10 * s, 3.4 * s);
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .8; c.beginPath(); c.ellipse(x, y - 4 * s, 10 * s, 3.4 * s, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+  for (let i = 0; i < 2; i++) { const k = ((t * .9 + i * .5) % 1); c.strokeStyle = `rgba(255,255,255,${.6 * (1 - k)})`; c.beginPath(); c.ellipse(x, y - 4 * s, (10 + k * 9) * s, (3.4 + k * 3) * s, 0, 0, TAU); c.stroke(); }
+  if (walking) for (let k = 0; k < 4; k++) { const q = ((t * 3 + k * .25) % 1); c.fillStyle = `rgba(255,255,255,${.9 * (1 - q)})`; circ(c, x + (k - 1.5) * 4 * s, y - 5 * s - Math.sin(q * Math.PI) * 6 * s, .8 * s); }
 }
-function drawPoolAdrian(c, t) {
-  const w = poolAt(A);
-  if (w === 'big') drawSwimmer(c, A.x, A.y, ADRIAN, t, A.walk, A.face);
-  else if (w === 'kid') drawWading(c, A.x, A.y, ADRIAN, t, A.walk, A.face);
-  else drawPerson(c, A.x, A.y, ADRIAN, A.run ? t * 1.6 : t, A.walk, A.face);
+// cualquiera en la piscina: tumbado, nadando, en el agua baja o andando (corriendo si corre)
+function drawPoolBody(c, P, L, t, run) {
+  if (P.lying) return drawLying(c, P.x, P.y, L, t);
+  const w = poolAt(P);
+  if (w === 'big') drawSwimmer(c, P.x, P.y, L, t, P.walk, P.face);
+  else if (w === 'kid') drawWading(c, P.x, P.y, L, t, P.walk, P.face);
+  else drawPerson(c, P.x, P.y, L, run ? t * 1.6 : t, P.walk, P.face);
 }
-// un vaso de piscina: borde de piedra, agua con brillos que se mueven, y el fondo
+function drawPoolAdrian(c, t) { drawPoolBody(c, A, ADRIAN, t, A.run); }
+
+/* --- dibujo de la zona --- */
+// vaso de piscina: sombra, borde de piedra en losas, agua con el fondo de gresite, rayas, reflejos de luz que se mueven y brillos
 function drawPoolWater(c, r, t, deep) {
   const [x, y, w, h] = r;
-  c.fillStyle = '#f1ece1'; rr(c, x - 7, y - 7, w + 14, h + 14, 9); c.fillStyle = '#d9d1c0'; rr(c, x - 7, y + h + 2, w + 14, 5, 3); // borde
-  const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, deep ? '#7fd3f0' : '#a9e4f7'); g.addColorStop(1, deep ? '#1f8fc4' : '#7fd0ee');
-  c.fillStyle = g; rr(c, x, y, w, h, 5);
-  c.fillStyle = 'rgba(0,50,90,.12)'; c.fillRect(x, y, w, 6); // sombra del borde
-  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
-  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2;
-  for (let i = 0; i < Math.floor(w * h / 1400); i++) { const px = x + ((i * 97.3) % w), py = y + ((i * 41.7) % h), o = Math.sin(t * 1.6 + i) * 4; c.beginPath(); c.moveTo(px - 6 + o, py); c.quadraticCurveTo(px + o, py - 3, px + 6 + o, py); c.stroke(); }
+  c.fillStyle = SHADOW; rr(c, x - 5, y - 3, w + 16, h + 16, 10); // sombra en el suelo
+  c.fillStyle = '#f6f1e7'; rr(c, x - 8, y - 8, w + 16, h + 16, 9); // borde de piedra
+  c.fillStyle = '#e2d8c4'; rr(c, x - 8, y + h + 3, w + 16, 5, 3);
+  c.strokeStyle = '#e0d5c0'; c.lineWidth = .6;
+  for (let i = x + 18; i < x + w; i += 26) { line(c, i, y - 8, i, y); line(c, i, y + h, i, y + h + 8); }
+  for (let j = y + 18; j < y + h; j += 26) { line(c, x - 8, j, x, j); line(c, x + w, j, x + w + 8, j); }
+  c.save(); rrPath(c, x, y, w, h, 5); c.clip();
+  const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, deep ? '#8fdcf4' : '#b4e9f8'); g.addColorStop(1, deep ? '#1b86bd' : '#86d4ef');
+  c.fillStyle = g; c.fillRect(x, y, w, h);
+  // gresite del fondo (se mueve un poco con el agua)
+  c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = .6;
+  for (let i = x; i < x + w; i += 13) { const o = Math.sin(t * 1.2 + i * .05) * 1.2; line(c, i + o, y, i - o, y + h); }
+  for (let j = y; j < y + h; j += 13) { const o = Math.sin(t * 1.1 + j * .07) * 1.2; line(c, x, j + o, x + w, j - o); }
+  if (deep) { c.fillStyle = 'rgba(10,50,110,.4)'; const my = y + h / 2; c.fillRect(x + 40, my - 2, w - 80, 4); c.fillRect(x + 40, my - 9, 3, 18); c.fillRect(x + w - 43, my - 9, 3, 18); } // raya del fondo con sus "T"
+  // reflejos de la luz en el fondo (redes que se mueven)
+  c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1.1;
+  for (let j = y + 8; j < y + h; j += 20) { c.beginPath(); for (let i = x; i <= x + w; i += 10) { const yy = j + Math.sin(i * .09 + t * 1.5 + j) * 3 + Math.sin(i * .21 - t * 1.1) * 2; if (i === x) c.moveTo(i, yy); else c.lineTo(i, yy); } c.stroke(); }
+  // sombra del borde por dentro (arriba y a la izquierda) y brillos del sol en la superficie
+  let sg = c.createLinearGradient(0, y, 0, y + 12); sg.addColorStop(0, 'rgba(0,40,80,.28)'); sg.addColorStop(1, 'rgba(0,40,80,0)'); c.fillStyle = sg; c.fillRect(x, y, w, 12);
+  sg = c.createLinearGradient(x, 0, x + 10, 0); sg.addColorStop(0, 'rgba(0,40,80,.18)'); sg.addColorStop(1, 'rgba(0,40,80,0)'); c.fillStyle = sg; c.fillRect(x, y, 10, h);
+  for (let i = 0; i < Math.floor(w * h / 2200); i++) { const px = x + ((i * 97.3) % w), py = y + ((i * 41.7) % h), a = .5 + .5 * Math.sin(t * 2.4 + i * 1.7); c.fillStyle = `rgba(255,255,255,${.55 * a})`; ell(c, px + Math.sin(t + i) * 3, py, 3 + a * 2, .8); }
   c.restore();
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; rrPath(c, x + .5, y + .5, w - 1, h - 1, 5); c.stroke(); // línea del agua
+}
+// escalerilla de acero: dos barras curvas con brillo y los peldaños que se ven bajo el agua
+function poolLadder(c, lx, ly) {
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; for (let k = 1; k <= 3; k++) line(c, lx - 1, ly + k * 5, lx + 13, ly + k * 5);
+  [lx, lx + 12].forEach(px => { c.lineCap = 'round'; c.strokeStyle = '#8d99a6'; c.lineWidth = 2; c.beginPath(); c.moveTo(px, ly + 14); c.lineTo(px, ly); c.quadraticCurveTo(px, ly - 9, px - 7, ly - 9); c.stroke(); c.strokeStyle = '#f1f3f5'; c.lineWidth = .7; c.beginPath(); c.moveTo(px - .5, ly + 14); c.lineTo(px - .5, ly); c.quadraticCurveTo(px - .5, ly - 8, px - 6, ly - 8.5); c.stroke(); });
 }
 function poolBack(c, t) {
   const ar = HA.pool, W = ar.w, H = ar.h, WH = ar.wallH;
-  // fachada del hotel con ventanas y puerta de cristal
-  c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH); c.fillStyle = '#d9c7a7'; c.fillRect(0, -6, W, 6);
-  for (let x = 30; x < W - 40; x += 90) { if (x > 370 && x < 500) continue; c.fillStyle = '#fff'; c.fillRect(x, -58, 44, 30); c.fillStyle = '#9fd8f5'; c.fillRect(x + 2, -56, 40, 26); }
-  c.fillStyle = '#6c757d'; c.fillRect(418, -60, 64, 60); c.fillStyle = 'rgba(160,210,240,.9)'; c.fillRect(421, -57, 28, 57); c.fillRect(451, -57, 28, 57);
-  c.fillStyle = '#1d3557'; rr(c, 406, -72, 88, 11, 3); text(c, 'HOTEL JAIME I', 450, -66.5, 6.5, '#ffd166');
-  // suelo de baldosa clara antideslizante
-  for (let y = 0; y < H; y += 26) for (let x = 0; x < W; x += 26) { c.fillStyle = ((x + y) / 26) % 2 ? '#efe6d6' : '#e7dcc8'; c.fillRect(x, y, 26, 26); }
-  // césped y palmeras en las esquinas, seto al fondo
-  c.fillStyle = '#7cc46a'; c.fillRect(0, H - 22, W, 22); c.fillStyle = '#5a9e4b'; c.fillRect(0, H - 8, W, 8);
+  // fachada del hotel: ventanas con marco y reflejo, apliques y puerta de cristal
+  c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH); c.fillStyle = '#e9dcc3'; c.fillRect(0, -WH, W, 6); c.fillStyle = '#d9c7a7'; c.fillRect(0, -8, W, 8);
+  for (let x = 30; x < W - 40; x += 90) {
+    if (x > 370 && x < 500) continue;
+    c.fillStyle = '#fff'; c.fillRect(x - 2, -60, 48, 34); c.fillStyle = '#9fd8f5'; c.fillRect(x + 1, -57, 42, 28);
+    c.fillStyle = 'rgba(255,255,255,.45)'; poly(c, [x + 1, -40, x + 16, -57, x + 24, -57, x + 1, -33]); c.fillStyle = '#fff'; c.fillRect(x + 21, -57, 2, 28);
+    c.fillStyle = '#d9c7a7'; c.fillRect(x - 4, -26, 52, 3);
+  }
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(416, -62, 68, 62); c.fillStyle = '#6c757d'; c.fillRect(418, -60, 64, 60);
+  c.fillStyle = 'rgba(160,210,240,.9)'; c.fillRect(421, -57, 28, 57); c.fillRect(451, -57, 28, 57); c.fillStyle = 'rgba(255,255,255,.4)'; poly(c, [421, -30, 440, -57, 446, -57, 421, -22]); poly(c, [451, -30, 470, -57, 476, -57, 451, -22]);
+  c.fillStyle = '#adb5bd'; c.fillRect(445, -34, 2, 10); c.fillRect(453, -34, 2, 10); // tiradores
+  c.fillStyle = '#1d3557'; rr(c, 406, -73, 88, 11, 3); text(c, 'HOTEL JAIME I', 450, -67.5, 6.5, '#ffd166');
+  [380, 520].forEach(x => { c.fillStyle = '#495057'; c.fillRect(x - 2, -52, 4, 8); c.fillStyle = 'rgba(255,214,102,.75)'; circ(c, x, -54, 3); }); // apliques
+  // suelo de baldosa antideslizante con juntas y tonos variados
+  for (let y = 0; y < H; y += 26) for (let x = 0; x < W; x += 26) { const v = ((x * 7 + y * 13) % 5) * 2; c.fillStyle = `rgb(${236 - v},${228 - v},${212 - v})`; c.fillRect(x, y, 26, 26); }
+  c.strokeStyle = 'rgba(160,140,110,.18)'; c.lineWidth = .7; for (let x = 0; x <= W; x += 26) line(c, x, 0, x, H - 22); for (let y = 0; y <= H - 22; y += 26) line(c, 0, y, W, y);
+  // jardineras con flores junto a la fachada
+  [[40, 140], [600, 160]].forEach(([x, w]) => { c.fillStyle = '#8d6e63'; c.fillRect(x, 0, w, 10); c.fillStyle = '#6d4c41'; c.fillRect(x, 8, w, 3); for (let i = 0; i < w / 9; i++) { c.fillStyle = i % 2 ? '#4f8f3f' : '#5fa34d'; circ(c, x + 5 + i * 9, 1, 5); c.fillStyle = ['#ff6b6b', '#ffd166', '#f15bb5', '#fff'][i % 4]; circ(c, x + 5 + i * 9 + 1.5, -1.5, 1.6); } });
+  // charcos: el suelo mojado junto a las piscinas y debajo de las duchas
+  c.fillStyle = 'rgba(120,150,170,.12)'; [[110, 392, 60, 7], [330, 140, 40, 6], [640, 412, 50, 6], [300, 122, 16, 7], [596, 232, 16, 7]].forEach(([x, y, w, h]) => ell(c, x, y, w, h));
+  // césped y seto al fondo
+  c.fillStyle = '#7cc46a'; c.fillRect(0, H - 22, W, 22); c.fillStyle = '#6fb75e'; for (let x = 0; x < W; x += 40) c.fillRect(x, H - 22, 20, 22);
+  for (let x = 6; x < W; x += 15) { c.fillStyle = '#3f7d3a'; circ(c, x, H - 6, 9); c.fillStyle = '#4f9447'; circ(c, x - 2, H - 9, 6); }
   // piscina grande: escalones a la izquierda, escalerillas a la derecha, marcas de profundidad
   drawPoolWater(c, POOL.big, t, true);
   const [bx, by, bw, bh] = POOL.big;
-  for (let i = 0; i < 3; i++) { c.fillStyle = `rgba(255,255,255,${.55 - i * .15})`; c.fillRect(bx + i * 9, by + 60, 9, 110); } // escalones
-  c.strokeStyle = 'rgba(0,60,120,.35)'; c.lineWidth = 3; line(c, bx + 40, by + bh / 2, bx + bw - 20, by + bh / 2); // raya del fondo
-  [[bx + bw - 26, by - 6], [bx + bw - 26, by + bh - 2]].forEach(([lx, ly]) => { c.strokeStyle = '#ced4da'; c.lineWidth = 1.6; c.beginPath(); c.arc(lx, ly - 4, 5, Math.PI, TAU); c.stroke(); c.beginPath(); c.arc(lx + 12, ly - 4, 5, Math.PI, TAU); c.stroke(); }); // escalerillas
-  text(c, '1,20 m', bx + 22, by - 3.5, 5, '#1d3557'); text(c, '2,00 m', bx + bw - 60, by - 3.5, 5, '#1d3557');
-  // piscina infantil: agua clara y chorros desde el borde
+  for (let i = 0; i < 3; i++) { c.fillStyle = `rgba(255,255,255,${.5 - i * .14})`; c.fillRect(bx + i * 10, by + 60, 10, 110); c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(bx + i * 10 + 9, by + 60, 1.2, 110); }
+  poolLadder(c, bx + bw - 34, by + 2); poolLadder(c, bx + bw - 34, by + bh - 16);
+  const mark = (x, y, s) => { c.fillStyle = '#1d3557'; rr(c, x - 13, y - 3.6, 26, 7.2, 2); text(c, s, x, y, 5, '#fff'); };
+  mark(bx + 26, by - 4, '1,20 m'); mark(bx + bw / 2, by - 4, '1,60 m'); mark(bx + bw - 60, by - 4, '2,00 m');
+  // piscina infantil, con sus chorros en arco
   drawPoolWater(c, POOL.kid, t, false);
-  const [kx, ky, kw, kh] = POOL.kid; text(c, '0,40 m', kx + 22, ky - 3.5, 5, '#1d3557');
-  [[kx + 6, ky + 30, 1], [kx + 6, ky + 100, 1], [kx + kw - 6, ky + 70, -1]].forEach(([jx, jy, d], i) => { // chorros en arco
-    c.fillStyle = '#adb5bd'; circ(c, jx - d * 4, jy, 2.4);
-    for (let k = 0; k < 9; k++) { const q = ((t * 1.3 + k / 9 + i * .3) % 1); c.fillStyle = 'rgba(220,245,255,.9)'; circ(c, jx + d * q * 46, jy - Math.sin(q * Math.PI) * 26, 1.5); }
-    c.fillStyle = 'rgba(255,255,255,.5)'; ell(c, jx + d * 46, jy, 5 + Math.sin(t * 9 + i) * 1.5, 2);
+  const [kx, ky, kw, kh] = POOL.kid; mark(kx + 26, ky - 4, '0,40 m');
+  [[kx, ky + 30, 1], [kx, ky + 100, 1], [kx + kw, ky + 70, -1]].forEach(([jx, jy, d], i) => {
+    c.fillStyle = '#ced4da'; rr(c, jx - (d > 0 ? 7 : 1), jy - 3, 8, 6, 2); c.fillStyle = '#8d99a6'; circ(c, jx + d * 1, jy, 1.6); // boquilla
+    const L2 = 44, Hh = 24;
+    c.strokeStyle = 'rgba(225,245,255,.55)'; c.lineWidth = 2.6; c.beginPath(); for (let k = 0; k <= 16; k++) { const q = k / 16, px = jx + d * q * L2, py = jy - Math.sin(q * Math.PI) * Hh; if (k) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
+    for (let k = 0; k < 10; k++) { const q = ((t * 1.3 + k / 10 + i * .3) % 1); c.fillStyle = 'rgba(255,255,255,.95)'; circ(c, jx + d * q * L2, jy - Math.sin(q * Math.PI) * Hh, 1.2); }
+    const sx = jx + d * L2; for (let k = 0; k < 2; k++) { const q = ((t * 1.6 + k * .5 + i * .2) % 1); c.strokeStyle = `rgba(255,255,255,${.8 * (1 - q)})`; c.lineWidth = .8; c.beginPath(); c.ellipse(sx, jy, 3 + q * 8, 1.2 + q * 3, 0, 0, TAU); c.stroke(); }
   });
-  // cartel "Prohibido correr"
-  c.fillStyle = '#fff'; rr(c, 540, 120, 44, 20, 3); c.strokeStyle = '#e63946'; c.lineWidth = 1.2; c.strokeRect(541, 121, 42, 18); text(c, 'NO CORRER', 562, 130, 5.2, '#e63946');
-  c.fillStyle = '#6c757d'; c.fillRect(561, 140, 2, 8);
+  // cartel "No correr" con su poste y sombra
+  c.fillStyle = SHADOW; ell(c, 566, 149, 8, 2.5); c.fillStyle = '#6c757d'; c.fillRect(561, 140, 2, 9);
+  c.fillStyle = '#fff'; rr(c, 538, 118, 48, 23, 3); c.strokeStyle = '#e63946'; c.lineWidth = 1.4; rrPath(c, 539.5, 119.5, 45, 20, 2.5); c.stroke();
+  emoji(c, '🏃', 550, 129.5, 9); c.strokeStyle = '#e63946'; c.lineWidth = 1.4; c.beginPath(); c.arc(550, 129.5, 6.5, 0, TAU); c.stroke(); line(c, 545.5, 125, 554.5, 134);
+  text(c, 'NO', 570, 126, 5.2, '#e63946'); text(c, 'CORRER', 570, 133, 4.4, '#e63946');
 }
 function poolObjs(o) {
   const looks = S.poolLooks || (S.poolLooks = Array.from({ length: 7 }, (_, i) => { const L = randLook(i < 4); const tr = pick(['#264653', '#e9c46a', '#9b5de5', '#00bbf9', '#f15bb5', '#2a9d8f']); return Object.assign(L, { shirt: i % 3 === 2 ? tr : L.skin, pants: L.skin, trunks: tr }); }));
   o.push({ id: 'salida', label: '🏨 Hotel', ask: '¿Volver al hotel?', hit: [415, -66, 70, 76], spot: { x: 450, y: 22 }, act: exitPool });
+  // duchas de acero con su plato y el agua que gotea
   POOL_SHOWERS.forEach(sh => o.push({ id: sh.id, label: '🚿 Ducha', ask: '¿Ducharse?', hit: [sh.x - 16, sh.y - 62, 32, 70], spot: { x: sh.x, y: sh.y + 3 }, ys: sh.y - 6, act: () => poolShower(sh),
     draw(c, t) {
-      c.fillStyle = '#ced4da'; rr(c, sh.x - 12, sh.y - 6, 24, 12, 3); c.fillStyle = '#adb5bd'; ell(c, sh.x, sh.y, 3, 1.5); // plato
-      c.fillStyle = '#adb5bd'; c.fillRect(sh.x + 9, sh.y - 60, 2.2, 58); c.fillRect(sh.x, sh.y - 60, 11, 2); c.fillStyle = '#6c757d'; ell(c, sh.x, sh.y - 57, 4, 1.6); // columna y alcachofa
-      c.fillStyle = 'rgba(120,190,230,.6)'; for (let i = 0; i < 4; i++) circ(c, sh.x - 2 + i * 1.4, sh.y - 54 + ((t * 40 + i * 13) % 50), .7); // gotitas
+      c.fillStyle = SHADOW; poly(c, [sh.x + 9, sh.y - 2, sh.x + 12, sh.y - 2, sh.x + 40, sh.y + 18, sh.x + 36, sh.y + 18]); // sombra de la columna
+      c.fillStyle = '#b8c0c8'; rr(c, sh.x - 13, sh.y - 7, 26, 14, 3); c.fillStyle = '#dde2e6'; rr(c, sh.x - 12, sh.y - 7, 24, 11, 3); c.fillStyle = '#8d99a6'; ell(c, sh.x, sh.y - 1, 3, 1.4); // plato con desagüe
+      c.fillStyle = '#8d99a6'; c.fillRect(sh.x + 9, sh.y - 62, 3, 60); c.fillStyle = '#eef1f3'; c.fillRect(sh.x + 9.4, sh.y - 62, 1, 60);
+      c.fillStyle = '#8d99a6'; rr(c, sh.x, sh.y - 63, 12, 2.6, 1); c.fillStyle = '#6c757d'; ell(c, sh.x, sh.y - 59, 4.5, 1.8); c.fillStyle = '#adb5bd'; ell(c, sh.x, sh.y - 59.6, 3.6, 1.2); // brazo y alcachofa
+      c.fillStyle = '#495057'; rr(c, sh.x + 7, sh.y - 34, 7, 4, 1.5); // pulsador
+      c.fillStyle = 'rgba(140,200,235,.8)'; for (let i = 0; i < 4; i++) circ(c, sh.x - 2 + i * 1.4, sh.y - 56 + ((t * 40 + i * 13) % 52), .7); // gotitas
     } }));
-  // socorrista en su silla alta, con silbato
-  const SOC = { s: 1.1, skin: '#d9a77c', hair: '#2b1d14', shirt: '#e63946', pants: '#ffd166', style: 'short', ph: 4 };
+  // socorrista en su silla alta (mira a un lado y a otro), con silbato y flotador de rescate
+  const SOC = { s: 1.1, skin: '#d9a77c', hair: '#2b1d14', shirt: '#e63946', pants: '#ffd166', style: 'cap', cap: '#e63946', ph: 4 };
   o.push({ id: 'socorrista', block: [548, 292, 22, 12], ys: 304, draw(c, t) {
-    c.strokeStyle = '#f8f9fa'; c.lineWidth = 2.4; c.lineCap = 'round'; line(c, 550, 304, 552, 262); line(c, 568, 304, 566, 262); line(c, 551, 290, 567, 290); line(c, 551, 276, 567, 276);
-    c.fillStyle = '#f8f9fa'; c.fillRect(548, 258, 22, 5);
-    drawSeated(c, 559, 257, SOC, SOC.s, t, { arms: 'side' });
-    c.fillStyle = '#e63946'; rr(c, 553, 248, 12, 4, 1); text(c, 'SOCORRISTA', 559, 250, 2.2, '#fff');
-    c.fillStyle = '#ffd166'; circ(c, 563, 240, 1.3); // silbato
-    c.fillStyle = '#ff6b35'; rr(c, 540, 300, 6, 9, 2); c.fillStyle = '#fff'; c.fillRect(540, 303, 6, 1.5); // flotador de rescate
+    c.fillStyle = SHADOW; poly(c, [548, 304, 570, 304, 600, 330, 578, 330]);
+    c.lineCap = 'round'; c.strokeStyle = '#ced4da'; c.lineWidth = 3; line(c, 550, 304, 553, 262); line(c, 568, 304, 565, 262);
+    c.strokeStyle = '#fff'; c.lineWidth = 1.6; line(c, 549.6, 304, 552.6, 262); line(c, 567.6, 304, 564.6, 262);
+    c.strokeStyle = '#e9ecef'; c.lineWidth = 2; for (let k = 0; k < 4; k++) { const yy = 296 - k * 9; line(c, 551, yy, 567, yy); } // peldaños
+    c.fillStyle = '#dee2e6'; rr(c, 546, 258, 26, 6, 2); c.fillStyle = '#fff'; rr(c, 546, 257, 26, 4, 2);
+    c.fillStyle = '#e63946'; rr(c, 549, 236, 20, 9, 2); text(c, 'SOCORRISTA', 559, 240.5, 2.6, '#fff'); // respaldo con letrero
+    const look = ['left', 'down', 'right', 'down'][Math.floor(t / 2.5) % 4];
+    drawSeated(c, 559, 257, SOC, SOC.s, t, { arms: 'side', face: look });
+    c.strokeStyle = '#212529'; c.lineWidth = .5; line(c, 557, 243, 561, 249); c.fillStyle = '#ffd166'; rr(c, 560, 248, 3.4, 2.2, 1); // silbato colgado
+    c.fillStyle = '#ff6b35'; c.beginPath(); c.arc(542, 289, 6, 0, TAU); c.arc(542, 289, 3, 0, TAU, true); c.fill('evenodd');
+    c.fillStyle = '#fff'; [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2 + .4; c.save(); c.translate(542 + Math.cos(a) * 4.5, 289 + Math.sin(a) * 4.5); c.rotate(a); c.fillRect(-1, -1.6, 2, 3.2); c.restore(); }); // flotador
   } });
-  // tumbonas (2 × 0,7 m) con sombrillas; Papá y Mamá en las dos de abajo a la derecha
-  const tumb = (x, y, towel, who) => o.push({ id: 'tumbona', block: [x, y, 52, 18], ys: y + 2, draw(c, t) {
-    c.fillStyle = '#8d99ae'; c.fillRect(x + 2, y + 16, 2, 4); c.fillRect(x + 48, y + 16, 2, 4);
-    c.fillStyle = '#ffffff'; rr(c, x, y + 4, 52, 13, 3); c.fillStyle = '#e9ecef'; rr(c, x, y, 14, 16, 3); // respaldo
-    c.strokeStyle = '#dee2e6'; c.lineWidth = .6; for (let i = 18; i < 52; i += 6) line(c, x + i, y + 5, x + i, y + 16);
-    if (towel) { c.fillStyle = towel; rr(c, x + 6, y + 3, 42, 12, 2); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 6, y + 6, 42, 1.5); c.fillRect(x + 6, y + 11, 42, 1.5); }
+  // tumbona de aluminio con colchoneta de rayas y respaldo levantado; sombra abajo a la derecha
+  const tumb = (x, y, cush, towel, who) => o.push({ id: 'tumbona', block: [x, y, 52, 18], ys: y + 2, draw(c, t) {
+    c.fillStyle = SHADOW; poly(c, [x + 4, y + 18, x + 56, y + 18, x + 62, y + 24, x + 10, y + 24]); poly(c, [x + 2, y + 2, x + 12, y + 2, x + 20, y + 12, x + 8, y + 14]);
+    c.fillStyle = '#8d99a6'; [[x + 3, y + 15], [x + 47, y + 15]].forEach(([lx, ly]) => c.fillRect(lx, ly, 2.2, 5)); // patas
+    c.fillStyle = '#ced4da'; rr(c, x, y + 4, 52, 13, 3); // marco
+    c.fillStyle = cush; rr(c, x + 1.5, y + 5, 49, 10.5, 2.5); c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 16; i < 50; i += 6) c.fillRect(x + i, y + 5, 2.6, 10.5); // colchoneta de rayas
+    c.fillStyle = '#b8c0c8'; poly(c, [x, y + 16, x + 14, y + 16, x + 13, y - 1, x + 1, y - 1]); c.fillStyle = cush; rr(c, x + 1.5, y, 11, 15, 2.5); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(x + 2.5, y + 1, 2, 13); // respaldo
+    if (towel) { c.fillStyle = towel; rr(c, x + 8, y + 3, 40, 12, 2); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x + 8, y + 5, 40, 1.4); c.fillRect(x + 8, y + 12, 40, 1.4); c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x + 8, y + 13.5, 40, 1.5); }
     if (who) drawLying(c, x + 26, y + 9, who, t);
   } });
+  // sombrilla de gajos con flecos; su sombra cae en el suelo abajo a la derecha
   const umbrella = (x, y, col) => o.push({ id: 'sombrilla', block: [x - 2, y - 2, 4, 4], ys: y + 40, draw(c) {
-    c.fillStyle = 'rgba(0,0,0,.12)'; ell(c, x + 6, y + 6, 30, 12);
-    c.fillStyle = '#8d6e63'; c.fillRect(x - 1, y - 52, 2, 52);
-    for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff' : col; poly(c, [x, y - 60, x - 30 + i * 7.5, y - 46, x - 22.5 + i * 7.5, y - 46]); }
-    c.fillStyle = col; rr(c, x - 30, y - 47, 60, 3, 1.5);
+    c.fillStyle = SHADOW; ell(c, x + 18, y + 10, 30, 11);
+    c.fillStyle = '#6c757d'; ell(c, x, y, 5, 2); c.fillStyle = '#8d6e63'; c.fillRect(x - 1.1, y - 54, 2.2, 54); c.fillStyle = '#bcaaa4'; c.fillRect(x - 1.1, y - 54, .8, 54);
+    const N = 10, R = 31, top = y - 62, rim = y - 47;
+    for (let i = 0; i < N; i++) { const a0 = i / N, a1 = (i + 1) / N, x0 = x - R + a0 * 2 * R, x1 = x - R + a1 * 2 * R; c.fillStyle = i % 2 ? '#ffffff' : col; poly(c, [x, top, x0, rim + Math.sin(a0 * Math.PI) * 4, x1, rim + Math.sin(a1 * Math.PI) * 4]); }
+    const g = c.createLinearGradient(x - R, top, x + R, rim); g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(.6, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.12)');
+    c.fillStyle = g; poly(c, [x, top, x - R, rim, x - R * .5, rim + 3.5, x, rim + 4, x + R * .5, rim + 3.5, x + R, rim]);
+    for (let i = 0; i < N; i++) { const a = (i + .5) / N; c.fillStyle = i % 2 ? col : '#ffffff'; c.beginPath(); c.arc(x - R + a * 2 * R, rim + Math.sin(a * Math.PI) * 4, 3.1, 0, Math.PI); c.fill(); } // flecos
+    c.fillStyle = '#5d4037'; circ(c, x, top - 1, 1.8);
   } });
-  tumb(POOL_TUMB.pa.x, POOL_TUMB.pa.y, '#457b9d'); tumb(POOL_TUMB.ma.x, POOL_TUMB.ma.y, '#2a9d8f'); umbrella(696, 446, '#e63946');
-  tumb(780, 452, '#f4a261', looks[4]); umbrella(806, 446, '#0077b6');
-  [[70, 52], [140, 52], [210, 52], [620, 52], [690, 52], [760, 52]].forEach(([x, y], i) => { tumb(x, y, i % 3 === 1 ? '#e9c46a' : null, i === 1 ? looks[5] : i === 4 ? looks[6] : null); if (i % 2 === 0) umbrella(x + 60, y - 4, i < 3 ? '#2a9d8f' : '#e76f51'); });
-  [[90, 452], [160, 452], [230, 452]].forEach(([x, y]) => tumb(x, y, null));
-  // palmeras
-  [[30, 470], [870, 470], [870, 130], [30, 120]].forEach(([x, y], i) => o.push({ id: 'palmera' + i, block: [x - 5, y - 4, 10, 8], ys: y + 4, draw(c, t) {
-    c.fillStyle = '#8d6e4a'; for (let k = 0; k < 8; k++) rr(c, x - 3 + Math.sin(k) * .8, y - 8 - k * 8, 6, 8, 2);
-    const tx = x + 2, ty = y - 72; for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + Math.sin(t * .8 + k) * .05; c.fillStyle = k % 2 ? '#2d6a4f' : '#40916c'; c.save(); c.translate(tx, ty); c.rotate(a); ell(c, 15, 0, 16, 4); c.restore(); }
-    c.fillStyle = '#6f4e37'; circ(c, tx - 2, ty + 3, 2.4); circ(c, tx + 2, ty + 4, 2.4);
+  tumb(POOL_TUMB.papa.x, POOL_TUMB.papa.y, '#90e0ef', '#457b9d'); tumb(POOL_TUMB.mama.x, POOL_TUMB.mama.y, '#90e0ef', '#2a9d8f'); umbrella(696, 446, '#e63946');
+  tumb(780, 452, '#ffd6a5', '#f4a261', looks[4]); umbrella(806, 446, '#0077b6');
+  [[70, 52], [140, 52], [210, 52], [620, 52], [690, 52], [760, 52]].forEach(([x, y], i) => { tumb(x, y, i < 3 ? '#caffbf' : '#ffd6a5', i % 3 === 1 ? '#e9c46a' : null, i === 1 ? looks[5] : i === 4 ? looks[6] : null); if (i % 2 === 0) umbrella(x + 60, y - 4, i < 3 ? '#2a9d8f' : '#e76f51'); });
+  [[90, 452], [160, 452], [230, 452]].forEach(([x, y]) => tumb(x, y, '#bde0fe', null));
+  // palmeras: tronco curvo con anillos, hojas con foliolos, cocos y sombra de hojas en el suelo
+  [[30, 470, 1], [870, 470, -1], [870, 130, -1], [30, 120, 1]].forEach(([x, y, lean], i) => o.push({ id: 'palmera' + i, block: [x - 5, y - 4, 10, 8], ys: y + 4, draw(c, t) {
+    const tx = x + lean * 10, ty = y - 76;
+    c.fillStyle = SHADOW; for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; c.save(); c.translate(x + 26, y + 8); c.rotate(a); ell(c, 14, 0, 15, 3.5); c.restore(); }
+    c.fillStyle = '#6d4c33'; ell(c, x, y, 6, 2.5);
+    for (let k = 0; k < 10; k++) { const q = k / 10, px = x + lean * 10 * q * q, py = y - q * 76, w = 7 - q * 2; c.fillStyle = k % 2 ? '#9c7a54' : '#8d6e4a'; rr(c, px - w / 2, py - 8.5, w, 9, 2.5); c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(px + w / 2 - 1.6, py - 8.5, 1.6, 9); }
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * TAU + Math.sin(t * .8 + k + i) * .06, len = 26 + (k % 3) * 3, ex = tx + Math.cos(a) * len, ey = ty + Math.sin(a) * len * .55 + 8, mx = tx + Math.cos(a) * len * .5, my = ty + Math.sin(a) * len * .3 - 6;
+      c.strokeStyle = k % 2 ? '#2d6a4f' : '#40916c'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+      for (let f = 1; f < 9; f++) { const q = f / 9, px = (1 - q) * (1 - q) * tx + 2 * (1 - q) * q * mx + q * q * ex, py = (1 - q) * (1 - q) * ty + 2 * (1 - q) * q * my + q * q * ey, fl = 7 * (1 - q * .6); c.lineWidth = 1.6; line(c, px, py, px + Math.cos(a + 1.2) * fl, py + Math.sin(a + 1.2) * fl * .7 + 2); line(c, px, py, px + Math.cos(a - 1.2) * fl, py + Math.sin(a - 1.2) * fl * .7 + 2); }
+    }
+    c.fillStyle = '#6f4e37'; circ(c, tx - 2.5, ty + 3, 2.6); circ(c, tx + 2.5, ty + 4, 2.6); circ(c, tx, ty + 6, 2.6); c.fillStyle = 'rgba(255,255,255,.25)'; circ(c, tx - 3.2, ty + 2.2, .8);
   } }));
-  // seta de agua (piscina infantil): la cortina de agua cae alrededor
+  // seta de agua (piscina infantil): tronco, sombrero con lunares y cortina de agua que cae alrededor
   const st = POOL.seta;
   o.push({ id: 'seta', ys: st.y + 2, draw(c, t) {
-    c.fillStyle = '#ffd166'; c.fillRect(st.x - 3, st.y - 40, 6, 40); c.fillStyle = '#e9b44c'; c.fillRect(st.x + 1, st.y - 40, 2, 40);
-    for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, q = ((t * 1.6 + i * .37) % 1); c.fillStyle = 'rgba(210,240,255,.85)'; circ(c, st.x + Math.cos(a) * 21, st.y - 40 + q * 40 + Math.sin(a) * 6, 1.1); }
-    c.fillStyle = '#e63946'; c.beginPath(); c.ellipse(st.x, st.y - 41, 22, 9, 0, Math.PI, TAU); c.fill(); c.fillRect(st.x - 22, st.y - 42, 44, 3);
-    c.fillStyle = '#fff'; [[-11, -45], [3, -48], [12, -44]].forEach(([dx, dy]) => circ(c, st.x + dx, st.y + dy, 2.2));
+    c.fillStyle = 'rgba(0,60,100,.18)'; ell(c, st.x + 4, st.y + 1, 24, 8);
+    for (let k = 0; k < 2; k++) { const q = ((t * 1.2 + k * .5) % 1); c.strokeStyle = `rgba(255,255,255,${.7 * (1 - q)})`; c.lineWidth = .9; c.beginPath(); c.ellipse(st.x, st.y, 20 + q * 10, 6 + q * 3.5, 0, 0, TAU); c.stroke(); } // ondas donde cae el agua
+    const g = c.createLinearGradient(st.x - 4, 0, st.x + 4, 0); g.addColorStop(0, '#ffe08a'); g.addColorStop(1, '#e0a93a'); c.fillStyle = g; rr(c, st.x - 4, st.y - 42, 8, 42, 3);
+    const cg = c.createLinearGradient(0, st.y - 46, 0, st.y + 2); cg.addColorStop(0, 'rgba(230,248,255,.55)'); cg.addColorStop(1, 'rgba(230,248,255,.05)');
+    c.fillStyle = cg; poly(c, [st.x - 22, st.y - 41, st.x + 22, st.y - 41, st.x + 23, st.y - 1, st.x - 23, st.y - 1]); // cortina de agua
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, q = ((t * 1.7 + i * .37) % 1); c.fillStyle = 'rgba(255,255,255,.9)'; circ(c, st.x + Math.cos(a) * 21.5, st.y - 41 + q * 41 + Math.sin(a) * 6 * q, .9); }
+    const hg = c.createLinearGradient(st.x - 22, st.y - 56, st.x + 22, st.y - 40); hg.addColorStop(0, '#ff6b6b'); hg.addColorStop(1, '#b5171f');
+    c.fillStyle = hg; c.beginPath(); c.ellipse(st.x, st.y - 42, 23, 13, 0, Math.PI, TAU); c.fill();
+    c.fillStyle = '#9d0208'; c.beginPath(); c.ellipse(st.x, st.y - 42, 23, 3.2, 0, 0, Math.PI); c.fill(); // canto del sombrero
+    c.fillStyle = '#fff'; [[-12, -47, 2.6], [1, -51, 2.2], [11, -46, 2.4], [-3, -44.5, 1.5], [17, -43.5, 1.3]].forEach(([dx, dy, r]) => ell(c, st.x + dx, st.y + dy, r * 1.2, r));
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(st.x - 8, st.y - 50, 8, 3, -.3, 0, TAU); c.fill();
   } });
-  // gente nadando en la piscina grande y niños en la infantil
+  // pelota de playa flotando en la infantil y flotador en la grande
+  o.push({ id: 'pelota', ys: POOL.kid[1] + 40, draw(c, t) {
+    const x = POOL.kid[0] + 170 + Math.sin(t * .3) * 14, y = POOL.kid[1] + 40 + Math.sin(t * 1.7) * 1.2;
+    c.fillStyle = 'rgba(0,60,100,.18)'; ell(c, x + 2, y + 5, 8, 2.5);
+    ['#e63946', '#fff', '#ffd166', '#fff', '#00bbf9', '#fff'].forEach((col, k) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.arc(x, y, 6.5, k * Math.PI / 3 + t * .4, (k + 1) * Math.PI / 3 + t * .4); c.fill(); });
+    c.fillStyle = 'rgba(255,255,255,.5)'; circ(c, x - 2, y - 2.5, 1.6);
+  } });
+  o.push({ id: 'aro', ys: POOL.big[1] + 30, draw(c, t) {
+    const x = POOL.big[0] + 190 + Math.sin(t * .2) * 30, y = POOL.big[1] + 30 + Math.sin(t * 1.4) * 1.2;
+    c.fillStyle = 'rgba(0,60,100,.18)'; ell(c, x + 2, y + 4, 12, 4);
+    c.fillStyle = '#f15bb5'; c.beginPath(); c.ellipse(x, y, 11, 5.5, 0, 0, TAU); c.ellipse(x, y, 5, 2.4, 0, 0, TAU, true); c.fill('evenodd');
+    c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.ellipse(x - 3, y - 3, 5, 1.4, -.2, 0, TAU); c.fill();
+  } });
+  // gente nadando en la grande y niños chapoteando en la infantil
   const [bx, by, bw] = POOL.big;
   [[by + 50, 0, 14], [by + 120, 2.5, 11], [by + 185, 5, 9]].forEach(([yy, ph, sp], i) => o.push({ id: 'nada' + i, ys: yy, draw(c, t) {
     const L = 2 * (bw - 120), d = ((t * sp + ph * 40) % L), go = d < L / 2, x = bx + 60 + (go ? d : L - d);
@@ -3821,14 +3983,8 @@ function slideIcon(sl) {
 // ventana para elegir el tobogán
 function slidePick(eq) {
   if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
-  S.mode = 'panel';
-  const b = sl => `<button class="btn big" data-act="${sl.id}" style="display:flex;align-items:center;gap:12px;background:${sl.col};box-shadow:0 4px 0 ${sl.dark};color:${sl.id === 'normal' ? '#333' : '#fff'};margin-bottom:10px">${slideIcon(sl)}<span>${sl.btn}</span></button>`;
-  showPanel(`<div class="big-emoji">🎢</div><h2 style="text-align:center">¿A qué tobogán quieres subir?</h2>
-    ${b(SLIDES.normal)}${b(SLIDES.tubo)}${b(SLIDES.alto)}
-    <button class="btn ghost" data-act="close">Ahora no</button>`);
-  const go = id => () => { closePanel(); speak(SLIDES[id].name, 'adrian'); slidePlay(eq, SLIDES[id]); };
-  bindPanel({ normal: go('normal'), tubo: go('tubo'), alto: go('alto') });
-  speak('¿A qué tobogán quieres subir? Normal, de tubo o alto.', 'mama');
+  choicePanel('🎢', '¿A qué tobogán quieres subir?', Object.values(SLIDES).map(sl => ({ id: sl.id, label: sl.btn, icon: slideIcon(sl), say: sl.name, style: `background:${sl.col};box-shadow:0 4px 0 ${sl.dark};color:${sl.id === 'normal' ? '#333' : '#fff'}` })),
+    id => slidePlay(eq, SLIDES[id]), { voice: '¿A qué tobogán quieres subir? Normal, de tubo o alto.' });
 }
 function slidePlay(eq, sl) {
   const HC = 'Toca la pantalla para subir la escalera', HT = 'Toca para tirarte';
@@ -4006,14 +4162,8 @@ function netIcon(nt) {
 // ventana para elegir la red
 function netPick(eq) {
   if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
-  S.mode = 'panel';
-  const b = nt => `<button class="btn big" data-act="${nt.id}" style="display:flex;align-items:center;gap:12px;background:${nt.col};box-shadow:0 4px 0 ${nt.dark};color:${nt.id === 'pared' ? '#333' : '#fff'};margin-bottom:10px">${netIcon(nt)}<span>${nt.btn}</span></button>`;
-  showPanel(`<div class="big-emoji">🕸️</div><h2 style="text-align:center">¿A qué red quieres subir?</h2>
-    ${b(NETS.piramide)}${b(NETS.pared)}
-    <button class="btn ghost" data-act="close">Ahora no</button>`);
-  const go = id => () => { closePanel(); speak(NETS[id].name, 'adrian'); netPlay(eq, NETS[id]); };
-  bindPanel({ piramide: go('piramide'), pared: go('pared') });
-  speak('¿A qué red quieres subir? Pirámide o pared.', 'mama');
+  choicePanel('🕸️', '¿A qué red quieres subir?', Object.values(NETS).map(nt => ({ id: nt.id, label: nt.btn, icon: netIcon(nt), say: nt.name, style: `background:${nt.col};box-shadow:0 4px 0 ${nt.dark};color:${nt.id === 'pared' ? '#333' : '#fff'}` })),
+    id => netPlay(eq, NETS[id]), { voice: '¿A qué red quieres subir? Pirámide o pared.' });
 }
 function netPlay(eq, nt) {
   const HC = 'Toca la pantalla para subir la red';
@@ -4223,14 +4373,8 @@ function zipIcon(z) {
 // ventana para elegir la tirolina
 function zipPick(eq) {
   if (!kidsOpen()) { say('mama', 'El parque infantil está cerrado.'); return; }
-  S.mode = 'panel';
-  const b = z => `<button class="btn big" data-act="${z.id}" style="display:flex;align-items:center;gap:12px;background:${z.col};box-shadow:0 4px 0 ${z.dark};color:#fff;margin-bottom:10px">${zipIcon(z)}<span>${z.btn}</span></button>`;
-  showPanel(`<div class="big-emoji">🚡</div><h2 style="text-align:center">¿A qué tirolina quieres subir?</h2>
-    ${b(ZIPS.baja)}${b(ZIPS.alta)}
-    <button class="btn ghost" data-act="close">Ahora no</button>`);
-  const go = id => () => { closePanel(); speak(ZIPS[id].name, 'adrian'); zipPlay(eq, ZIPS[id]); };
-  bindPanel({ baja: go('baja'), alta: go('alta') });
-  speak('¿A qué tirolina quieres subir? Baja o alta.', 'mama');
+  choicePanel('🚡', '¿A qué tirolina quieres subir?', Object.values(ZIPS).map(z => ({ id: z.id, label: z.btn, icon: zipIcon(z), say: z.name, style: `background:${z.col};box-shadow:0 4px 0 ${z.dark};color:#fff` })),
+    id => zipPlay(eq, ZIPS[id]), { voice: '¿A qué tirolina quieres subir? Baja o alta.' });
 }
 function zipPlay(eq, z) {
   const HC = 'Toca la pantalla para subir la escalera', HT = 'Toca para tirarte';
@@ -4592,12 +4736,7 @@ function kidsAct(id) {
   if (id === 'red') return netPick(eq);
   if (id === 'tirolina') return zipPick(eq);
   if (id === 'arenero') return sandPlay(eq);
-  S.mode = 'panel';
-  showPanel(`<div class="big-emoji">⚖️</div><h2 style="text-align:center">¿Con quién subes al balancín?</h2>
-    <div class="row"><button class="btn big blue" data-act="papa">👨 Papá</button><button class="btn big" data-act="mama">👩 Mamá</button></div>
-    <button class="btn ghost" data-act="close">Ahora no</button>`);
-  bindPanel({ papa: () => { closePanel(); speak('Con Papá', 'adrian'); seesawPlay(eq, PAPA); }, mama: () => { closePanel(); speak('Con Mamá', 'adrian'); seesawPlay(eq, MAMA); } });
-  speak('¿Con quién subes al balancín? ¿Papá o Mamá?', 'mama');
+  whoPanel('⚖️', '¿Con quién subes al balancín?', ['papa', 'mama'], id => seesawPlay(eq, id === 'papa' ? PAPA : MAMA));
 }
 
 // vista desde arriba del parque infantil

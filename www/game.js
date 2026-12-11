@@ -938,10 +938,37 @@ function nextSpeak() {
 // Solo voz (frases sueltas)
 function talk(who, msg) { speak(msg, who); }
 // Voz + texto corto con botones 🔊 (repetir) y ✖ (cerrar)
-const noteEl = $('#note'), noteTxt = $('#noteTxt');
+/* ---------- ICONOS dibujados (skill ventanas): en lugar de emojis en la barra de arriba, botones y mensajes ---------- */
+const ICO_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gBl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fc3ff"/><stop offset="1" stop-color="#1f74c7"/></linearGradient>
+<linearGradient id="gOr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#e88b00"/></linearGradient>
+<linearGradient id="gRo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a7a"/><stop offset="1" stop-color="#c8202a"/></linearGradient>
+<linearGradient id="gGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b7c3cf"/><stop offset="1" stop-color="#5d6b78"/></linearGradient>
+<linearGradient id="gPiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe2c6"/><stop offset="1" stop-color="#e9b98f"/></linearGradient>
+<linearGradient id="gGorra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#e09a00"/></linearGradient>
+</defs></svg>`;
+const ICONS = {
+  reloj: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#3a3a3a" stroke-width="2.2"/><path d="M12 6v6l4 2" stroke="#3a3a3a" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+  barriga: '<svg viewBox="0 0 24 24"><path d="M3 11c0-4 4-6 9-6s9 2 9 6z" fill="url(#gOr)"/><rect x="2.5" y="12" width="19" height="3" rx="1.5" fill="#5a8f2e"/><path d="M3 16h18c0 2-2 3.5-4 3.5H7c-2 0-4-1.5-4-3.5z" fill="#c9792b"/><circle cx="9" cy="8" r=".8" fill="#fff"/><circle cx="13" cy="7.5" r=".8" fill="#fff"/></svg>',
+  pipi: '<svg viewBox="0 0 24 24"><path d="M12 3C9 8 6 11 6 15a6 6 0 0 0 12 0c0-4-3-7-6-12z" fill="url(#gBl)"/><ellipse cx="9.5" cy="14" rx="1.3" ry="2.4" fill="rgba(255,255,255,.7)"/></svg>',
+  alegria: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="url(#gOr)"/><circle cx="8.5" cy="10" r="1.4" fill="#5a3a10"/><circle cx="15.5" cy="10" r="1.4" fill="#5a3a10"/><path d="M7.5 14c2 3 7 3 9 0" stroke="#5a3a10" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
+  mapa: '<svg viewBox="0 0 32 32"><path d="M3 7l8-3 10 3 8-3v21l-8 3-10-3-8 3z" fill="#e9f3d6" stroke="#5d6b78" stroke-width="1.2"/><path d="M11 4v21M21 7v21" stroke="#9aa5ad" stroke-width="1.2"/><path d="M5 18c3-2 5 2 8 0s5-6 9-4 4 1 6 0" stroke="#2f86d6" stroke-width="2" fill="none"/><circle cx="17" cy="12" r="2.6" fill="url(#gRo)"/></svg>',
+  medalla: '<svg viewBox="0 0 32 32"><path d="M10 3h4l3 8h-4zM22 3h-4l-3 8h4z" fill="url(#gBl)"/><circle cx="16" cy="19" r="9" fill="url(#gOr)" stroke="#c07f00" stroke-width="1.2"/><path d="M16 13l1.8 3.7 4 .6-2.9 2.8.7 4L16 22.2l-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#fff6d0"/></svg>',
+  mochila: '<svg viewBox="0 0 32 32"><path d="M11 8a5 5 0 0 1 10 0" stroke="#7a2b2b" stroke-width="2" fill="none"/><rect x="6" y="8" width="20" height="21" rx="6" fill="url(#gRo)"/><rect x="10" y="18" width="12" height="8" rx="3" fill="#a8202a"/><rect x="14" y="17" width="4" height="3" rx="1" fill="#ffd27a"/><path d="M9 11c1-1.5 3-2 5-2" stroke="rgba(255,255,255,.6)" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>',
+  engranaje: '<svg viewBox="0 0 32 32"><path d="M16 4l2.4 3.2 3.9-.9.9 3.9L26.4 12l-1.6 3.6 1.6 3.6-3.2 2.1-.9 3.9-3.9-.9L16 28l-2.4-3.2-3.9.9-.9-3.9L5.6 19.2 7.2 15.6 5.6 12l3.2-2.1.9-3.9 3.9.9z" fill="url(#gGr)"/><circle cx="16" cy="16" r="4.6" fill="#fff" stroke="#5d6b78" stroke-width="1.2"/></svg>',
+  altavoz: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#2f86d6"/><path d="M16 8c2 2 2 6 0 8M18.5 5.5c3.5 3.5 3.5 9.5 0 13" stroke="#2f86d6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  cerrar: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#c8202a" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  // caras de la familia (rasgos de la skill personajes)
+  mama: '<svg viewBox="0 0 40 40"><path d="M7 22c0-13 26-13 26 0v12H7z" fill="#3b2416"/><circle cx="20" cy="20" r="11" fill="url(#gPiel)"/><path d="M9 18c2-9 20-9 22 0-6-4-16-4-22 0z" fill="#3b2416"/><rect x="12.3" y="18" width="6" height="4.4" rx="1.8" fill="none" stroke="#2b2b2b" stroke-width="1.3"/><rect x="21.7" y="18" width="6" height="4.4" rx="1.8" fill="none" stroke="#2b2b2b" stroke-width="1.3"/><path d="M18.3 19.6h3.4" stroke="#2b2b2b" stroke-width="1.2"/><circle cx="15.3" cy="20.2" r="1" fill="#3a2414"/><circle cx="24.7" cy="20.2" r="1" fill="#3a2414"/><path d="M16 25c2 2.4 6 2.4 8 0z" fill="#7a2e2a"/></svg>',
+  papa: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="url(#gPiel)"/><path d="M9 17c1-9 21-9 22 0-6-3-16-3-22 0z" fill="rgba(138,133,128,.45)"/><ellipse cx="15" cy="11" rx="3.5" ry="1.6" fill="rgba(255,255,255,.5)"/><path d="M9.5 22c1 7 5 10 10.5 10s9.5-3 10.5-10c-2 3-5 3.5-6 3-2-1.5-7-1.5-9 0-1 .5-4 0-6-3z" fill="rgba(138,133,128,.55)"/><circle cx="15.5" cy="19.5" r="1.1" fill="#3a2414"/><circle cx="24.5" cy="19.5" r="1.1" fill="#3a2414"/><path d="M13.5 16.5h4M22.5 16.5h4" stroke="#4a4440" stroke-width="1.2" stroke-linecap="round"/><path d="M16.5 26c2 1.6 5 1.6 7 0" stroke="#a8473a" stroke-width="1.4" fill="none" stroke-linecap="round"/><ellipse cx="8.4" cy="21" rx="1.6" ry="2.4" fill="#e9b98f"/><ellipse cx="31.6" cy="21" rx="1.6" ry="2.4" fill="#e9b98f"/></svg>',
+  adrian: '<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="11" fill="url(#gPiel)"/><path d="M10 19l3 3 2-3 3 2 3-2 3 2 2-2 4 2 1-4z" fill="#3a2516"/><path d="M8.5 18c0-8 23-8 23 0z" fill="url(#gGorra)"/><path d="M8 18.5c6-2 18-2 24 0-1 2-23 2-24 0z" fill="#e8a200"/><circle cx="20" cy="13.5" r="2" fill="#e63946"/><circle cx="16" cy="23" r="1.1" fill="#3a2414"/><circle cx="24" cy="23" r="1.1" fill="#3a2414"/><path d="M16.5 27.5c2 1.6 5 1.6 7 0" stroke="#a8473a" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>',
+};
+document.body.insertAdjacentHTML('afterbegin', ICO_DEFS);
+document.querySelectorAll('[data-ico]').forEach(e => { e.innerHTML = ICONS[e.dataset.ico] || ''; });
+const noteEl = $('#note'), noteTxt = $('#noteTxt'); const noteFace = $('#noteFace');
 const WHO_EMOJI = { papa: '👨', mama: '👩', adrian: '🧒', camarero: '🧑‍🍳', recep: '👩‍💼', socorrista: '⛑️' };
 let noteLast = null;
-function showNote(who, msg) { noteLast = { who, msg }; noteTxt.textContent = `${WHO_EMOJI[who] || ''} ${msg}`; noteEl.hidden = false; noteUnderBars(); speak(msg, who); }
+function showNote(who, msg) { noteLast = { who, msg }; if (ICONS[who]) noteFace.innerHTML = ICONS[who]; else noteFace.textContent = WHO_EMOJI[who] || ''; /* cara dibujada (o el emoji si aún no hay dibujo) */ noteTxt.textContent = msg; noteEl.hidden = false; noteUnderBars(); speak(msg, who); }
 // el mensaje va siempre justo debajo de las barras (🍔 🚽 😊), así no tapa la alegría
 function noteUnderBars() { const b = !hudEl.hidden && $('#hud .bars'); noteEl.style.top = b ? Math.round((b.getBoundingClientRect().bottom + 8 * UIZ) / UIZ) + 'px' : ''; } // en tablet el mensaje está ampliado (UIZ)
 addEventListener('resize', () => { if (!noteEl.hidden) noteUnderBars(); });
@@ -1374,10 +1401,34 @@ function sky(c, z, dark) {
   if (!dark && DL.dark > .01) { c.fillStyle = `rgba(8,16,48,${DL.dark * .8})`; c.fillRect(0, 0, VW, VH); }
   if (!dark) { c.fillStyle = 'rgba(255,255,255,.8)'; const t = S.t; for (let i = 0; i < 4; i++) { const x = ((i * 260 + t * 12) % (VW + 200)) - 100, y = 60 + i * 37; ell(c, x, y, 40, 14); ell(c, x + 25, y - 8, 26, 12); } }
 }
+// cuadro con relieve dibujado en el canvas (skill ventanas): degradado, borde de abajo más oscuro, brillo y sombra
+function reliefBox(c, x, y, w, h, r, top, bottom, edge) {
+  c.fillStyle = 'rgba(0,0,0,.22)'; rr(c, x, y + 5, w, h, r); c.fillStyle = edge; rr(c, x, y + 3, w, h, r);
+  const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, top); g.addColorStop(1, bottom); c.fillStyle = g; rr(c, x, y, w, h, r);
+  const g2 = c.createLinearGradient(0, y, 0, y + h * .5); g2.addColorStop(0, 'rgba(255,255,255,.35)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g2; rr(c, x + 6, y + 3, w - 12, h * .45, r * .7);
+}
+// reloj de arena dibujado (en lugar del emoji ⏳)
+function hourglass(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#8a5a32'; c.fillRect(-7, -10, 14, 2.4); c.fillRect(-7, 7.6, 14, 2.4);
+  c.fillStyle = 'rgba(200,230,245,.9)'; c.beginPath(); c.moveTo(-5.5, -7.6); c.lineTo(5.5, -7.6); c.lineTo(1, 0); c.lineTo(5.5, 7.6); c.lineTo(-5.5, 7.6); c.lineTo(-1, 0); c.closePath(); c.fill();
+  c.fillStyle = '#f2b705'; c.beginPath(); c.moveTo(-3.6, -4.5); c.lineTo(3.6, -4.5); c.lineTo(.6, -.6); c.lineTo(-.6, -.6); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-5, 7.6); c.lineTo(5, 7.6); c.lineTo(0, 3.5); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = .8; c.beginPath(); c.moveTo(-4.4, -6.5); c.lineTo(-1.6, -1.6); c.stroke(); c.restore();
+}
+// barra del título de las escenas: con relieve y más grande en la tablet
 function sceneTitle(c, s, sub) {
-  c.fillStyle = 'rgba(0,0,0,.35)'; rr(c, 10, 10 + safeTop(), VW - 20, sub ? 62 : 42, 14);
-  outlinedText(c, s, VW / 2, 31 + safeTop(), 20, '#fff');
-  if (sub) text(c, sub, VW / 2, 56 + safeTop(), 14, '#ffd23f');
+  const u = UIZ, w = Math.min(VW - 20, 520 * u), x = (VW - w) / 2, y = 10 + safeTop(), h = (sub ? 62 : 42) * u;
+  reliefBox(c, x, y, w, h, 14 * u, 'rgba(32,58,82,.86)', 'rgba(14,32,50,.9)', 'rgba(5,15,25,.9)');
+  outlinedText(c, s, VW / 2, y + 21 * u, 20 * u, '#fff');
+  if (sub) text(c, sub, VW / 2, y + 46 * u, 14 * u, '#ffd23f');
+}
+// cuadro de espera "Esperando el turno · faltan N" con el reloj de arena y los segundos
+function waitBox(c, W, ahead, left) {
+  const u = UIZ, w = 220 * u, h = 72 * u, x = W / 2 - w / 2, y = 80 * u + (u - 1) * 30;
+  reliefBox(c, x, y, w, h, 18 * u, '#ffffff', '#efe8da', '#cfc4ae');
+  text(c, `Esperando el turno · faltan ${ahead}`, W / 2, y + 18 * u, 14 * u, '#555');
+  const tw = (`${left} s`.length * 17 + 30) * u; hourglass(c, W / 2 - tw / 2 + 10 * u, y + 48 * u, 1.35 * u);
+  outlinedText(c, `${left} s`, W / 2 + 14 * u, y + 48 * u, 30 * u, '#e63946', '#fff');
 }
 function safeTop() { return 12; }
 function ridersOf(comp) { return [ADRIAN, ...comp.map(x => LOOKS[x])]; }
@@ -4475,8 +4526,7 @@ function wsPlay(sl, who) {
       sceneTitle(c, `🌊 ${sl.name}`, pos > 0 ? 'Hay que esperar el turno…' : pos === 0 ? (green ? '👆 Toca para tirarte' : 'Espera el semáforo verde…') : '');
       if (pos > 0) {
         const q0 = queue[0], left = Math.max(1, Math.ceil(pos * cycle - (q0 && q0.climb ? (g.Lst - Math.min(g.Lst, q0.d)) / WS_CLIMB : 0)));
-        c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 95, 80, 190, 70, 18);
-        text(c, `Esperando el turno · faltan ${pos}`, W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${left} s`, W / 2, 128, 30, '#e63946', '#fff');
+        waitBox(c, W, pos, left);
       }
     }
   });
@@ -4793,8 +4843,7 @@ function kidsLine(turnT, o = {}) {
   };
   // cuadro de arriba mientras espera: "Esperando el turno · faltan N" y "⏳ N s"
   Q.box = (c, W) => {
-    c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, W / 2 - 110, 80, 220, 70, 18);
-    text(c, `Esperando el turno · faltan ${Q.ahead()}`, W / 2, 98, 14, '#555'); outlinedText(c, `⏳ ${Q.left()} s`, W / 2, 128, 30, '#e63946', '#fff');
+    waitBox(c, W, Q.ahead(), Q.left());
   };
   return Q;
 }
@@ -6058,9 +6107,9 @@ function endDay() {
 }
 
 /* ---------- HUD ---------- */
-const bFull = $('#bFull'), bWc = $('#bWc'), bJoy = $('#bJoy'), barWc = $('#barWc'), clockEl = $('#clock');
+const bFull = $('#bFull'), bWc = $('#bWc'), bJoy = $('#bJoy'), barWc = $('#barWc'), clockEl = $('#clock'), clockT = $('#clockT');
 function hud() {
-  clockEl.textContent = '🕙 ' + fmtTime(S.time);
+  clockT.textContent = fmtTime(S.time);
   bFull.style.width = S.full + '%'; bFull.style.background = S.full < 25 ? '#e63946' : S.full < 50 ? '#ff9f1c' : '#2fbf71';
   bWc.style.width = S.bladder + '%'; bWc.style.background = S.bladder > 80 ? '#e63946' : S.bladder > 55 ? '#ff9f1c' : '#4aa3df';
   barWc.classList.toggle('alert', S.bladder > 80);

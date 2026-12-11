@@ -20,25 +20,25 @@
 <!-- HUD -->
 <div id="hud" hidden>
   <div class="hud-top">
-    <div class="pill" id="clock">🕙 10:00</div>
+    <div class="pill" id="clock"><span data-ico="reloj"></span><span id="clockT">10:00</span></div>
     <div class="pill zone" id="zoneName">Mediterrània</div>
   </div>
   <div class="bars">
-    <div class="bar"><span>🍔</span><div class="track"><i id="bFull"></i></div></div>
-    <div class="bar" id="barWc"><span>🚽</span><div class="track"><i id="bWc"></i></div></div>
-    <div class="bar"><span>😊</span><div class="track"><i id="bJoy"></i></div></div>
+    <div class="bar"><span data-ico="barriga"></span><div class="track"><i id="bFull"></i></div></div>
+    <div class="bar" id="barWc"><span data-ico="pipi"></span><div class="track"><i id="bWc"></i></div></div>
+    <div class="bar"><span data-ico="alegria"></span><div class="track"><i id="bJoy"></i></div></div>
   </div>
   <div class="hud-btns">
-    <button id="btnMap" title="Mapa">🗺️</button>
-    <button id="btnPass" title="Pasaporte">🏅</button>
-    <button id="btnBag" title="Mochila">🎒</button>
-    <button id="btnCfg" title="Configuración">⚙️</button>
+    <button id="btnMap" title="Mapa" data-ico="mapa"></button>
+    <button id="btnPass" title="Pasaporte" data-ico="medalla"></button>
+    <button id="btnBag" title="Mochila" data-ico="mochila"></button>
+    <button id="btnCfg" title="Configuración" data-ico="engranaje"></button>
   </div>
 </div>
 
 <button id="action" hidden></button>
 <div id="toast"></div>
-<div id="note" hidden><span id="noteTxt"></span><button id="noteHear" title="Escuchar">🔊</button><button id="noteClose" title="Cerrar">✖</button></div>
+<div id="note" hidden><span id="noteFace"></span><span id="noteTxt"></span><button id="noteHear" title="Escuchar" data-ico="altavoz"></button><button id="noteClose" title="Cerrar" data-ico="cerrar"></button></div>
 
 <!-- Generic panel -->
 <div id="panel" class="modal" hidden><div class="card" id="panelCard"></div></div>

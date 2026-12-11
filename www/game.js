@@ -3049,7 +3049,20 @@ function texPat(c, kind, base) {
   p = c.createPattern(cv2, 'repeat'); p.setTransform(new DOMMatrix([1 / K, 0, 0, 1 / K, 0, 0]));
   if (TEXP.size > 24) TEXP.clear(); TEXP.set(key, p); return p;
 }
-function texFill(c, kind, x, y, w, h, base) { c.fillStyle = texPat(c, kind, base); c.fillRect(x, y, w, h); }
+// La textura se pinta UNA vez en una foto (del tamaño del trozo) y luego solo se copia: en móviles lentos (Poco X3)
+// rellenar con el patrón en cada imagen costaba 5-10 imágenes/s (11/12/2026). Se ve igual (mismo patrón, misma posición).
+const TEXI = new Map();
+function texFill(c, kind, x, y, w, h, base) {
+  const K = clamp(Math.round(ZOOM * DPR * 2) / 2, 1, 3), key = kind + (base || '') + x + ',' + y + ',' + w + ',' + h + '@' + K;
+  let cv2 = TEXI.get(key);
+  if (!cv2) {
+    if (TEXI.size > 10) { TEXI.forEach(v => { v.width = v.height = 0; }); TEXI.clear(); } // liberar la memoria de las fotos viejas
+    cv2 = document.createElement('canvas'); cv2.width = Math.ceil(w * K); cv2.height = Math.ceil(h * K);
+    const g = cv2.getContext('2d'); g.setTransform(K, 0, 0, K, -x * K, -y * K); g.fillStyle = texPat(g, kind, base); g.fillRect(x, y, w, h);
+    TEXI.set(key, cv2);
+  }
+  c.drawImage(cv2, x, y, w, h);
+}
 // sombra suave donde la pared se junta con el suelo (y la pared algo más oscura abajo)
 function wallAO(c, x, w) {
   let g = c.createLinearGradient(0, 0, 0, 12); g.addColorStop(0, 'rgba(40,25,10,.26)'); g.addColorStop(1, 'rgba(40,25,10,0)'); c.fillStyle = g; c.fillRect(x, 0, w, 12);

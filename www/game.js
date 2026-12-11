@@ -724,9 +724,9 @@ function gtDone(m) {
   const N = Math.round(GT.TS * m.K), c = document.createElement('canvas'); c.width = c.height = N;
   c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.d.buffer || m.d), N, N), 0, 0);
   GT.cache.set(m.key, { c, tx: m.tx, ty: m.ty, K: m.K, used: GT.frame });
-  // guardar solo los cercanos: como mucho ~60 MB de trozos
-  const max = Math.max(16, Math.floor(60e6 / (N * N * 4)));
-  if (GT.cache.size > max) [...GT.cache.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, GT.cache.size - max).forEach(([k]) => GT.cache.delete(k));
+  // guardar solo los de la pantalla y una vuelta alrededor (muchos trozos llenan la memoria gráfica del móvil y todo va lento)
+  const max = (Math.ceil(VW / ZOOM / GT.TS) + 3) * (Math.ceil(VH / ZOOM / GT.TS) + 3) + 2;
+  if (GT.cache.size > max) [...GT.cache.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, GT.cache.size - max).forEach(([k, t]) => { GT.cache.delete(k); t.c.width = t.c.height = 0; }); // liberar su memoria ya
 }
 function gtPump() {
   if (GT.kit) { if (GT.queue.length && !GT.busyMain) { GT.busyMain = true; setTimeout(() => { const j = GT.queue.shift(); GT.busyMain = false; if (j && j.K === GT.K && !GT.cache.has(j.key)) { gtDone({ key: j.key, tx: j.tx, ty: j.ty, K: j.K, d: GT.kit(j.tx, j.ty, j.K) }); gtPump(); } }, 30); } return; }
@@ -873,18 +873,31 @@ function buildTreeSprite(kind, v, K) {
   // sombra difuminada debajo de la planta (si el aparato no difumina, se pinta sin difuminar y más suave)
   const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
   if ('filter' in o) { o.filter = `blur(${2.2 * K}px)`; o.globalAlpha = .36; } else o.globalAlpha = .26;
-  o.drawImage(shC, 0, 0); o.filter = 'none'; o.globalAlpha = 1; o.drawImage(cv2, 0, 0);
+  o.drawImage(shC, 0, 0); o.filter = 'none'; o.globalAlpha = 1; o.drawImage(cv2, 0, 0); cv2.width = cv2.height = shC.width = shC.height = 0; // liberar memoria
   return { c: out, K };
 }
 function treeSprite(kind, v) {
   const k = ZOOM * DPR * 1.15, K = [.75, 1, 1.5, 2, 2.5, 3].reduce((a, b) => Math.abs(b - k) < Math.abs(a - k) ? b : a), key = kind + v + ':' + K;
   let sp = TSPR.get(key); if (sp) return sp;
   const f = GT.frame; if (f !== tsprFrame) { tsprFrame = f; tsprBudget = 1; } // como mucho 1 foto nueva por imagen (para que no se note un tirón)
-  if (tsprBudget > 0) { tsprBudget--; sp = buildTreeSprite(kind, v, K); if (TSPR.size > 36) for (const kk of [...TSPR.keys()]) if (!kk.endsWith(':' + K)) TSPR.delete(kk); TSPR.set(key, sp); return sp; }
+  if (tsprBudget > 0) { tsprBudget--; sp = buildTreeSprite(kind, v, K); if (TSPR.size > 36) for (const kk of [...TSPR.keys()]) if (!kk.endsWith(':' + K)) { TSPR.get(kk).c.width = 0; TSPR.delete(kk); } TSPR.set(key, sp); return sp; }
   for (const [kk, s2] of TSPR) if (kk.startsWith(kind + v + ':')) return s2; // otra resolución mientras tanto
   return null;
 }
+/* CALIDAD AUTOMÁTICA (versión 26): las plantas "más reales" son muy pesadas para algunos móviles (Poco X3: 5-8 imágenes/s).
+   Al andar por el parque se mide la fluidez; si va por debajo de 30 imágenes/s, se usan las plantas de antes (~35 imágenes/s)
+   y se recuerda en este aparato (saved.lowq). Si va bien, se quedan las nuevas. */
+const AQ = { warm: 0, t: 0, n: 0 };
+function autoQuality(DT) {
+  if (saved.lowq || AQ.done || !S || S.mode !== 'world' || S.loc === 'hotel') { AQ.warm = 0; AQ.t = 0; AQ.n = 0; return; }
+  if (AQ.warm < 4) { AQ.warm += DT; return; } // 4 s para que se preparen el suelo y las plantas
+  AQ.t += DT; AQ.n++;
+  if (AQ.t < 5) return; // medir 5 s
+  if (AQ.n / AQ.t < 30) { saved.lowq = true; persist(); for (const s2 of TSPR.values()) s2.c.width = 0; TSPR.clear(); }
+  else AQ.done = true; // va bien: no se vuelve a medir hasta abrir otra vez el juego
+}
 function drawTree(c, t, time) {
+  if (saved.lowq) return drawTreeOld(c, t, time); // aparato lento: plantas de antes
   const sp = treeSprite(t.kind, Math.floor(t.ph * 10) % 3); if (!sp) return drawTreeOld(c, t, time);
   const sw = Math.sin(time * 1.2 + t.ph) * (t.kind === 'palm' || t.kind === 'bamboo' ? .02 : .01); // se mece un poco
   c.save(); c.translate(t.x, t.y); c.transform(1, 0, sw, 1, 0, 0); c.scale(t.s, t.s); c.drawImage(sp.c, TBOX.x0, TBOX.y0, TBOX.w, TBOX.h); c.restore();
@@ -1801,7 +1814,7 @@ function renderWorld(t) {
   const z = ZOOM * DPR, vw = VW / ZOOM, vh = VH / ZOOM, vx = cam.x - vw / 2, vy = cam.y - vh / 2;
   ctx.setTransform(z, 0, 0, z, -vx * z, -vy * z);
   const sx = Math.max(0, vx), sy = Math.max(0, vy), ex = Math.min(WW, vx + vw), ey = Math.min(WH, vy + vh);
-  if (ex > sx && ey > sy) drawParkGround(ctx, sx, sy, ex, ey); // suelo por trozos (antes: ground)
+  if (ex > sx && ey > sy) { if (titleBg) ctx.drawImage(ground, sx * GS, sy * GS, (ex - sx) * GS, (ey - sy) * GS, sx, sy, ex - sx, ey - sy); else drawParkGround(ctx, sx, sy, ex, ey); } // suelo por trozos (antes: ground); en el título, el de antes
   // brillos y barcos en el lago
   ctx.fillStyle = 'rgba(255,255,255,.5)';
   for (let i = 0; i < 18; i++) { const a = i * 2.4, rr2 = (i % 5) / 5 * .8; const x = CX + Math.cos(a) * LAKE.rx * rr2, y = CY + Math.sin(a) * LAKE.ry * rr2; ell(ctx, x + Math.sin(t + i) * 6, y, 8 + Math.sin(t * 2 + i) * 3, 1.5); }
@@ -6853,12 +6866,14 @@ function openProfile() {
       ${isAndroid() ? `<button class="btn blue" data-p="upd">🆕 Actualizar el juego${UPD.armed ? ' · se instala sola al salir' : UPD.latest ? ' · ¡hay versión nueva!' : ''}</button>` : ''}
       ${wipe ? `<div class="info bad" style="font-size:16px">¿Borrar los nombres y el registro del hotel?</div><div class="row"><button class="btn" data-p="wipeYes">${IB('si')}Sí, borrar</button><button class="btn ghost" data-p="wipeNo">${IB('no')}No</button></div>`
         : '<button class="btn ghost" data-p="wipe" style="margin-top:14px">🗑️ Borrar mis datos</button>'}
+      <button class="btn ghost" data-p="aq">${saved.lowq ? '🌳 Plantas: sencillas (el parque iba lento) · volver a medir' : '🌳 Plantas: detalladas (automático)'}</button>
       <button class="btn ${saved.fps ? 'blue' : 'ghost'}" data-p="fps">${saved.fps ? '⚡ Contador de fluidez: sí' : '⚡ Contador de fluidez: no'}</button>
       <button class="btn ghost" data-p="exit">Salir</button>`;
     const cb = card.querySelector('[data-p="clock"]'); if (cb) cb.onclick = () => { view = 'clock'; render(); };
     card.querySelector('[data-p="snd"]').onclick = () => { saved.sound = !sndOn(); persist(); if (!saved.sound) sndStopAll(); else sfx.bip(); render(); };
     card.querySelector('[data-p="timer"]').onclick = () => { view = 'timer'; render(); };
     card.querySelector('[data-p="fps"]').onclick = () => { saved.fps = !saved.fps; persist(); render(); };
+    card.querySelector('[data-p="aq"]').onclick = () => { if (!saved.lowq) return; saved.lowq = false; AQ.done = false; persist(); render(); toast('🌳 Se volverá a medir la fluidez al andar por el parque'); };
     const ub = card.querySelector('[data-p="upd"]'); if (ub) ub.onclick = () => { view = 'upd'; render(); };
     card.querySelector('[data-p="exit"]').onclick = close;
     const wb = card.querySelector('[data-p="wipe"]'); if (wb) wb.onclick = () => { wipe = true; render(); };
@@ -6957,7 +6972,7 @@ const HEIGHTS = [1.00, 1.10, 1.20, 1.30, 1.40, 1.50];
 /* =========================================================
    BUCLE PRINCIPAL
    ========================================================= */
-let last = performance.now(), gt = 0, titleCam = 0;
+let last = performance.now(), gt = 0, titleCam = 0, titleBg = false;
 function frame(now) {
   // Si el aparato va lento (pocas imágenes por segundo), el tiempo del juego NO se frena:
   // se hacen varios pasos pequeños (de 0,05 s como mucho) antes de dibujar, hasta 0,25 s por imagen.
@@ -6974,7 +6989,7 @@ function frame(now) {
       steps(() => npcs.forEach(n => updateNpc(n, dt)));
       renderTitleBg(gt);
     } else if (S.mode === 'world' && S.loc === 'hotel') { steps(() => updateHotel(dt)); if (S.mode === 'world' || S.mode === 'panel') renderHotel(gt); hud(); }
-    else if (S.mode === 'world') { steps(() => updateWorld(dt)); if (S.mode === 'world' || S.mode === 'panel') renderWorld(gt); hud(); }
+    else if (S.mode === 'world') { autoQuality(DT); steps(() => updateWorld(dt)); if (S.mode === 'world' || S.mode === 'panel') renderWorld(gt); hud(); }
     else if (S.mode === 'scene' && scene) { steps(() => scene && scene.update(dt)); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); if (scene) scene.draw(ctx, gt); else renderWorld(gt); }
     else if (S.loc === 'hotel') { renderHotel(gt); hud(); }
     else { steps(() => npcs.forEach(n => updateNpc(n, dt))); renderWorld(gt); hud(); }
@@ -6991,7 +7006,7 @@ function fpsTick(now) {
 }
 function renderTitleBg(t) {
   const fakeS = { bladder: 0, t };
-  const keep = S; S = fakeS; renderWorld(t); S = keep;
+  const keep = S; S = fakeS; titleBg = true; renderWorld(t); titleBg = false; S = keep;
 }
 requestAnimationFrame(frame);
 if (location.hash === '#debug') window.DBG = { get S() { return S; }, get A() { return A; }, get PA() { return PA; }, get MA() { return MA; }, PLACES, openPlace, worldTap, startRide, startWC, startEat, goTo, endDay, enterHotel, loadArea, hotelGo, get hotelObjs() { return hotelObjs; }, saved, persist, newMorning, routinePopup, closeUpScene, setPijama, comedorAsk, enterBuffet, buffetDoor, enterPlayground, enterPool, setBanador, kidsAct, wsPlay: (id, who) => wsPlay(WSLIDES[id], who), hotelWalkTo: w => hotelWalk(w) };

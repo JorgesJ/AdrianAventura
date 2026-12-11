@@ -878,7 +878,7 @@ function makeNpc() {
 /* ---------- UI refs ---------- */
 const hudEl = $('#hud'), actionBtn = $('#action'), toastEl = $('#toast'), panel = $('#panel'), panelCard = $('#panelCard'), mapModal = $('#mapModal'), mapCv = $('#mapCv');
 let toastTimer = 0;
-function toast(msg, ms = 2600) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms); }
+function toast(msg, ms = 2600) { toastEl.textContent = msg; icoize(toastEl); toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function say(who, msg) { showNote(who, msg); }
 const fmtTime = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
 
@@ -1066,12 +1066,68 @@ function icoImg(k) {
   if (!im && ICONS[k]) { im = icoImgs[k] = new Image(); im.onload = () => { if (typeof S !== 'undefined' && S && S.mode === 'map') drawMap(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ICONS[k].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" ').replace(/(<svg[^>]*>)/, '$1' + ICO_DEFS_IN)); }
   return im && im.complete && im.naturalWidth ? im : null;
 }
-function drawIco(c, e, x, y, size) { const k = ICONS[e] ? e : EMO_ICO[String(e || '').replace(/️/g, '').trim()]; const im = k && icoImg(k); if (im) c.drawImage(im, x - size / 2, y - size / 2, size, size); else if (!k) emoji(c, e, x, y, size * .7); }
+function drawIco(c, e, x, y, size) { const k = icoKey(e); const im = k && icoImg(k); if (im) c.drawImage(im, x - size / 2, y - size / 2, size, size); else if (!k) emoji(c, e, x, y, size * .7); }
+/* ---------- A2 tanda 4a: más dibujos (hotel y mensajes) y emojis → dibujos en ventanas, mensajes y carteles ---------- */
+Object.assign(ICONS, {
+  arena: S64(`<path d="M16 6h32M16 58h32" stroke="url(#gMa)" stroke-width="6" stroke-linecap="round"/><path d="M20 9c0 14 10 17 10 23S20 41 20 55h24c0-14-10-17-10-23s10-9 10-23z" fill="rgba(200,235,255,.75)" stroke="#9aa5ad" stroke-width="2"/><path d="M24 18h16c-2 6-6 8-8 10-2-2-6-4-8-10zM22 53c2-8 8-10 10-12 2 2 8 4 10 12z" fill="url(#gAm)"/><path d="M32 30v12" stroke="#f2b705" stroke-width="1.6"/>`),
+  dedo: S64(`<path d="M24 34V12c0-4 6-4 6 0v16l2-1c2-3 6-2 6 1 2-2 6-1 6 2 2-1 6 0 6 3v12c0 8-6 14-14 14h-2c-6 0-10-4-14-10l-6-10c-2-4 2-7 5-4z" fill="url(#gPiel)" stroke="#c98a5e" stroke-width="2" stroke-linejoin="round"/><path d="M26 6l-4-4M32 6l3-4M20 10l-5-1" stroke="#f2b705" stroke-width="2.5" stroke-linecap="round"/>`),
+  gotas: S64(`${[[22, 18, 1], [42, 28, .8], [26, 42, .7]].map(([x, y, k]) => `<path d="M${x} ${y - 14 * k}c${-9 * k} ${12 * k} ${-11 * k} ${18 * k} ${-11 * k} ${22 * k}a${11 * k} ${11 * k} 0 0 0 ${22 * k} 0c0-${4 * k} ${-2 * k}-${10 * k} ${-11 * k}-${22 * k}z" fill="url(#gBl)"/><ellipse cx="${x - 4 * k}" cy="${y + 4 * k}" rx="${2.5 * k}" ry="${4 * k}" fill="rgba(255,255,255,.5)"/>`).join('')}`),
+  luna: S64(`<path d="M40 6a26 26 0 1 0 18 40A22 22 0 0 1 40 6z" fill="url(#gAm)"/><circle cx="24" cy="30" r="3" fill="rgba(200,140,0,.35)"/><circle cx="32" cy="46" r="4" fill="rgba(200,140,0,.3)"/><path d="M50 14l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#ffe680"/>`),
+  diente: S64(`${SH}<path d="M14 18c0-10 10-12 18-8 8-4 18-2 18 8 0 10-4 14-4 24 0 10-4 14-6 14-4 0-4-14-8-14s-4 14-8 14c-2 0-6-4-6-14 0-10-4-14-4-24z" fill="url(#gBla)" stroke="#c9ced6" stroke-width="2"/>${GL(24, 18, 4, 6)}`),
+  peine: S64(`<rect x="8" y="20" width="48" height="12" rx="4" fill="url(#gRo)"/>${[...Array(10)].map((_, i) => `<rect x="${11 + i * 4.4}" y="31" width="2.4" height="16" rx="1.2" fill="#d23a4a"/>`).join('')}${GL(22, 24, 10, 1.6)}`),
+  crema: S64(`${SH}<rect x="20" y="16" width="24" height="40" rx="7" fill="url(#gOr)"/><rect x="26" y="6" width="12" height="11" rx="2" fill="#f8f9fa"/><circle cx="32" cy="36" r="7" fill="#fff6d0"/>${[0, 60, 120, 180, 240, 300].map(a => `<path d="M32 26v-3" stroke="#fff6d0" stroke-width="2" transform="rotate(${a} 32 36)"/>`).join('')}${GL(25, 30, 2, 9)}`),
+  jabon: S64(`${SH}<rect x="10" y="28" width="44" height="24" rx="10" fill="url(#gRo)"/>${GL(24, 34, 9, 2.5)}<circle cx="22" cy="18" r="7" fill="rgba(180,225,255,.6)" stroke="#8fdcff" stroke-width="1.5"/><circle cx="38" cy="12" r="5" fill="rgba(180,225,255,.6)" stroke="#8fdcff" stroke-width="1.5"/><circle cx="46" cy="22" r="3.5" fill="rgba(180,225,255,.6)" stroke="#8fdcff" stroke-width="1.5"/>`),
+  burbujas: S64(`${[[22, 36, 14], [44, 22, 10], [46, 46, 7], [18, 12, 5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="rgba(180,225,255,.55)" stroke="#5fb8ec" stroke-width="2"/><ellipse cx="${x - r * .35}" cy="${y - r * .4}" rx="${r * .3}" ry="${r * .18}" fill="#fff"/>`).join('')}`),
+  nino: S64(`<rect x="8" y="4" width="48" height="56" rx="10" fill="url(#gBl)"/><circle cx="32" cy="16" r="6" fill="#fff"/><path d="M23 25h18v17h-4v14h-4V42h-2v14h-4V42h-4z" fill="#fff"/>${GL(24, 9, 10, 2)}`),
+  nina: S64(`<rect x="8" y="4" width="48" height="56" rx="10" fill="url(#gRo)"/><circle cx="32" cy="16" r="6" fill="#fff"/><path d="M27 24h10l7 22h-6v10h-4V46h-4v10h-4V46h-6z" fill="#fff"/>${GL(24, 9, 10, 2)}`),
+  palmera: S64(`${SH}<path d="M30 58c2-14 2-28 6-38" stroke="url(#gMa)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M36 18c-8-8-20-8-28 0 10-2 18 0 22 4M36 18c2-10 10-14 20-12-8 2-14 6-16 12M36 18c8-4 18-2 22 6-8-2-14-2-20 0M36 18c-4 6-4 14-10 20 2-8 4-14 6-18" fill="url(#gVe)" stroke="#2f8f3b" stroke-width="2.5" stroke-linejoin="round"/><circle cx="34" cy="21" r="3" fill="#7a4b2a"/><circle cx="39" cy="22" r="3" fill="#7a4b2a"/>`),
+  playa: S64(`<rect width="64" height="64" rx="12" fill="#8fdcff"/><path d="M0 40c10-4 20 4 32 0s22-4 32 0v12H0z" fill="#1c8fd0"/><path d="M0 50c16-6 40-6 64 0v14H0z" fill="#f4d7a1"/><circle cx="50" cy="14" r="7" fill="#ffd23f"/><path d="M18 56L28 22" stroke="#7a4b2a" stroke-width="2.5"/><path d="M8 28c6-12 30-10 34 0z" fill="url(#gRo)"/><path d="M18 26c3-6 10-8 10-8s4 4 4 9" stroke="#fff" stroke-width="2.5" fill="none"/>`),
+  tiovivo: S64(`${SH}<path d="M6 22L32 6l26 16z" fill="url(#gRo)"/><path d="M6 22h52v4H6z" fill="#f2b705"/><path d="M14 26v26M32 26v26M50 26v26" stroke="#f2b705" stroke-width="2.4"/><path d="M8 52h48v5H8z" fill="url(#gMa)"/><path d="M24 40c0-6 4-8 8-8h6l2-4 2 6-4 2v6h-4l-2 4h-8z" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/><circle cx="32" cy="5" r="3" fill="#f2b705"/>`),
+  estrella: S64(`<path d="M32 4l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 24l20-2z" fill="url(#gAm)" stroke="#e0a000" stroke-width="2" stroke-linejoin="round"/>${GL(26, 22, 4, 3)}`),
+  fiesta: S64(`<path d="M8 58l12-36 22 22z" fill="url(#gOr)"/><path d="M14 40l10 10M17 31l14 14" stroke="#e63946" stroke-width="3"/>${[[34, 12, '#e63946'], [48, 20, '#1f74c7'], [44, 8, '#4caf50'], [54, 32, '#f2b705'], [28, 22, '#9d4edd']].map(([x, y, col]) => `<rect x="${x}" y="${y}" width="5" height="3" rx="1" fill="${col}" transform="rotate(${x * 7} ${x} ${y})"/>`).join('')}<path d="M30 30c4-8 10-10 16-8M36 36c6-4 12-4 18 0" stroke="#e63946" stroke-width="2.5" fill="none" stroke-linecap="round"/>`),
+  candado: S64(`${SH}<path d="M20 28v-8a12 12 0 0 1 24 0v8" stroke="#9aa5ad" stroke-width="6" fill="none"/><rect x="12" y="28" width="40" height="28" rx="6" fill="url(#gAm)"/><circle cx="32" cy="40" r="4" fill="#8a5a00"/><path d="M32 42v7" stroke="#8a5a00" stroke-width="3" stroke-linecap="round"/>${GL(20, 33, 4, 2)}`),
+  wifi: S64(`<path d="M8 26a34 34 0 0 1 48 0M16 34a22 22 0 0 1 32 0M24 42a10 10 0 0 1 16 0" stroke="url(#gBl)" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="32" cy="51" r="5" fill="#1f74c7"/>`),
+  lupa: S64(`<path d="M40 40l16 16" stroke="url(#gMa)" stroke-width="9" stroke-linecap="round"/><circle cx="26" cy="26" r="18" fill="rgba(180,225,255,.6)" stroke="url(#gGr)" stroke-width="6"/><path d="M16 20a12 12 0 0 1 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`),
+  cafe: S64(`${SH}<path d="M12 26h34v14c0 9-7 14-17 14S12 49 12 40z" fill="url(#gBla)"/><path d="M46 30h4c6 0 6 12 0 12h-5" stroke="#d5dbe1" stroke-width="4" fill="none"/><ellipse cx="29" cy="27" rx="16" ry="4" fill="#6b3d1e"/><path d="M22 18c-3-4 3-6 0-10M30 18c-3-4 3-6 0-10M38 18c-3-4 3-6 0-10" stroke="#c9ced6" stroke-width="2" fill="none" stroke-linecap="round"/>`),
+  leche: S64(`${SH}<path d="M18 10h28l-3 46H21z" fill="rgba(220,240,255,.7)" stroke="#bcd6ea" stroke-width="2"/><path d="M19 22h26l-2 34H21z" fill="#fff"/>${GL(25, 34, 2, 10)}`),
+  abajo: S64(`<path d="M24 6h16v28h12L32 58 12 34h12z" fill="url(#gBl)" stroke="#1f74c7" stroke-width="2" stroke-linejoin="round"/>`),
+  planta: S64(`${SH}<path d="M20 40h24l-4 18H24z" fill="url(#gOr)"/><path d="M32 40c0-10 0-18-2-26M32 38c-6-6-14-6-18-4 6 0 12 2 16 6M32 36c4-8 12-12 20-10-6 2-12 6-16 12" stroke="#2f8f3b" stroke-width="2.5" fill="none"/><path d="M30 14c-6-2-10 2-10 6 6 0 10-2 10-6zM14 34c0-6 6-6 8-4-2 4-6 4-8 4zM52 26c-2 6-8 6-10 4 2-4 6-5 10-4z" fill="url(#gVe)"/>`),
+  camara: S64(`${SH}<rect x="6" y="18" width="52" height="34" rx="6" fill="url(#gGr)"/><path d="M20 18l4-8h16l4 8z" fill="#5d6b78"/><circle cx="32" cy="35" r="12" fill="#2b2b2b"/><circle cx="32" cy="35" r="7" fill="url(#gBl)"/><circle cx="29" cy="32" r="2" fill="#fff"/><rect x="46" y="22" width="7" height="4" rx="1" fill="#ffd23f"/>`),
+});
+Object.assign(EMO_ICO, { '⏳': 'arena', '⌛': 'arena', '👆': 'dedo', '💦': 'gotas', '🌙': 'luna', '🦷': 'diente', '💇': 'peine', '🧴': 'crema', '🧼': 'jabon', '🫧': 'burbujas', '🚹': 'nino', '🚺': 'nina', '🌴': 'palmera', '🏖': 'playa', '🎠': 'tiovivo', '⭐': 'estrella', '🎉': 'fiesta', '🔒': 'candado', '📶': 'wifi', '🔎': 'lupa', '☕': 'cafe', '🥛': 'leche', '⬇': 'abajo', '🪴': 'planta', '📸': 'camara',
+  '✅': 'si', '✓': 'si', '❌': 'no', '✖': 'cerrar', '🔊': 'altavoz', '⚙': 'engranaje', '🍴': 'cubiertos', '💶': 'moneda', '🏅': 'medalla', '🏆': 'medalla', '🗺': 'mapa', '🕒': 'reloj', '🕙': 'reloj', '🔔': 'campana', '😊': 'alegria', '😋': 'alegria', '😉': 'alegria', '🥰': 'alegria', '😌': 'alegria', '😎': 'alegria' });
+const icoKey = e => ICONS[e] ? e : EMO_ICO[String(e || '').replace(/️/g, '').trim()];
+// en un trozo de página (ventana, mensaje, aviso): cada emoji que ya tiene dibujo se cambia por el dibujo
+const EMO_RX = /\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*/gu, EMO_T = /\p{Extended_Pictographic}/u;
+function icoize(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), ns = []; while (w.nextNode()) ns.push(w.currentNode);
+  ns.forEach(n => {
+    const t = n.nodeValue, p = n.parentNode; if (!p || !EMO_T.test(t) || p.closest('svg, .big-emoji, .stamp .e')) return;
+    const fr = document.createDocumentFragment(); let last = 0, any = false;
+    t.replace(EMO_RX, (m, off) => {
+      const k = icoKey(m); if (!k) return m; any = true;
+      const lead = !t.slice(0, off).trim() && !n.previousSibling, sp = document.createElement('span');
+      sp.className = lead && p.closest('h2, h3') ? 'ico-h' : lead && p.closest('.btn') ? 'ico-b' : 'ico-i'; sp.innerHTML = ICONS[k];
+      fr.append(t.slice(last, off), sp); last = off + m.length; if (lead && sp.className !== 'ico-i' && t[last] === ' ') last++;
+      return m;
+    });
+    if (any) { fr.append(t.slice(last)); p.replaceChild(fr, n); }
+  });
+}
+// en el canvas: si el texto empieza por un emoji con dibujo, se dibuja el icono delante del texto
+const LEAD_RX = /^(\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)\s*/u;
+function leadIco(s) { const m = LEAD_RX.exec(s || ''), k = m && icoKey(m[1]); return k ? { k, rest: s.slice(m[0].length) } : null; }
+function icoLine(c, s, x, y, size, weight, draw) {
+  const L = leadIco(s); if (!L) return draw(s, x);
+  c.font = `${weight} ${size}px ui-rounded, "Segoe UI", system-ui, sans-serif`;
+  const tw = c.measureText(L.rest).width, is = size * 1.3, g = size * .3, x0 = x - (is + g + tw) / 2;
+  drawIco(c, L.k, x0 + is / 2, y, is); draw(L.rest, x0 + is + g + tw / 2);
+}
 
 const noteEl = $('#note'), noteTxt = $('#noteTxt'); const noteFace = $('#noteFace');
 const WHO_EMOJI = { papa: '👨', mama: '👩', adrian: '🧒', camarero: '🧑‍🍳', recep: '👩‍💼', socorrista: '⛑️' };
 let noteLast = null;
-function showNote(who, msg) { noteLast = { who, msg }; const fi = ICONS[who] || emoIco(WHO_EMOJI[who]); if (fi) noteFace.innerHTML = fi; else noteFace.textContent = WHO_EMOJI[who] || ''; /* cara dibujada (o el emoji si aún no hay dibujo) */ noteTxt.textContent = msg; noteEl.hidden = false; noteUnderBars(); speak(msg, who); }
+function showNote(who, msg) { noteLast = { who, msg }; const fi = ICONS[who] || emoIco(WHO_EMOJI[who]); if (fi) noteFace.innerHTML = fi; else noteFace.textContent = WHO_EMOJI[who] || ''; /* cara dibujada (o el emoji si aún no hay dibujo) */ noteTxt.textContent = msg; icoize(noteTxt); noteEl.hidden = false; noteUnderBars(); speak(msg, who); }
 // el mensaje va siempre justo debajo de las barras (🍔 🚽 😊), así no tapa la alegría
 function noteUnderBars() { const b = !hudEl.hidden && $('#hud .bars'); noteEl.style.top = b ? Math.round((b.getBoundingClientRect().bottom + 8 * UIZ) / UIZ) + 'px' : ''; } // en tablet el mensaje está ampliado (UIZ)
 addEventListener('resize', () => { if (!noteEl.hidden) noteUnderBars(); });
@@ -1403,17 +1459,17 @@ function renderWorld(t) {
 }
 function label(c, x, y, s, bg, sub) {
   c.font = '800 13px ui-rounded, "Segoe UI", system-ui, sans-serif';
-  const w = Math.max(c.measureText(s).width, sub ? 60 : 0) + 16, h = sub ? 36 : 22;
+  const L = leadIco(s), tw = c.measureText(L ? L.rest : s).width + (L ? 20 : 0), w = Math.max(tw, sub ? 60 : 0) + 16, h = sub ? 36 : 22;
   c.fillStyle = 'rgba(0,0,0,.2)'; rr(c, x - w / 2 + 2, y - h + 2, w, h, 8);
   c.fillStyle = bg; rr(c, x - w / 2, y - h, w, h, 8);
-  text(c, s, x, y - h + 11, 13, '#fff');
+  if (L) { drawIco(c, L.k, x - tw / 2 + 8, y - h + 11, 17); text(c, L.rest, x + 10, y - h + 11, 13, '#fff'); } else text(c, s, x, y - h + 11, 13, '#fff');
   if (sub) text(c, sub, x, y - 10, 12, sub.startsWith('✅') ? '#8ff0a4' : '#ffd23f');
 }
 
 /* =========================================================
    PANELES (atracciones, comida, servicios)
    ========================================================= */
-function showPanel(html) { toastEl.classList.remove('show'); panelCard.innerHTML = html; { const be = panelCard.querySelector('.big-emoji'), ic = be && emoIco(be.textContent); if (ic) be.innerHTML = ic; } /* dibujo grande en lugar del emoji */ panel.hidden = false; actionBtn.hidden = true; panelCard.scrollTop = 0; }
+function showPanel(html) { toastEl.classList.remove('show'); panelCard.innerHTML = html; { const be = panelCard.querySelector('.big-emoji'), ic = be && emoIco(be.textContent); if (ic) be.innerHTML = ic; } icoize(panelCard); /* dibujos en lugar de emojis */ panel.hidden = false; actionBtn.hidden = true; panelCard.scrollTop = 0; }
 function closePanel() { panel.hidden = true; if (S.mode === 'panel') S.mode = 'world'; }
 panel.addEventListener('pointerdown', e => { if (e.target === panel && S.mode === 'panel' && performance.now() - askT > 600) closePanel(); });
 
@@ -1522,8 +1578,8 @@ function hourglass(c, x, y, s) {
 function sceneTitle(c, s, sub) {
   const u = UIZ, w = Math.min(VW - 20, 520 * u), x = (VW - w) / 2, y = 10 + safeTop(), h = (sub ? 62 : 42) * u;
   reliefBox(c, x, y, w, h, 14 * u, 'rgba(32,58,82,.86)', 'rgba(14,32,50,.9)', 'rgba(5,15,25,.9)');
-  outlinedText(c, s, VW / 2, y + 21 * u, 20 * u, '#fff');
-  if (sub) text(c, sub, VW / 2, y + 46 * u, 14 * u, '#ffd23f');
+  icoLine(c, s, VW / 2, y + 21 * u, 20 * u, 900, (t, cx) => outlinedText(c, t, cx, y + 21 * u, 20 * u, '#fff'));
+  if (sub) icoLine(c, sub, VW / 2, y + 46 * u, 14 * u, 800, (t, cx) => text(c, t, cx, y + 46 * u, 14 * u, '#ffd23f'));
 }
 // cuadro de espera "Esperando el turno · faltan N" con el reloj de arena y los segundos
 function waitBox(c, W, ahead, left) {

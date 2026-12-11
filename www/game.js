@@ -33,7 +33,7 @@ function emoji(c, e, x, y, size) { if (emoHook && emoHook(c, e, x, y, size)) ret
 let UIZ = 1; // tamaño de botones y ventanas (1 en el móvil, hasta 1,6 en tablet)
 let VW = 0, VH = 0, DPR = 1, ZOOM = 1, BASE_ZOOM = 1, UZ = 1, ZM = 1; // UZ = zoom con dos dedos · ZM = zoom de cada planta del hotel (1 en el parque)
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, Math.min(window.innerWidth, window.innerHeight) < 600 ? 1.5 : 2); // móvil: 1,5 (menos puntos que pintar, más fluido); tablet: 2
   VW = window.innerWidth; VH = window.innerHeight;
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   BASE_ZOOM = clamp(Math.min(VW, VH) / 430, 0.8, 1.6);
@@ -6853,10 +6853,12 @@ function openProfile() {
       ${isAndroid() ? `<button class="btn blue" data-p="upd">🆕 Actualizar el juego${UPD.armed ? ' · se instala sola al salir' : UPD.latest ? ' · ¡hay versión nueva!' : ''}</button>` : ''}
       ${wipe ? `<div class="info bad" style="font-size:16px">¿Borrar los nombres y el registro del hotel?</div><div class="row"><button class="btn" data-p="wipeYes">${IB('si')}Sí, borrar</button><button class="btn ghost" data-p="wipeNo">${IB('no')}No</button></div>`
         : '<button class="btn ghost" data-p="wipe" style="margin-top:14px">🗑️ Borrar mis datos</button>'}
+      <button class="btn ${saved.fps ? 'blue' : 'ghost'}" data-p="fps">${saved.fps ? '⚡ Contador de fluidez: sí' : '⚡ Contador de fluidez: no'}</button>
       <button class="btn ghost" data-p="exit">Salir</button>`;
     const cb = card.querySelector('[data-p="clock"]'); if (cb) cb.onclick = () => { view = 'clock'; render(); };
     card.querySelector('[data-p="snd"]').onclick = () => { saved.sound = !sndOn(); persist(); if (!saved.sound) sndStopAll(); else sfx.bip(); render(); };
     card.querySelector('[data-p="timer"]').onclick = () => { view = 'timer'; render(); };
+    card.querySelector('[data-p="fps"]').onclick = () => { saved.fps = !saved.fps; persist(); render(); };
     const ub = card.querySelector('[data-p="upd"]'); if (ub) ub.onclick = () => { view = 'upd'; render(); };
     card.querySelector('[data-p="exit"]').onclick = close;
     const wb = card.querySelector('[data-p="wipe"]'); if (wb) wb.onclick = () => { wipe = true; render(); };
@@ -6957,22 +6959,35 @@ const HEIGHTS = [1.00, 1.10, 1.20, 1.30, 1.40, 1.50];
    ========================================================= */
 let last = performance.now(), gt = 0, titleCam = 0;
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; gt += dt;
-  timerTick(dt); lockCheck(dt);
+  // Si el aparato va lento (pocas imágenes por segundo), el tiempo del juego NO se frena:
+  // se hacen varios pasos pequeños (de 0,05 s como mucho) antes de dibujar, hasta 0,25 s por imagen.
+  const DT = Math.min(.25, Math.max(0, (now - last) / 1000)); last = now; gt += DT;
+  const n = Math.max(1, Math.ceil(DT / .05)), dt = DT / n;
+  const steps = f => { for (let i = 0; i < n; i++) { const m = S && S.mode, l = S && S.loc, sc = scene; f(); if (!S || S.mode !== m || S.loc !== l || scene !== sc) break; } }; // para si cambia de pantalla a mitad
+  fpsTick(now);
+  timerTick(DT); lockCheck(DT);
   if (LOCKED) { requestAnimationFrame(frame); return; } // juego parado por el TIMER
   try {
     if (!S) { // fondo animado detrás del título
       if (!cam) { cam = { x: CX, y: CY }; npcs = Array.from({ length: 40 }, () => makeNpc()); bubbles = []; A = { x: -999, y: -999 }; PA = { x: -999, y: -999 }; MA = { x: -999, y: -999 }; trail = [{ x: 0, y: 0 }]; }
-      titleCam += dt * .05; cam.x = CX + Math.cos(titleCam) * 700; cam.y = CY + Math.sin(titleCam) * 520;
-      npcs.forEach(n => updateNpc(n, dt));
+      titleCam += DT * .05; cam.x = CX + Math.cos(titleCam) * 700; cam.y = CY + Math.sin(titleCam) * 520;
+      steps(() => npcs.forEach(n => updateNpc(n, dt)));
       renderTitleBg(gt);
-    } else if (S.mode === 'world' && S.loc === 'hotel') { updateHotel(dt); if (S.mode === 'world' || S.mode === 'panel') renderHotel(gt); hud(); }
-    else if (S.mode === 'world') { updateWorld(dt); if (S.mode === 'world' || S.mode === 'panel') renderWorld(gt); hud(); }
-    else if (S.mode === 'scene' && scene) { scene.update(dt); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); if (scene) scene.draw(ctx, gt); else renderWorld(gt); }
+    } else if (S.mode === 'world' && S.loc === 'hotel') { steps(() => updateHotel(dt)); if (S.mode === 'world' || S.mode === 'panel') renderHotel(gt); hud(); }
+    else if (S.mode === 'world') { steps(() => updateWorld(dt)); if (S.mode === 'world' || S.mode === 'panel') renderWorld(gt); hud(); }
+    else if (S.mode === 'scene' && scene) { steps(() => scene && scene.update(dt)); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); if (scene) scene.draw(ctx, gt); else renderWorld(gt); }
     else if (S.loc === 'hotel') { renderHotel(gt); hud(); }
-    else { npcs.forEach(n => updateNpc(n, dt)); renderWorld(gt); hud(); }
+    else { steps(() => npcs.forEach(n => updateNpc(n, dt))); renderWorld(gt); hud(); }
   } catch (err) { console.error(err); }
   requestAnimationFrame(frame);
+}
+/* ---------- Contador de fluidez (imágenes por segundo), para Papá y Mamá: se enciende en ⚙️ Configuración ---------- */
+let fpsEl = null, fpsN = 0, fpsT0 = 0;
+function fpsTick(now) {
+  if (!saved.fps) { if (fpsEl) fpsEl.hidden = true; return; }
+  if (!fpsEl) { fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:50;pointer-events:none;background:rgba(0,0,0,.6);color:#fff;font:800 14px ui-rounded,"Segoe UI",system-ui,sans-serif;padding:4px 8px;border-radius:8px'; document.body.appendChild(fpsEl); fpsT0 = now; }
+  fpsEl.hidden = false; fpsN++;
+  if (now - fpsT0 >= 1000) { const f = Math.round(fpsN * 1000 / (now - fpsT0)); fpsEl.textContent = `${f} imágenes/s`; fpsEl.style.color = f >= 45 ? '#8ff0a4' : f >= 25 ? '#ffd23f' : '#ff8a8a'; fpsN = 0; fpsT0 = now; }
 }
 function renderTitleBg(t) {
   const fakeS = { bladder: 0, t };

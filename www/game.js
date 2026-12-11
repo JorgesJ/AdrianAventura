@@ -29,6 +29,7 @@ function outlinedText(c, s, x, y, size, col, stroke = '#000') { c.font = `900 ${
 function emoji(c, e, x, y, size) { c.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(e, x, y); }
 
 /* ---------- screen ---------- */
+let UIZ = 1; // tamaño de botones y ventanas (1 en el móvil, hasta 1,6 en tablet)
 let VW = 0, VH = 0, DPR = 1, ZOOM = 1, BASE_ZOOM = 1, UZ = 1, ZM = 1; // UZ = zoom con dos dedos · ZM = zoom de cada planta del hotel (1 en el parque)
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -36,6 +37,8 @@ function resize() {
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   BASE_ZOOM = clamp(Math.min(VW, VH) / 430, 0.8, 1.6);
   ZOOM = BASE_ZOOM * UZ * ZM;
+  // tablets: botones, barras, mensajes y ventanas crecen con la pantalla (en el móvil se quedan igual: 1)
+  UIZ = clamp(Math.min(VW, VH) / 560, 1, 1.6); document.documentElement.style.setProperty('--uiz', UIZ);
 }
 window.addEventListener('resize', resize); resize();
 
@@ -645,7 +648,7 @@ const WHO_EMOJI = { papa: '👨', mama: '👩', adrian: '🧒', camarero: '🧑�
 let noteLast = null;
 function showNote(who, msg) { noteLast = { who, msg }; noteTxt.textContent = `${WHO_EMOJI[who] || ''} ${msg}`; noteEl.hidden = false; noteUnderBars(); speak(msg, who); }
 // el mensaje va siempre justo debajo de las barras (🍔 🚽 😊), así no tapa la alegría
-function noteUnderBars() { const b = !hudEl.hidden && $('#hud .bars'); noteEl.style.top = b ? Math.round(b.getBoundingClientRect().bottom + 8) + 'px' : ''; }
+function noteUnderBars() { const b = !hudEl.hidden && $('#hud .bars'); noteEl.style.top = b ? Math.round((b.getBoundingClientRect().bottom + 8 * UIZ) / UIZ) + 'px' : ''; } // en tablet el mensaje está ampliado (UIZ)
 addEventListener('resize', () => { if (!noteEl.hidden) noteUnderBars(); });
 $('#noteHear').onclick = () => { if (noteLast) speak(noteLast.msg, noteLast.who); };
 $('#noteClose').onclick = () => { noteEl.hidden = true; };
@@ -1761,7 +1764,7 @@ function openMap() {
   requestAnimationFrame(drawMap);
 }
 function drawMap() {
-  const w = mapCv.clientWidth || 300, h = w * WH / WW, d = Math.min(2, window.devicePixelRatio || 1);
+  const w = mapCv.clientWidth || 300, h = w * WH / WW, d = Math.min(2, window.devicePixelRatio || 1) * UIZ;
   mapCv.width = w * d; mapCv.height = h * d; mapCv.style.height = h + 'px';
   const c = mapCv.getContext('2d'); mapScale = w / WW;
   c.setTransform(d * mapScale, 0, 0, d * mapScale, 0, 0);
@@ -1779,7 +1782,7 @@ function drawMap() {
   text(c, 'A', A.x, A.y + 6, 84, '#fff', 'center', 900);
 }
 mapCv.addEventListener('pointerdown', e => {
-  const r = mapCv.getBoundingClientRect(); const x = (e.clientX - r.left) / mapScale, y = (e.clientY - r.top) / mapScale;
+  const r = mapCv.getBoundingClientRect(); const k = WW / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; // vale también con el mapa ampliado en tablet
   let best = null, bd = 140; PLACES.forEach(p => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } });
   if (best) { closeMap(); goTo(best); }
 });
@@ -4493,7 +4496,7 @@ function kidsLine(turnT, o = {}) {
     const x1 = Math.max(14 * cs, fx0 - 4 * cs);
     const want = turn ? clamp((VW - 14 * cs - x1) / Math.max(1, meSlot), 11 * cs, 17 * cs) : clamp((fx0 - 16 * cs) / Math.max(1, meSlot + .4), 8 * cs, 17 * cs);
     Q.sp = Q.sp ? lerp(Q.sp, want, .05) : want;
-    Q.lay = { fx: fx0, y, cs, sp: Q.sp, turn, x1, y2: y + 26 * cs };
+    Q.lay = { fx: fx0, y, cs, sp: Q.sp, turn, x1, y2: Math.max(y + 12 * cs, Math.min(y + 26 * cs, VH - 3 * cs)) }; // la fila de delante nunca se sale por abajo (tablet en horizontal)
     const items = Q.line.map(m => { const q = Q.pos(m.p); return { m, x: q.x, y: q.y, back: q.back, walking: m.mv }; })
       .concat(Q.walk.map(w => ({ m: w, x: fx0 + w.x * cs, y: y + w.y * cs, walking: true, dir: w.dir })));
     items.sort((a, b) => a.y - b.y); // de atrás hacia delante

@@ -1056,6 +1056,17 @@ const EMO_ICO = { '🏔': 'montana', '🐉': 'dragon', '🛶': 'canoa', '🏮': 
   '👩‍💼': 'recep', '🧑‍🍳': 'camarero', '🤵': 'camareroP', '⛑': 'socorrista', '👨': 'papa', '👩': 'mama', '🧒': 'adrian' };
 const emoIco = e => ICONS[EMO_ICO[String(e || '').replace(/️/g, '').trim()]];
 document.body.insertAdjacentHTML('afterbegin', BIG_DEFS);
+ICONS.moneda = S64(`${SH}<circle cx="32" cy="32" r="22" fill="url(#gAm)"/><circle cx="32" cy="32" r="17" fill="none" stroke="#c99700" stroke-width="2"/><path d="M40 22c-8-4-16 0-16 10s8 14 16 10M20 29h14M20 35h14" stroke="#8a5a00" stroke-width="3.2" fill="none" stroke-linecap="round"/>${GL(24, 20, 5, 2.5)}`);
+document.querySelectorAll('[data-ico]').forEach(e => { e.innerHTML = ICONS[e.dataset.ico] || ''; }); // otra vez, ya con los dibujos grandes (mapa, botones)
+const IH = n => `<span class="ico-h">${ICONS[n] || ''}</span>`, II = n => `<span class="ico-i">${ICONS[n] || ''}</span>`; // en títulos y dentro del texto
+/* dibujos en el canvas (mapa): el SVG como imagen, con sus degradados dentro */
+const ICO_DEFS_IN = (ICO_DEFS + BIG_DEFS).replace(/<\/?svg[^>]*>/g, ''), icoImgs = {};
+function icoImg(k) {
+  let im = icoImgs[k];
+  if (!im && ICONS[k]) { im = icoImgs[k] = new Image(); im.onload = () => { if (typeof S !== 'undefined' && S && S.mode === 'map') drawMap(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ICONS[k].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" ').replace(/(<svg[^>]*>)/, '$1' + ICO_DEFS_IN)); }
+  return im && im.complete && im.naturalWidth ? im : null;
+}
+function drawIco(c, e, x, y, size) { const k = ICONS[e] ? e : EMO_ICO[String(e || '').replace(/️/g, '').trim()]; const im = k && icoImg(k); if (im) c.drawImage(im, x - size / 2, y - size / 2, size, size); else if (!k) emoji(c, e, x, y, size * .7); }
 
 const noteEl = $('#note'), noteTxt = $('#noteTxt'); const noteFace = $('#noteFace');
 const WHO_EMOJI = { papa: '👨', mama: '👩', adrian: '🧒', camarero: '🧑‍🍳', recep: '👩‍💼', socorrista: '⛑️' };
@@ -1613,7 +1624,7 @@ function rideDone(p, comp) {
     <div class="stars">${'⭐'.repeat(Math.min(5, 2 + p.int))}</div>
     <p style="text-align:center;font-size:20px;font-weight:800">Adrian: “${doneTxt}”</p>
     <p style="text-align:center">Ha subido ${famTxt}. 😊 Alegría +${Math.max(0, joy)}</p>
-    ${first ? `<div class="info">🏅 ¡Nuevo sello en el pasaporte! (${Object.keys(saved.stamps).filter(id => RIDES.some(r => r.id === id)).length}/${RIDES.length})</div>` : ''}${extra}
+    ${first ? `<div class="info">${II('medalla')} ¡Nuevo sello en el pasaporte! (${Object.keys(saved.stamps).filter(id => RIDES.some(r => r.id === id)).length}/${RIDES.length})</div>` : ''}${extra}
     <button class="btn orange" data-act="again">🔁 ¡Otra vez!</button>
     <button class="btn" data-act="close">🚶 Seguir paseando</button>`);
   bindPanel({ again: () => rideCard(p, true) });
@@ -2213,8 +2224,8 @@ function drawMap() {
     const R = p.type === 'ride' ? 88 : p.type === 'smoke' ? 55 : 70;
     c.fillStyle = col; circ(c, p.x, p.y, R);
     c.fillStyle = '#fff'; circ(c, p.x, p.y, R - 12);
-    emoji(c, p.type === 'wc' ? '🚻' : p.emoji, p.x, p.y + 6, R * 1.05);
-    if (p.type === 'ride' && saved.stamps[p.id]) emoji(c, '✅', p.x + R * .8, p.y - R * .8, 60);
+    drawIco(c, p.type === 'wc' ? 'wc' : p.emoji, p.x, p.y, (R - 12) * 1.9);
+    if (p.type === 'ride' && saved.stamps[p.id]) drawIco(c, 'si', p.x + R * .8, p.y - R * .8, 76);
   });
   c.fillStyle = '#e63946'; c.strokeStyle = '#fff'; c.lineWidth = 12; c.beginPath(); c.arc(A.x, A.y, 70, 0, TAU); c.fill(); c.stroke();
   text(c, 'A', A.x, A.y + 6, 84, '#fff', 'center', 900);
@@ -6175,9 +6186,9 @@ function kidsObjs(o) {
 $('#btnPass').onclick = () => {
   if (S.mode !== 'world') return; S.mode = 'panel';
   const got = RIDES.filter(r => saved.stamps[r.id]).length;
-  const st = RIDES.map(r => `<div class="stamp ${saved.stamps[r.id] ? 'got' : ''}"><span class="e">${r.emoji}</span>${r.name}${saved.stamps[r.id] ? `<br>×${saved.stamps[r.id]}` : ''}</div>`).join('');
-  showPanel(`<h2>🏅 Pasaporte de ${kidName()}</h2><p>${kidSummary()}</p><p><b>${got}/${RIDES.length}</b> atracciones conseguidas</p>
-    <div class="info">Hoy: 🎢 ${S.rides.length} viajes · 🍽️ ${S.eats.length} comidas · 🚻 ${S.wc} visitas al baño · 💶 ${S.spent} € gastados</div>
+  const st = RIDES.map(r => `<div class="stamp ${saved.stamps[r.id] ? 'got' : ''}"><span class="e">${emoIco(r.emoji) || r.emoji}</span>${r.name}${saved.stamps[r.id] ? `<br>×${saved.stamps[r.id]}` : ''}</div>`).join('');
+  showPanel(`<h2>${IH('medalla')}Pasaporte de ${kidName()}</h2><p>${kidSummary()}</p><p><b>${got}/${RIDES.length}</b> atracciones conseguidas</p>
+    <div class="info">Hoy: ${II('montanarusa')} ${S.rides.length} viajes · ${II('cubiertos')} ${S.eats.length} comidas · ${II('wc')} ${S.wc} visitas al baño · ${II('moneda')} ${S.spent} € gastados</div>
     <div class="stamps">${st}</div>
     <button class="btn ghost" data-act="reset">Borrar sellos</button>
     <button class="btn" data-act="close">Cerrar</button>`);
@@ -6215,7 +6226,7 @@ function kidName() {
   const n = (h && h.n) || saved.name;
   return n ? capWords(n) : 'Adrian';
 }
-function kidSummary() { return `🧒 <b>${kidName()}</b>`; }
+function kidSummary() { return `${II('adrian')} <b>${kidName()}</b>`; }
 function showKidInfo() { $('#kidInfo').innerHTML = kidSummary(); }
 const KB_LETTERS = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚ'.split('');
 

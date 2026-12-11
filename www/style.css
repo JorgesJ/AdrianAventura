@@ -98,6 +98,10 @@ details li{margin:4px 0}
 .stamp .e{font-size:30px;display:block;filter:grayscale(1);opacity:.35}
 .stamp.got{border:2px solid #e63946;color:#222;background:#fff5f5}
 .stamp.got .e{filter:none;opacity:1}
+.stamp .e svg{width:46px;height:46px;display:block;margin:0 auto 2px}
+.ico-h{display:inline-block;vertical-align:middle;width:1.6em;height:1.6em;margin:-.3em .3em -.2em 0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.ico-h svg,.ico-i svg{width:100%;height:100%;display:block}
+.ico-i{display:inline-block;vertical-align:middle;width:1.5em;height:1.5em;margin:-.3em .1em -.2em 0}
 .stars{font-size:28px;text-align:center}
 .btn[disabled],.btn.orange[disabled],.btn.blue[disabled],.btn.purple[disabled]{background:#b9c2c4;box-shadow:0 4px 0 #8f9a9c;color:#eef;cursor:not-allowed}
 

@@ -6879,14 +6879,12 @@ function openProfile() {
       ${isAndroid() ? `<button class="btn blue" data-p="upd">🆕 Actualizar el juego${UPD.armed ? ' · se instala sola al salir' : UPD.latest ? ' · ¡hay versión nueva!' : ''}</button>` : ''}
       ${wipe ? `<div class="info bad" style="font-size:16px">¿Borrar los nombres y el registro del hotel?</div><div class="row"><button class="btn" data-p="wipeYes">${IB('si')}Sí, borrar</button><button class="btn ghost" data-p="wipeNo">${IB('no')}No</button></div>`
         : '<button class="btn ghost" data-p="wipe" style="margin-top:14px">🗑️ Borrar mis datos</button>'}
-      <button class="btn ghost" data-p="aq">${saved.lowq ? '🌳 Plantas: sencillas (el parque iba lento) · volver a medir' : '🌳 Plantas: detalladas (automático)'}</button>
       <button class="btn ${saved.fps ? 'blue' : 'ghost'}" data-p="fps">${saved.fps ? '⚡ Contador de fluidez: sí' : '⚡ Contador de fluidez: no'}</button>
       <button class="btn ghost" data-p="exit">Salir</button>`;
     const cb = card.querySelector('[data-p="clock"]'); if (cb) cb.onclick = () => { view = 'clock'; render(); };
     card.querySelector('[data-p="snd"]').onclick = () => { saved.sound = !sndOn(); persist(); if (!saved.sound) sndStopAll(); else sfx.bip(); render(); };
     card.querySelector('[data-p="timer"]').onclick = () => { view = 'timer'; render(); };
     card.querySelector('[data-p="fps"]').onclick = () => { saved.fps = !saved.fps; persist(); render(); };
-    card.querySelector('[data-p="aq"]').onclick = () => { if (!saved.lowq) return; saved.lowq = false; AQ.done = false; persist(); render(); toast('🌳 Se volverá a medir la fluidez al andar por el parque'); };
     const ub = card.querySelector('[data-p="upd"]'); if (ub) ub.onclick = () => { view = 'upd'; render(); };
     card.querySelector('[data-p="exit"]').onclick = close;
     const wb = card.querySelector('[data-p="wipe"]'); if (wb) wb.onclick = () => { wipe = true; render(); };
@@ -6973,6 +6971,8 @@ const HEIGHTS = [1.00, 1.10, 1.20, 1.30, 1.40, 1.50];
   showKidInfo();
   $('#btnData').onclick = () => openProfile();
   setTimeout(checkUpdate, 1500); // ¿hay una versión nueva del juego?
+  // Calidad automática de las plantas: después de cada actualización se vuelve a medir la fluidez en el parque (sin botón, versión 29)
+  try { if (isAndroid()) updNative('info').then(me => { const c = +(me && me.code); if (c && saved.lowqV !== c) { saved.lowq = false; saved.lowqV = c; persist(); } }).catch(() => { }); } catch (e) { }
   try { if (isAndroid()) window.Capacitor.addListener('App', 'backButton', backAsk); } catch (e) { }
   $('#btnStart').onclick = () => {
     $('#title').hidden = true; $('#title').classList.remove('show'); hudEl.hidden = false;

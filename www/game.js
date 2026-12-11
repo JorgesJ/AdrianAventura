@@ -251,7 +251,7 @@ const SHOES = ['#f1f3f5', '#343a40', '#495057', '#e9ecef', '#1d3557'];
 function drawPerson(c, x, y, L, t, walking, face = 'down', dance = 0) {
   c.save(); c.translate(x, y); c.scale(L.s, L.s);
   if (dance) c.rotate(Math.sin(t * 18) * .12);
-  personReal(c, L, walking ? Math.sin(t * 8.5 + (L.ph || 0)) : 0, face, dance ? t : null, null); // pasos al ritmo de WALK
+  personReal(c, L, walking ? Math.sin(t * 8.5 * (L === ADRIAN || L === PAPA || L === MAMA ? WALK / 90 : 1) + (L.ph || 0)) : 0, face, dance ? t : null, null); // pasos al ritmo de WALK
   c.restore();
 }
 // una persona de pie que estira un brazo hacia (hx, hy) (pulsar un botón, la pulsera, coger algo). Devuelve dónde queda la mano
@@ -4328,7 +4328,7 @@ function poolWhoAsk(w, goal) {
   });
 }
 // andar: el mismo ritmo en pantalla en todas las zonas (WALK a zoom 1). Antes 160; el usuario lo quería bastante más lento (12/12)
-const WALK = 90;
+const WALK = 60; // 11/12/2026: de 90 a 60 (el usuario lo quiere más lento)
 const walkSpeed = () => WALK / (HA[S.harea].zm || 1);
 function poolSpeed() { const w = poolAt(A); return w === 'big' ? 50 : w === 'kid' ? 65 : A.run ? walkSpeed() * 1.3 : walkSpeed(); } // corriendo, solo un poco más rápido
 function whistle() { tone(2950, .16, { type: 'square', vol: .06 }); tone(2950, .55, { type: 'square', vol: .06, when: .22 }); tone(3150, .55, { type: 'square', vol: .03, when: .22 }); }

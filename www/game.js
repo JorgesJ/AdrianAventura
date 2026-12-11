@@ -2990,6 +2990,59 @@ const HA = {
 };
 const DOOR_X = i => 120 + (i - 1) * 88; // puertas del pasillo
 
+
+/* ---------- TEXTURAS DEL HOTEL, PARQUE INFANTIL Y PISCINAS (skill escenarios, parte E) ----------
+   Cada material es un trozo pequeño que se repite sin que se note (ruido "periódico"), hecho una vez a la resolución de la pantalla. */
+const TEXP = new Map();
+function texPat(c, kind, base) {
+  const K = clamp(Math.round(ZOOM * DPR * 2) / 2, 1, 3), key = kind + (base || '') + K; let p = TEXP.get(key); if (p) return p;
+  const PS = { marble: [60, 60], carpet: [40, 40], parquet: [48, 144], parquet14: [56, 168], bath: [20, 20], stucco: [64, 64], deck: [52, 52], grass: [64, 64] }[kind];
+  const PW = Math.round(PS[0] * K), PH = Math.round(PS[1] * K), cv2 = document.createElement('canvas'); cv2.width = PW; cv2.height = PH;
+  const g = cv2.getContext('2d'), img = g.createImageData(PW, PH), D = img.data;
+  const hash = (x, y) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const md = (a, n) => ((a % n) + n) % n;
+  const vnP = (x, y, nx, ny) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), X0 = md(xi, nx), X1 = md(xi + 1, nx), Y0 = md(yi, ny), Y1 = md(yi + 1, ny), a = hash(X0, Y0), b = hash(X1, Y0), cc = hash(X0, Y1), d = hash(X1, Y1); return a + (b - a) * u + (cc - a) * v + (a - b - cc + d) * u * v; };
+  const nP = (x, y, cell) => vnP(x / cell, y / cell, Math.round(PS[0] / cell), Math.round(PS[1] / cell)); // ruido que se repite cada PS
+  const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], B = base ? hx(base) : [0, 0, 0];
+  for (let py = 0; py < PH; py++) for (let px = 0; px < PW; px++) {
+    const x = (px + .5) / K, y = (py + .5) / K, i = (py * PW + px) * 4, gr = (hash(px * 3 + 1, py * 7 + 2) - .5) * 8;
+    let r, gg, b;
+    if (kind === 'marble') { // baldosas de mármol de 30, con vetas, bisel y juntas
+      const tx = Math.floor(x / 30), ty = Math.floor(y / 30), fx = x - tx * 30, fy = y - ty * 30, e = Math.min(fx, 30 - fx, fy, 30 - fy);
+      const t0 = (tx + ty) % 2 ? [236, 228, 214] : [226, 216, 196], w = nP(x + tx * 7, y, 6) * 8, vein = Math.abs(Math.sin((x * .6 + y * .9 + w * 2.2) / 3.2 + tx * 2 + ty)), vk = vein > .985 ? .9 : vein > .96 ? .96 : 1;
+      let k = (.96 + .06 * nP(x, y, 4)) * vk; if (e < .5) { r = 176; gg = 166; b = 150; } else { if (fx < 1.2 || fy < 1.2) k *= 1.04; else if (30 - fx < 1.2 || 30 - fy < 1.2) k *= .93; r = t0[0] * k; gg = t0[1] * k; b = t0[2] * k; }
+    } else if (kind === 'carpet') { // moqueta: fibras y un poco de dibujo
+      const f = nP(x, y, 1) * .6 + nP(x, y, .5) * .4, k = .84 + .3 * f, m = nP(x, y, 10) * .1; r = B[0] * (k + m); gg = B[1] * (k + m); b = B[2] * (k + m);
+    } else if (kind === 'parquet' || kind === 'parquet14') { // tablas con vetas y juntas, desplazadas
+      const pw = kind === 'parquet' ? 12 : 14, pl = pw * 6, col = Math.floor(x / pw), off = (col % 4) * pl / 4, row = Math.floor((y + off) / pl), fx = x - col * pw, fy = (y + off) - row * pl;
+      const tone = (hash(md(col, PS[0] / pw), md(row, Math.round(PS[1] / pl))) - .5) * 26, grain = Math.sin((fx * 1.3 + nP(x, y * .2, 4) * 6) * 1.6) * .5 + .5, k = .9 + .1 * grain;
+      if (fx < .45 || fy < .45) { r = 120; gg = 86; b = 58; } else { r = (198 + tone) * k; gg = (156 + tone * .8) * k; b = (116 + tone * .6) * k; if (fx < 1.4) { r *= 1.05; gg *= 1.05; b *= 1.05; } }
+    } else if (kind === 'bath') { // azulejos de 10 con junta clara y brillo
+      const tx = Math.floor(x / 10), ty = Math.floor(y / 10), fx = x - tx * 10, fy = y - ty * 10, e = Math.min(fx, 10 - fx, fy, 10 - fy), t0 = (tx + ty) % 2 ? [208, 231, 229] : [226, 242, 241];
+      if (e < .45) { r = 244; gg = 246; b = 244; } else { const sh = fx + fy < 5 ? 1.04 : 1; r = t0[0] * sh; gg = t0[1] * sh; b = t0[2] * sh; }
+    } else if (kind === 'stucco') { // pared de estuco suave
+      const k = .95 + .05 * nP(x, y, 8) + .04 * (nP(x, y, 1.5) - .5); r = B[0] * k; gg = B[1] * k; b = B[2] * k;
+    } else if (kind === 'deck') { // losas de piedra de 26 junto a la piscina
+      const tx = Math.floor(x / 26), ty = Math.floor(y / 26), fx = x - tx * 26, fy = y - ty * 26, e = Math.min(fx, 26 - fx, fy, 26 - fy), tone = (hash(md(tx, 2), md(ty, 2)) - .5) * 14, n = nP(x, y, 3);
+      if (e < .6) { r = 180; gg = 168; b = 148; } else { let k = .93 + .1 * n; if (fx < 1.4 || fy < 1.4) k *= 1.05; else if (26 - fx < 1.4 || 26 - fy < 1.4) k *= .9; r = (234 + tone) * k; gg = (224 + tone) * k; b = (204 + tone) * k; }
+      if (hash(Math.floor(x * 2), Math.floor(y * 2)) > .985) { r *= .85; gg *= .85; b *= .85; } // poros de la piedra
+    } else { // césped
+      const g1 = nP(x, y, 16), blade = nP(x * 1.6, y * .45, 1) * .6 + nP(x * 3.1, y * .9, 1) * .4, kb = .8 + .36 * blade;
+      r = (86 + 50 * g1) * kb; gg = (150 + 42 * g1) * kb; b = (64 + 26 * g1) * kb;
+    }
+    D[i] = r + gr; D[i + 1] = gg + gr; D[i + 2] = b + gr * .8; D[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  p = c.createPattern(cv2, 'repeat'); p.setTransform(new DOMMatrix([1 / K, 0, 0, 1 / K, 0, 0]));
+  if (TEXP.size > 24) TEXP.clear(); TEXP.set(key, p); return p;
+}
+function texFill(c, kind, x, y, w, h, base) { c.fillStyle = texPat(c, kind, base); c.fillRect(x, y, w, h); }
+// sombra suave donde la pared se junta con el suelo (y la pared algo más oscura abajo)
+function wallAO(c, x, w) {
+  let g = c.createLinearGradient(0, 0, 0, 12); g.addColorStop(0, 'rgba(40,25,10,.26)'); g.addColorStop(1, 'rgba(40,25,10,0)'); c.fillStyle = g; c.fillRect(x, 0, w, 12);
+  g = c.createLinearGradient(0, -22, 0, -6); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.08)'); c.fillStyle = g; c.fillRect(x, -22, w, 16);
+}
+
 /* ---------- dibujo de cada planta (paredes y suelo) ---------- */
 function liftDoor(c, x, num) { // puerta de ascensor: 1,4 m de ancho y 2,2 m de alto
   c.fillStyle = '#6c757d'; c.fillRect(x - 3, -60, 42, 60); c.fillStyle = '#adb5bd'; c.fillRect(x, -57, 36, 57);
@@ -2999,9 +3052,9 @@ function liftDoor(c, x, num) { // puerta de ascensor: 1,4 m de ancho y 2,2 m de 
 function hotelBack(c, t) {
   const ar = HA[S.harea], W = ar.w, H = ar.h, WH = ar.wallH;
   if (S.harea === 'lobby') {
-    c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH);
+    texFill(c, 'stucco', 0, -WH, W, WH, '#f4ead6');
     c.fillStyle = '#d9c7a7'; c.fillRect(0, -6, W, 6);
-    for (let y = 0; y < H; y += 30) for (let x = 0; x < W; x += 30) { c.fillStyle = ((x + y) / 30) % 2 ? '#ece3d3' : '#e2d6c1'; c.fillRect(x, y, 30, 30); } // mármol
+    texFill(c, 'marble', 0, 0, W, H); wallAO(c, 0, W); // mármol
     c.fillStyle = '#9d0208'; rr(c, 250, 140, 120, 60, 6); c.fillStyle = '#d00000'; rr(c, 255, 145, 110, 50, 5); c.strokeStyle = '#ffd166'; c.lineWidth = 1; c.strokeRect(260, 150, 100, 40); // alfombra
     c.fillStyle = '#1d3557'; rr(c, 80, -60, 80, 16, 4); text(c, 'RECEPCIÓN', 120, -52, 8, '#ffd166');
     c.fillStyle = '#fff'; c.fillRect(220, -60, 110, 42); c.fillStyle = '#9fd8f5'; c.fillRect(223, -57, 104, 36); // ventana
@@ -3019,9 +3072,9 @@ function hotelBack(c, t) {
     [[130, 'PARQUE INFANTIL', '#2a9d8f'], [520, 'PISCINAS', '#0077b6']].forEach(([x, s, col]) => { c.fillStyle = col; rr(c, x - 36, H - 18, 72, 20, 3); text(c, s, x, H - 8, 6, '#fff'); c.fillStyle = 'rgba(160,210,240,.85)'; c.fillRect(x - 36, H, 72, 8); c.fillStyle = '#495057'; c.fillRect(x - 1, H, 2, 8); }); // puertas de cristal al exterior
   } else if (S.harea === 'floor') {
     const f = S.hfloor;
-    c.fillStyle = '#efe3cf'; c.fillRect(0, -WH, W, WH);
+    texFill(c, 'stucco', 0, -WH, W, WH, '#efe3cf');
     c.fillStyle = '#c9b48f'; c.fillRect(0, -6, W, 6);
-    c.fillStyle = '#7b2d26'; c.fillRect(0, 0, W, H); // moqueta
+    texFill(c, 'carpet', 0, 0, W, H, '#7b2d26'); wallAO(c, 0, W); // moqueta
     c.fillStyle = '#9d4a3f'; c.fillRect(0, 14, W, 3); c.fillRect(0, H - 17, W, 3);
     for (let x = 30; x < W; x += 50) { c.fillStyle = '#a4573f'; poly(c, [x, H / 2 - 6, x + 6, H / 2, x, H / 2 + 6, x - 6, H / 2]); }
     liftDoor(c, 20, f);
@@ -3044,13 +3097,13 @@ function hotelBack(c, t) {
     poolBack(c, t);
   } else {
     // habitación: 7 m de ancho (con el aseo a la derecha)
-    c.fillStyle = '#f7efe2'; c.fillRect(0, -WH, 200, WH);
+    texFill(c, 'stucco', 0, -WH, 200, WH, '#f7efe2');
     c.fillStyle = '#e8d9bf'; c.fillRect(0, -6, 200, 6);
-    for (let x = 0; x < 200; x += 12) { c.fillStyle = (x / 12) % 2 ? '#c8a27a' : '#bf9670'; c.fillRect(x, 0, 12, H); } // parquet
+    texFill(c, 'parquet', 0, 0, 200, H); // parquet
     c.fillStyle = '#d6eef0'; c.fillRect(200, -WH, W - 200, WH); // azulejos del aseo
     c.strokeStyle = '#bfe0e4'; c.lineWidth = .5; for (let x = 200; x < W; x += 9) line(c, x, -WH, x, 0); for (let y = -WH; y < 0; y += 9) line(c, 200, y, W, y);
-    for (let x = 200; x < W; x += 10) for (let y = 0; y < 92; y += 10) { c.fillStyle = ((x + y) / 10) % 2 ? '#d0e7e5' : '#e0f2f1'; c.fillRect(x, y, 10, 10); }
-    c.fillStyle = '#c8a27a'; c.fillRect(200, 92, W - 200, H - 92);
+    texFill(c, 'bath', 200, 0, W - 200, 92);
+    texFill(c, 'parquet', 200, 92, W - 200, H - 92); wallAO(c, 0, W);
     const night = isNight() || S.time < 480;
     c.fillStyle = '#fff'; c.fillRect(52, -62, 96, 34); c.fillStyle = night ? '#0b1d3a' : '#9fd8f5'; c.fillRect(55, -59, 90, 28); // ventana
     emoji(c, night ? '🌙' : '☀️', 128, -51, 9);
@@ -4055,9 +4108,9 @@ function foodIcon(c, e, x, y, size) {
 }
 function buffetBack(c, t) {
   const ar = HA.buffet, W = ar.w, H = ar.h, WH = ar.wallH;
-  c.fillStyle = '#fbefd9'; c.fillRect(0, -WH, W, WH);
+  texFill(c, 'stucco', 0, -WH, W, WH, '#fbefd9');
   c.fillStyle = '#d9b98a'; c.fillRect(0, -6, W, 6);
-  for (let x = 0; x < W; x += 14) { c.fillStyle = (x / 14) % 2 ? '#c8a27a' : '#bf9670'; c.fillRect(x, 0, 14, H); } // parquet
+  texFill(c, 'parquet14', 0, 0, W, H); wallAO(c, 0, W); // parquet
   const night = isNight() || S.time < 480;
   [500, 660].forEach(x => { c.fillStyle = '#fff'; c.fillRect(x, -62, 110, 42); c.fillStyle = night ? '#0b1d3a' : '#9fd8f5'; c.fillRect(x + 3, -59, 104, 36); if (!night) { c.fillStyle = '#4ea8de'; c.fillRect(x + 3, -36, 104, 13); } emoji(c, night ? '🌙' : '🌴', x + 25, -42, 14); }); // ventanas al mar
   c.fillStyle = '#1d3557'; rr(c, 170, -66, 170, 20, 4); text(c, `BUFFET · ${MEALS[S.meal || 'comida'].name.toUpperCase()}`, 255, -56, 9, '#ffd166');
@@ -4366,7 +4419,7 @@ function poolLadder(c, lx, ly) {
 function poolBack(c, t) {
   const ar = HA.pool, W = ar.w, H = ar.h, WH = ar.wallH;
   // fachada del hotel: ventanas con marco y reflejo, apliques y puerta de cristal
-  c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH); c.fillStyle = '#e9dcc3'; c.fillRect(0, -WH, W, 6); c.fillStyle = '#d9c7a7'; c.fillRect(0, -8, W, 8);
+  texFill(c, 'stucco', 0, -WH, W, WH, '#f4ead6'); c.fillStyle = '#e9dcc3'; c.fillRect(0, -WH, W, 6); c.fillStyle = '#d9c7a7'; c.fillRect(0, -8, W, 8);
   for (let x = 30; x < W - 40; x += 90) {
     if ((x > 370 && x < 500) || (x > 540 && x < 600)) continue; // puerta del hotel y aseos
     c.fillStyle = '#fff'; c.fillRect(x - 2, -60, 48, 34); c.fillStyle = '#9fd8f5'; c.fillRect(x + 1, -57, 42, 28);
@@ -4383,8 +4436,7 @@ function poolBack(c, t) {
   c.fillStyle = '#7a4f33'; c.fillRect(575, -52, 22, 20); c.fillRect(575, -28, 22, 24); c.fillStyle = '#ffd166'; circ(c, 595, -28, 1.5);
   c.fillStyle = '#1d7fb8'; rr(c, 566, -72, 40, 11, 3); text(c, 'ASEOS', 586, -66.5, 6, '#fff'); emoji(c, '🚻', 586, -45, 10);
   // suelo de baldosa antideslizante con juntas y tonos variados
-  for (let y = 0; y < H; y += 26) for (let x = 0; x < W; x += 26) { const v = ((x * 7 + y * 13) % 5) * 2; c.fillStyle = `rgb(${236 - v},${228 - v},${212 - v})`; c.fillRect(x, y, 26, 26); }
-  c.strokeStyle = 'rgba(160,140,110,.18)'; c.lineWidth = .7; for (let x = 0; x <= W; x += 26) line(c, x, 0, x, H - 22); for (let y = 0; y <= H - 22; y += 26) line(c, 0, y, W, y);
+  texFill(c, 'deck', 0, 0, W, H - 22); wallAO(c, 0, W); // losas de piedra
   // jardineras con flores junto a la fachada
   [[40, 140], [600, 160]].forEach(([x, w]) => { c.fillStyle = '#8d6e63'; c.fillRect(x, 0, w, 10); c.fillStyle = '#6d4c41'; c.fillRect(x, 8, w, 3); for (let i = 0; i < w / 9; i++) { c.fillStyle = i % 2 ? '#4f8f3f' : '#5fa34d'; circ(c, x + 5 + i * 9, 1, 5); c.fillStyle = ['#ff6b6b', '#ffd166', '#f15bb5', '#fff'][i % 4]; circ(c, x + 5 + i * 9 + 1.5, -1.5, 1.6); } });
   // charcos: el suelo mojado junto a las piscinas y debajo de las duchas
@@ -6422,7 +6474,7 @@ const KIDS_FOUNT = { x: 680, y: 172 }; // fuente para beber
 function kidsBack(c, t) {
   const ar = HA.kids, W = ar.w, H = ar.h, WH = ar.wallH;
   // fachada del hotel: ventanas con marco y reflejo, apliques y puerta de cristal
-  c.fillStyle = '#f4ead6'; c.fillRect(0, -WH, W, WH); c.fillStyle = '#e9dcc3'; c.fillRect(0, -WH, W, 6); c.fillStyle = '#d9c7a7'; c.fillRect(0, -8, W, 8);
+  texFill(c, 'stucco', 0, -WH, W, WH, '#f4ead6'); c.fillStyle = '#e9dcc3'; c.fillRect(0, -WH, W, 6); c.fillStyle = '#d9c7a7'; c.fillRect(0, -8, W, 8);
   for (let x = 30; x < W - 40; x += 90) {
     if (x > 300 && x < 420) continue;
     c.fillStyle = '#fff'; c.fillRect(x - 2, -60, 48, 34); c.fillStyle = '#9fd8f5'; c.fillRect(x + 1, -57, 42, 28);
@@ -6435,7 +6487,7 @@ function kidsBack(c, t) {
   c.fillStyle = '#1d3557'; rr(c, 336, -73, 88, 11, 3); text(c, 'HOTEL JAIME I', 380, -67.5, 6.5, '#ffd166');
   [310, 450].forEach(x => { c.fillStyle = '#495057'; c.fillRect(x - 2, -52, 4, 8); c.fillStyle = 'rgba(255,214,102,.75)'; circ(c, x, -54, 3); }); // apliques
   // césped con franjas y matitas
-  c.fillStyle = '#7cc46a'; c.fillRect(0, 0, W, H); c.fillStyle = '#74bd62'; for (let y = 0; y < H; y += 40) c.fillRect(0, y, W, 20);
+  texFill(c, 'grass', 0, 0, W, H); wallAO(c, 0, W);
   c.strokeStyle = '#5fa34d'; c.lineWidth = .8; for (let i = 0; i < 140; i++) { const x = (i * 97) % W, y = (i * 57) % (H - 14); line(c, x, y, x - 1.5, y - 3); line(c, x, y, x + 1.5, y - 3); }
   // jardineras con flores junto a la fachada
   [[20, 300], [440, 300]].forEach(([x, w]) => { c.fillStyle = '#8d6e63'; c.fillRect(x, 0, w, 10); c.fillStyle = '#6d4c41'; c.fillRect(x, 8, w, 3); for (let i = 0; i < w / 9; i++) { c.fillStyle = i % 2 ? '#4f8f3f' : '#5fa34d'; circ(c, x + 5 + i * 9, 1, 5); c.fillStyle = ['#ff6b6b', '#ffd166', '#f15bb5', '#fff'][i % 4]; circ(c, x + 5 + i * 9 + 1.5, -1.5, 1.6); } });

@@ -261,7 +261,7 @@ const SHOES = ['#f1f3f5', '#343a40', '#495057', '#e9ecef', '#1d3557'];
 function drawPerson(c, x, y, L, t, walking, face = 'down', dance = 0) {
   c.save(); c.translate(x, y); c.scale(L.s, L.s);
   if (dance) c.rotate(Math.sin(t * 18) * .12);
-  personReal(c, L, walking ? Math.sin(t * 13 + (L.ph || 0)) : 0, face, dance ? t : null, null);
+  personReal(c, L, walking ? Math.sin(t * 8.5 + (L.ph || 0)) : 0, face, dance ? t : null, null); // pasos al ritmo de WALK
   c.restore();
 }
 // una persona de pie que estira un brazo hacia (hx, hy) (pulsar un botón, la pulsera, coger algo). Devuelve dónde queda la mano
@@ -475,12 +475,13 @@ function headFront(c, L, C, hy, st, hairG, fine) {
   if (L.glasses) { c.strokeStyle = L.glassesCol || '#2b2b2b'; c.lineWidth = .24; [-1.25, 1.25].forEach(ex => { rrPath(c, ex - .95, hy - .85, 1.9, 1.35, .45); c.stroke(); }); line(c, -.3, hy - .3, .3, hy - .3); line(c, -2.2, hy - .5, -3.2, hy - .2); line(c, 2.2, hy - .5, 3.2, hy - .2); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(-2.0, hy - .7, .5, .3); c.fillRect(.5, hy - .7, .5, .3); }
   c.strokeStyle = 'rgba(170,100,70,.7)'; c.lineWidth = .17; c.beginPath(); c.moveTo(-.35, hy + 1.2); c.quadraticCurveTo(0, hy + 1.45, .35, hy + 1.2); c.stroke(); // nariz
   c.fillStyle = 'rgba(255,255,255,.35)'; ellR(c, -.05, hy + .95, .14, .2);
-  if (L.beard) { // barba corta con textura y bigote, dejando ver la boca
+  if (L.beard) { // barba de 3-4 días: sombra suave dentro de la cara (mandíbula, barbilla y bigote) con puntitos
     const bc = L.beardCol || hair, bd = L.beardDark || shade(bc, -.4);
-    c.fillStyle = bc; c.globalAlpha = .92;
-    qpath(c, [[-3.28, hy + .1], [-3.3, hy + 2.4, -1.5, hy + 3.55], [0, hy + 4.0, 1.5, hy + 3.55], [3.3, hy + 2.4, 3.28, hy + .1], [2.7, hy + .6], [2.3, hy + 2.0, 1.3, hy + 2.3], [0, hy + 1.85, -1.3, hy + 2.3], [-2.3, hy + 2.0, -2.7, hy + .6]]); c.fill();
-    qpath(c, [[-1.35, hy + 1.95], [0, hy + 1.45, 1.35, hy + 1.95], [0, hy + 1.75, -1.35, hy + 1.95]]); c.fill(); c.globalAlpha = 1;
-    if (fine) { c.fillStyle = bd; for (let i = 0; i < 22; i++) { const a = i * 2.39996, r = .35 + (i % 7) / 7 * .6, bx = Math.cos(a) * 2.7 * r + Math.sign(Math.cos(a)) * .5, by = hy + 2.6 + Math.sin(a) * .8 * r; circ(c, bx, by, .09); } }
+    c.save(); face(); c.clip(); c.fillStyle = bc; c.globalAlpha = .42;
+    qpath(c, [[-3.4, hy + .3], [-3.4, hy + 4.2], [3.4, hy + 4.2], [3.4, hy + .3], [2.7, hy + .8], [2.2, hy + 2.0, 1.2, hy + 2.05], [0, hy + 1.75, -1.2, hy + 2.05], [-2.2, hy + 2.0, -2.7, hy + .8]]); c.fill();
+    qpath(c, [[-1.25, hy + 1.95], [0, hy + 1.5, 1.25, hy + 1.95], [0, hy + 1.8, -1.25, hy + 1.95]]); c.fill(); c.globalAlpha = 1;
+    if (fine) { c.fillStyle = bd; c.globalAlpha = .45; for (let i = 0; i < 40; i++) { const a = i * 2.39996, r = .3 + (i % 9) / 9 * .7, bx = Math.cos(a) * 3.0 * r, by = hy + 2.9 + Math.sin(a) * .9 * r; if (Math.abs(bx) > .9 || by > hy + 2.8) circ(c, bx, by, .06); } c.globalAlpha = 1; }
+    c.restore();
   }
   if (L.smile) { c.fillStyle = '#7a2e2a'; qpath(c, [[-1.0, hy + 2.05], [0, hy + 2.25, 1.0, hy + 2.05], [0, hy + 3.15, -1.0, hy + 2.05]]); c.fill(); c.fillStyle = '#fff'; qpath(c, [[-.85, hy + 2.1], [0, hy + 2.28, .85, hy + 2.1], [0, hy + 2.55, -.85, hy + 2.1]]); c.fill(); }
   else { c.strokeStyle = '#a8473a'; c.lineWidth = .22; c.beginPath(); c.moveTo(-.85, hy + 2.15); c.quadraticCurveTo(0, hy + 2.85, .85, hy + 2.15); c.stroke(); c.fillStyle = 'rgba(200,90,80,.25)'; ellR(c, 0, hy + 2.75, .45, .15); }
@@ -520,7 +521,7 @@ function headSide(c, L, C, hy, st, hairG, fine) {
     if (st === 'cap') { qpath(c, [[-3.3, hy - 1.6], [-3.5, hy + .9], [-2.0, hy + 1.3], [-1.2, hy - .2], [.2, hy - 1.6]]); c.fill(); qpath(c, [[.6, hy - 1.7], [1.4, hy - .3], [1.3, hy - 1.8]]); c.fill(); if (L.fringe) { qpath(c, [[1.6, hy - 2.0], [2.9, hy - 1.0], [3.1, hy - 2.0]]); c.fill(); } }
     else { qpath(c, [[2.7, hy - 2.4], [2.3, hy - 4.6, .3, hy - 4.6], [-3.9, hy - 4.4, -3.5, hy + .9], [-2.1, hy + 1.3], [-1.4, hy - 1.4, 1.0, hy - 1.9]]); c.fill(); if (st === 'bun') circ(c, -2.4, hy - 3.6, 1.5); if (fine) { c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = .2; c.beginPath(); c.moveTo(1.4, hy - 3.9); c.quadraticCurveTo(-.8, hy - 4.6, -2.6, hy - 3.2); c.stroke(); } }
   }
-  if (L.beard) { const bc = L.beardCol || hair; c.fillStyle = bc; c.globalAlpha = .92; qpath(c, [[-.9, hy + .5], [-1.0, hy + 2.5], [1.6, hy + 3.95], [2.95, hy + 3.4], [2.95, hy + 2.6], [2.3, hy + 2.45], [2.2, hy + 1.65], [2.95, hy + 1.35], [2.4, hy + 1.3], [1.0, hy + 1.6], [.2, hy + .8]]); c.fill(); c.globalAlpha = 1; if (fine) { c.fillStyle = L.beardDark || shade(bc, -.4); for (let i = 0; i < 10; i++) circ(c, -.6 + (i % 5) * .75, hy + 2.0 + (i / 5 | 0) * .9 + (i % 2) * .3, .09); } }
+  if (L.beard) { const bc = L.beardCol || hair; c.save(); skull(); c.clip(); c.fillStyle = bc; c.globalAlpha = .42; qpath(c, [[-.9, hy + .5], [-1.0, hy + 2.5], [1.6, hy + 4.2], [3.4, hy + 3.6], [3.0, hy + 2.6], [2.3, hy + 2.45], [2.2, hy + 1.65], [3.0, hy + 1.35], [2.4, hy + 1.3], [1.0, hy + 1.6], [.2, hy + .8]]); c.fill(); c.globalAlpha = 1; if (fine) { c.fillStyle = L.beardDark || shade(bc, -.4); c.globalAlpha = .45; for (let i = 0; i < 14; i++) circ(c, -.6 + (i % 7) * .5, hy + 2.0 + (i / 7 | 0) * .9 + (i % 2) * .3, .06); c.globalAlpha = 1; } c.restore(); } // barba de 3-4 días
   const ex = 1.9, ey = hy - .15, brow = st === 'shaved' || st === 'bald' ? (L.beardDark || shade(hair, -.3)) : shade(hair, -.1);
   c.fillStyle = '#fff'; ellR(c, ex, ey, .45, .48); c.fillStyle = L.eye || '#5a3a1e'; circ(c, ex + .18, ey + .03, .32); c.fillStyle = '#1b1b1b'; circ(c, ex + .22, ey + .03, .15); c.fillStyle = '#fff'; circ(c, ex + .1, ey - .1, .09);
   c.strokeStyle = '#3a2414'; c.lineWidth = .14; c.beginPath(); c.ellipse(ex, ey, .48, .5, 0, Math.PI * 1.1, Math.PI * 1.95); c.stroke();
@@ -1076,7 +1077,7 @@ function updateWorld(dt) {
   }
   const mm = Math.hypot(mx, my); if (mm > 1) { mx /= mm; my /= mm; }
   const urgent = S.bladder >= 100;
-  const speed = 160 * (urgent ? .6 : 1);
+  const speed = WALK * (urgent ? .6 : 1);
   A.walk = mm > .05;
   if (A.walk) {
     const ox = A.x, oy = A.y;
@@ -1144,7 +1145,7 @@ function collide(o) {
 function followParent(P_, k, dt, ox) {
   const tp = trail[Math.max(0, trail.length - 1 - k)];
   const dx = tp.x + ox - P_.x, dy = tp.y - P_.y, m = Math.hypot(dx, dy);
-  const base = S.loc === 'hotel' ? walkSpeed() : 160;
+  const base = S.loc === 'hotel' ? walkSpeed() : WALK;
   let moved = false;
   if (m > 1.5) {
     const sp = Math.min(m, base * (m > 40 ? 1.6 : m > 20 ? 1.2 : 1) * dt); // si se queda atrás, aprieta un poco el paso
@@ -3641,8 +3642,9 @@ function poolWhoAsk(w, goal) {
     hotelRoute(goal);
   });
 }
-// andar: el mismo ritmo en pantalla que en el parque de atracciones (160 a zoom 1), en todas las zonas
-const walkSpeed = () => 160 / (HA[S.harea].zm || 1);
+// andar: el mismo ritmo en pantalla en todas las zonas (WALK a zoom 1). Antes 160; el usuario lo quería bastante más lento (12/12)
+const WALK = 90;
+const walkSpeed = () => WALK / (HA[S.harea].zm || 1);
 function poolSpeed() { const w = poolAt(A); return w === 'big' ? 50 : w === 'kid' ? 65 : A.run ? walkSpeed() * 1.3 : walkSpeed(); } // corriendo, solo un poco más rápido
 function whistle() { tone(2950, .16, { type: 'square', vol: .06 }); tone(2950, .55, { type: 'square', vol: .06, when: .22 }); tone(3150, .55, { type: 'square', vol: .03, when: .22 }); }
 function poolUpdate(dt) {

@@ -958,11 +958,14 @@ const ICONS = {
   engranaje: '<svg viewBox="0 0 32 32"><path d="M16 4l2.4 3.2 3.9-.9.9 3.9L26.4 12l-1.6 3.6 1.6 3.6-3.2 2.1-.9 3.9-3.9-.9L16 28l-2.4-3.2-3.9.9-.9-3.9L5.6 19.2 7.2 15.6 5.6 12l3.2-2.1.9-3.9 3.9.9z" fill="url(#gGr)"/><circle cx="16" cy="16" r="4.6" fill="#fff" stroke="#5d6b78" stroke-width="1.2"/></svg>',
   altavoz: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#2f86d6"/><path d="M16 8c2 2 2 6 0 8M18.5 5.5c3.5 3.5 3.5 9.5 0 13" stroke="#2f86d6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
   cerrar: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#c8202a" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  si: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#fff" opacity=".95"/><circle cx="16" cy="16" r="12" fill="#2fbf71"/><path d="M9.5 16.5l4.5 4.5 8.5-9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  no: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#e63946"/><path d="M11 11l10 10M21 11L11 21" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>',
   // caras de la familia (rasgos de la skill personajes)
   mama: '<svg viewBox="0 0 40 40"><path d="M7 22c0-13 26-13 26 0v12H7z" fill="#3b2416"/><circle cx="20" cy="20" r="11" fill="url(#gPiel)"/><path d="M9 18c2-9 20-9 22 0-6-4-16-4-22 0z" fill="#3b2416"/><rect x="12.3" y="18" width="6" height="4.4" rx="1.8" fill="none" stroke="#2b2b2b" stroke-width="1.3"/><rect x="21.7" y="18" width="6" height="4.4" rx="1.8" fill="none" stroke="#2b2b2b" stroke-width="1.3"/><path d="M18.3 19.6h3.4" stroke="#2b2b2b" stroke-width="1.2"/><circle cx="15.3" cy="20.2" r="1" fill="#3a2414"/><circle cx="24.7" cy="20.2" r="1" fill="#3a2414"/><path d="M16 25c2 2.4 6 2.4 8 0z" fill="#7a2e2a"/></svg>',
   papa: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="url(#gPiel)"/><path d="M9 17c1-9 21-9 22 0-6-3-16-3-22 0z" fill="rgba(138,133,128,.45)"/><ellipse cx="15" cy="11" rx="3.5" ry="1.6" fill="rgba(255,255,255,.5)"/><path d="M9.5 22c1 7 5 10 10.5 10s9.5-3 10.5-10c-2 3-5 3.5-6 3-2-1.5-7-1.5-9 0-1 .5-4 0-6-3z" fill="rgba(138,133,128,.55)"/><circle cx="15.5" cy="19.5" r="1.1" fill="#3a2414"/><circle cx="24.5" cy="19.5" r="1.1" fill="#3a2414"/><path d="M13.5 16.5h4M22.5 16.5h4" stroke="#4a4440" stroke-width="1.2" stroke-linecap="round"/><path d="M16.5 26c2 1.6 5 1.6 7 0" stroke="#a8473a" stroke-width="1.4" fill="none" stroke-linecap="round"/><ellipse cx="8.4" cy="21" rx="1.6" ry="2.4" fill="#e9b98f"/><ellipse cx="31.6" cy="21" rx="1.6" ry="2.4" fill="#e9b98f"/></svg>',
   adrian: '<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="11" fill="url(#gPiel)"/><path d="M10 19l3 3 2-3 3 2 3-2 3 2 2-2 4 2 1-4z" fill="#3a2516"/><path d="M8.5 18c0-8 23-8 23 0z" fill="url(#gGorra)"/><path d="M8 18.5c6-2 18-2 24 0-1 2-23 2-24 0z" fill="#e8a200"/><circle cx="20" cy="13.5" r="2" fill="#e63946"/><circle cx="16" cy="23" r="1.1" fill="#3a2414"/><circle cx="24" cy="23" r="1.1" fill="#3a2414"/><path d="M16.5 27.5c2 1.6 5 1.6 7 0" stroke="#a8473a" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>',
 };
+const IB = n => `<span class="ico-b">${ICONS[n] || ''}</span>`; // icono dentro de un botón
 document.body.insertAdjacentHTML('afterbegin', ICO_DEFS);
 document.querySelectorAll('[data-ico]').forEach(e => { e.innerHTML = ICONS[e.dataset.ico] || ''; });
 const noteEl = $('#note'), noteTxt = $('#noteTxt'); const noteFace = $('#noteFace');
@@ -1076,7 +1079,7 @@ function askGo(p) {
   S.mode = 'panel'; askT = performance.now();
   const name = p.type === 'wc' ? 'al baño' : p.type === 'smoke' ? 'a la zona de fumadores' : p.type === 'hotel' ? `al ${p.name}` : `a ${p.name}`;
   showPanel(`<div class="big-emoji">${p.type === 'wc' ? '🚻' : p.emoji}</div><h2 style="text-align:center">¿Ir ${name}?</h2>
-    <div class="row"><button class="btn big" data-act="yes">✅ Sí</button><button class="btn big ghost" data-act="close">❌ No</button></div>`);
+    <div class="row"><button class="btn big" data-act="yes">${IB('si')}Sí</button><button class="btn big ghost" data-act="close">${IB('no')}No</button></div>`);
   bindPanel({ yes: () => { closePanel(); goTo(p); } });
   speak(`¿Ir ${name}?`, 'mama');
 }
@@ -1359,7 +1362,7 @@ function choicePanel(emoji, q, opts, pick, o = {}) {
   speak(o.voice || q, 'mama');
 }
 // ¿con quién va? (mismos botones y frases siempre): solo, Papá, Mamá o los dos
-const WHO_OPTS = { solo: { id: 'solo', label: '🧒 Yo solo', say: 'Yo solo' }, papa: { id: 'papa', label: '👨 Con Papá', cls: 'blue', say: 'Con Papá' }, mama: { id: 'mama', label: '👩 Con Mamá', say: 'Con Mamá' }, ambos: { id: 'ambos', label: '👨‍👩‍👦 Con Papá y Mamá', cls: 'orange', say: 'Con Papá y Mamá' } };
+const WHO_OPTS = { solo: { id: 'solo', label: 'Yo solo', icon: IB('adrian'), say: 'Yo solo' }, papa: { id: 'papa', label: 'Con Papá', icon: IB('papa'), cls: 'blue', say: 'Con Papá' }, mama: { id: 'mama', label: 'Con Mamá', icon: IB('mama'), say: 'Con Mamá' }, ambos: { id: 'ambos', label: 'Con Papá y Mamá', icon: `<span class="ico-b fam">${ICONS.papa}${ICONS.adrian}${ICONS.mama}</span>`, cls: 'orange', say: 'Con Papá y Mamá' } }; // caras dibujadas (skill ventanas)
 function whoPanel(emoji, q, ids, pick, o = {}) {
   const opts = ids.map(i => WHO_OPTS[i]);
   choicePanel(emoji, q, opts, pick, Object.assign({ voice: q + ' ' + opts.map(p => p.say).join('. ') }, o));
@@ -2629,7 +2632,7 @@ function hotelAsk(o) {
   S.mode = 'panel'; askT = performance.now();
   const q = askText(o);
   showPanel(`<div class="big-emoji">${(o.label || '🚪').split(' ')[0]}</div><h2 style="text-align:center">${q}</h2>
-    <div class="row"><button class="btn big" data-act="yes">✅ Sí</button><button class="btn big ghost" data-act="close">❌ No</button></div>`);
+    <div class="row"><button class="btn big" data-act="yes">${IB('si')}Sí</button><button class="btn big ghost" data-act="close">${IB('no')}No</button></div>`);
   bindPanel({ yes: () => { closePanel(); hotelGo(o); } });
   speak(q, 'mama');
 }
@@ -3999,7 +4002,7 @@ function barStart() {
   const askMore = () => {
     const q = '¿Quieres otra ración?'; S.mode = 'panel'; askT = performance.now();
     showPanel(`<div class="big-emoji">🍤</div><h2 style="text-align:center">${q}</h2>
-    <div class="row"><button class="btn big" data-act="yes">✅ Sí</button><button class="btn big ghost" data-act="no">❌ No</button></div>`);
+    <div class="row"><button class="btn big" data-act="yes">${IB('si')}Sí</button><button class="btn big ghost" data-act="no">${IB('no')}No</button></div>`);
     bindPanel({ yes: () => { closePanel(); speak('Sí', 'adrian'); pickTapa(order.tapas.length); }, no: () => { closePanel(); speak('No', 'adrian'); pickDrink('papa'); } });
     speak(q, 'mama');
   };
@@ -6248,7 +6251,7 @@ function openProfile() {
       <button class="btn ${sndOn() ? 'blue' : 'ghost'}" data-p="snd">${sndOn() ? '🔊 Sonidos: sí' : '🔇 Sonidos: no'}</button>
       <button class="btn orange" data-p="timer">⏱️ Timer: ${timerOn() ? `quedan ${fmtLeft(saved.timer.left)}` : 'apagado'}</button>
       ${isAndroid() ? `<button class="btn blue" data-p="upd">🆕 Actualizar el juego${UPD.armed ? ' · se instala sola al salir' : UPD.latest ? ' · ¡hay versión nueva!' : ''}</button>` : ''}
-      ${wipe ? `<div class="info bad" style="font-size:16px">¿Borrar los nombres y el registro del hotel?</div><div class="row"><button class="btn" data-p="wipeYes">✅ Sí, borrar</button><button class="btn ghost" data-p="wipeNo">❌ No</button></div>`
+      ${wipe ? `<div class="info bad" style="font-size:16px">¿Borrar los nombres y el registro del hotel?</div><div class="row"><button class="btn" data-p="wipeYes">${IB('si')}Sí, borrar</button><button class="btn ghost" data-p="wipeNo">${IB('no')}No</button></div>`
         : '<button class="btn ghost" data-p="wipe" style="margin-top:14px">🗑️ Borrar mis datos</button>'}
       <button class="btn ghost" data-p="exit">Salir</button>`;
     const cb = card.querySelector('[data-p="clock"]'); if (cb) cb.onclick = () => { view = 'clock'; render(); };
@@ -6327,7 +6330,7 @@ function backAsk() {
   if (LOCKED) { exitApp(); return; } // bloqueado por el TIMER: se cierra sin preguntar
   if (!box.hidden) { box.hidden = true; return; } // si ya está la pregunta, "Atrás" otra vez = No
   card.innerHTML = `<div class="big-emoji">🚪</div><h2>¿Salir del juego?</h2>
-    <div class="row"><button class="btn big" data-p="yes">✅ Sí</button><button class="btn big ghost" data-p="no">❌ No</button></div>`;
+    <div class="row"><button class="btn big" data-p="yes">${IB('si')}Sí</button><button class="btn big ghost" data-p="no">${IB('no')}No</button></div>`;
   box.hidden = false;
   speak('¿Salir del juego?', 'mama');
   card.querySelector('[data-p="yes"]').onclick = () => { box.hidden = true; persist(); exitApp(); };

@@ -59,6 +59,12 @@ button{font:inherit;cursor:pointer}
 .btn{text-shadow:0 1px 0 rgba(0,0,0,.25);filter:drop-shadow(0 4px 5px rgba(0,0,0,.16))}
 .btn::after,.menu button::after{content:'';position:absolute;left:8px;right:8px;top:3px;height:42%;border-radius:12px;background:linear-gradient(rgba(255,255,255,.32),rgba(255,255,255,0));pointer-events:none}
 .btn.ghost{background-color:#f1ede5}
+/* iconos dentro de los botones (caras de la familia, Sí / No…) */
+.btn .ico-b{display:inline-block;vertical-align:middle;width:46px;height:46px;margin:-10px 6px -10px 0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.btn .ico-b svg{width:100%;height:100%;display:block}
+.btn .ico-b.fam{width:auto;display:inline-flex}
+.btn .ico-b.fam svg{width:42px;height:42px;margin-left:-12px}
+.btn .ico-b.fam svg:first-child{margin-left:0}
 .btn:active{transform:translateY(4px);filter:none}
 .btn.big{font-size:21px;padding:16px}
 .row{display:flex;gap:8px}

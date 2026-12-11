@@ -552,13 +552,13 @@ function drawGate(c, t) {
    ESTADO DEL JUEGO
    ========================================================= */
 const SAVE_KEY = 'adrianPA_v1';
-let saved = { stamps: {}, height: 1.20, name: '', surname: '', age: '' };
+let saved = { stamps: {}, name: '', surname: '', age: '' };
 try { saved = Object.assign(saved, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); } catch (e) { } }
 
 let S, A, PA, MA, cam, trail, npcs, bubbles, scene = null, parts = [];
 function newDay() {
-  S = { mode: 'world', t: 0, time: 600, money: 60, full: 80, bladder: 10, joy: 75, rides: [], eats: [], wc: 0, spent: 0, zone: null, chatT: 40, warn: {}, refill: false, height: saved.height, poo: 0, pooLoad: 0, lastDrink: 600, bag: fullBag(), needT: rnd(150, 200) };
+  S = { mode: 'world', t: 0, time: 600, money: 60, full: 80, bladder: 10, joy: 75, rides: [], eats: [], wc: 0, spent: 0, zone: null, chatT: 40, warn: {}, refill: false, poo: 0, pooLoad: 0, lastDrink: 600, bag: fullBag(), needT: rnd(150, 200) };
   A = { x: GATE.x, y: GATE.y - 200, face: 'up', walk: false, path: null, goal: null, target: null };
   S.loc = 'park'; ZM = 1; ZOOM = BASE_ZOOM * UZ; setPijama(false);
   PA = { x: A.x - 26, y: A.y + 34, face: 'up', walk: false }; MA = { x: A.x + 26, y: A.y + 40, face: 'up', walk: false };
@@ -583,7 +583,6 @@ let toastTimer = 0;
 function toast(msg, ms = 2600) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms); }
 function say(who, msg) { showNote(who, msg); }
 const fmtTime = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
-const fmtH = h => h.toFixed(2).replace('.', ',') + ' m';
 
 /* ---------- voz: lee frases en voz alta ----------
    En la app (Android/iOS) usa la voz del móvil con el plugin TextToSpeech;
@@ -644,7 +643,10 @@ function talk(who, msg) { speak(msg, who); }
 const noteEl = $('#note'), noteTxt = $('#noteTxt');
 const WHO_EMOJI = { papa: '👨', mama: '👩', adrian: '🧒', camarero: '🧑‍🍳', recep: '👩‍💼', socorrista: '⛑️' };
 let noteLast = null;
-function showNote(who, msg) { noteLast = { who, msg }; noteTxt.textContent = `${WHO_EMOJI[who] || ''} ${msg}`; noteEl.hidden = false; speak(msg, who); }
+function showNote(who, msg) { noteLast = { who, msg }; noteTxt.textContent = `${WHO_EMOJI[who] || ''} ${msg}`; noteEl.hidden = false; noteUnderBars(); speak(msg, who); }
+// el mensaje va siempre justo debajo de las barras (🍔 🚽 😊), así no tapa la alegría
+function noteUnderBars() { const b = !hudEl.hidden && $('#hud .bars'); noteEl.style.top = b ? Math.round(b.getBoundingClientRect().bottom + 8) + 'px' : ''; }
+addEventListener('resize', () => { if (!noteEl.hidden) noteUnderBars(); });
 $('#noteHear').onclick = () => { if (noteLast) speak(noteLast.msg, noteLast.who); };
 $('#noteClose').onclick = () => { noteEl.hidden = true; };
 
@@ -2216,8 +2218,25 @@ function buildHotelObjs() {
       o.push(ob);
     });
     [[70, 4], [112, 4]].forEach(([x, y]) => o.push({ id: 'mesilla', block: [x - 1, y - 4, 12, 10], ys: y + 6, draw(c) { box3(c, x - 1, y - 4, 12, 10, 12, '#a0522d', '#8b4513'); c.fillStyle = '#ffd166'; circ(c, x + 5, y - 19, 3); c.fillStyle = '#6c757d'; c.fillRect(x + 4.5, y - 17, 1, 3); } }));
-    o.push({ id: 'armario', label: '👕 Armario', ask: '¿Ir al armario?', hit: [0, 8, 22, 98], spot: { x: 30, y: 92 }, block: [0, 70, 18, 34], ys: 104, act: wardrobeMenu,
-      draw(c) { box3(c, 0, 70, 18, 34, 58, '#5c3d2e', '#8b5e3c'); c.fillStyle = '#6b4226'; c.fillRect(0, 12, 18, 34); c.strokeStyle = '#5c3d2e'; c.lineWidth = .8; line(c, 9, 46, 9, 104); c.fillStyle = '#ffd166'; circ(c, 7.5, 76, 1); circ(c, 10.5, 76, 1); } });
+    // armario (1,3 × 2,2 m, 0,5 de fondo) contra la pared de arriba, a la izquierda de las camas, visto de frente
+    o.push({ id: 'armario', label: '👕 Armario', ask: '¿Ir al armario?', hit: [2, -50, 35, 66], spot: { x: 20, y: 30 }, block: [2, 0, 35, 14], ys: 14, act: wardrobeMenu,
+      draw(c) {
+        const x = 2, w = 35, y0 = -46, y1 = 14, m = x + w / 2;
+        c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + 1, y1, w, 3); // sombra en el suelo
+        box3(c, x, 0, w, 14, 60, '#6e4a30', '#a0703f');
+        c.fillStyle = '#5c3d2e'; c.fillRect(x - 1, y0 - 3, w + 2, 4); // cornisa
+        c.fillStyle = '#4a2f22'; c.fillRect(x, y1 - 4, w, 4); // zócalo
+        [x + 2, m + .5].forEach(dx => { // dos puertas con cuarterones
+          const dw = w / 2 - 2.5;
+          c.fillStyle = '#b07a46'; c.fillRect(dx, y0 + 2, dw, y1 - y0 - 8);
+          c.strokeStyle = '#7a5232'; c.lineWidth = .7;
+          c.strokeRect(dx + 2, y0 + 5, dw - 4, 22); c.strokeRect(dx + 2, y0 + 31, dw - 4, 26);
+          c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(dx + 1, y0 + 3, 1.6, y1 - y0 - 10); // brillo de la madera
+        });
+        c.strokeStyle = '#5c3d2e'; c.lineWidth = .9; line(c, m, y0 + 1, m, y1 - 5); // raja entre puertas
+        c.fillStyle = '#ffd166'; rr(c, m - 3, y0 + 26, 1.6, 7, .8); rr(c, m + 1.4, y0 + 26, 1.6, 7, .8); // tiradores dorados
+        c.fillStyle = '#fff3c4'; c.fillRect(m - 2.6, y0 + 26.6, .6, 3); c.fillRect(m + 1.8, y0 + 26.6, .6, 3);
+      } });
     o.push({ id: 'tele', label: '📺 Tele', ask: '¿Ver la tele?', hit: [156, -54, 40, 28], spot: { x: 176, y: 86 }, act: tvScene });
     // aseo: tabiques bajos (cortados para ver dentro) con el hueco de la puerta
     o.push({ id: 'tabique1', block: [198, 0, 5, 56], ys: 56, draw(c) { box3(c, 198, 0, 5, 56, 10, '#f7efe2', '#e8d9bf'); } });
@@ -4501,6 +4520,13 @@ function swingPlay(eq) {
   const HINT = 'Mueve el dedo a un lado y a otro';
   let ph = busy ? 'wait' : 'play', T = 0, started = false, endT = 0, ended = false;
   let ang = 0, vel = 0, kick = 0, fingerX = null, lastMove = -9, spd = 0, sndT = 0, cs = 1;
+  // tope de 90° a cada lado: nunca da la vuelta; con mucha fuerza frena suave antes de 90° y vuelve
+  const SW_MAX = Math.PI / 2;
+  const swCap = () => {
+    ang = clamp(ang, -SW_MAX, SW_MAX);
+    const vm = Math.sqrt(Math.max(0, 2 * 5.8 * Math.cos(ang))); // velocidad con la que justo llega a 90°
+    if (Math.abs(vel) > vm && Math.sign(vel) === Math.sign(ang || vel)) vel = Math.sign(vel) * vm;
+  };
   if (busy) say('mama', KIDS_WAIT); else speak(HINT, 'mama');
   const swingSnd = (a0, v0) => { // chirrido en cada punta y "fiuuu" al pasar por abajo si va rápido
     if (T - sndT < .3) return;
@@ -4519,8 +4545,8 @@ function swingPlay(eq) {
       const now = performance.now() / 1000, dtm = Math.max(.008, now - (lastMove > 0 ? lastMove : now - .016)); lastMove = now;
       spd = lerp(spd, Math.abs(dx) / dtm, .3); // velocidad del dedo (px/s)
       const boost = .75 + .7 * clamp(spd / 1400, 0, 1); // rápido = más alto
-      const a0 = ang, v0 = vel, na = clamp(ang + dx / (VW * .38) * .95 * boost, -1, 1);
-      vel = lerp(vel, (na - ang) / dtm, .5); ang = na; swingSnd(a0, v0);
+      const a0 = ang, v0 = vel, na = clamp(ang + dx / (VW * .38) * .95 * boost, -SW_MAX, SW_MAX);
+      vel = lerp(vel, (na - ang) / dtm, .5); ang = na; swCap(); swingSnd(a0, v0);
     },
     update(dt) {
       const T0 = T; T += dt;
@@ -4532,7 +4558,7 @@ function swingPlay(eq) {
       const following = ph === 'play' && fingerX != null && performance.now() / 1000 - lastMove < .18;
       if (!following) { // suelto: péndulo que va frenando poco a poco
         const a0 = ang, v0 = vel;
-        vel += (-5.8 * Math.sin(ang) - .42 * vel) * dt; ang += vel * dt;
+        vel += (-5.8 * Math.sin(ang) - .42 * vel) * dt; ang += vel * dt; swCap();
         if (Math.abs(ang) < .004 && Math.abs(vel) < .02) { ang = 0; vel = 0; }
         swingSnd(a0, v0);
       }
@@ -5748,10 +5774,9 @@ function endDay() {
 }
 
 /* ---------- HUD ---------- */
-const bFull = $('#bFull'), bWc = $('#bWc'), bJoy = $('#bJoy'), barWc = $('#barWc'), clockEl = $('#clock'), moneyEl = $('#money');
+const bFull = $('#bFull'), bWc = $('#bWc'), bJoy = $('#bJoy'), barWc = $('#barWc'), clockEl = $('#clock');
 function hud() {
   clockEl.textContent = '🕙 ' + fmtTime(S.time);
-  moneyEl.textContent = `💶 ${S.money} €`;
   bFull.style.width = S.full + '%'; bFull.style.background = S.full < 25 ? '#e63946' : S.full < 50 ? '#ff9f1c' : '#2fbf71';
   bWc.style.width = S.bladder + '%'; bWc.style.background = S.bladder > 80 ? '#e63946' : S.bladder > 55 ? '#ff9f1c' : '#4aa3df';
   barWc.classList.toggle('alert', S.bladder > 80);

@@ -5,7 +5,7 @@ button{font:inherit;cursor:pointer}
 
 /* HUD */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;pointer-events:none;z-index:5}
-.hud-top{display:flex;gap:6px;flex-wrap:wrap}
+.hud-top{display:flex;gap:6px;flex-wrap:wrap;margin-right:62px} /* deja libre la columna de botones (mapa…) */
 .pill{background:rgba(255,255,255,.92);border-radius:999px;padding:5px 11px;font-weight:800;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .pill.zone{background:#0b6fa4;color:#fff}
 .bars{margin-top:6px;display:flex;flex-direction:column;gap:4px;width:min(46vw,210px)}
@@ -60,9 +60,6 @@ button{font:inherit;cursor:pointer}
 .titlecard h1{margin:0;font-size:30px;line-height:1.05}
 .titlecard h1 span{font-size:40px;color:#e63946;text-shadow:2px 2px 0 #ffd23f}
 .titlecard h3{margin:14px 0 6px}
-.heights{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.heights button{border:none;border-radius:12px;padding:9px 12px;font-weight:800;background:#eef6fb;font-size:16px}
-.heights button.sel{background:#e63946;color:#fff}
 details{text-align:left;margin-top:12px;background:#f3f3f3;border-radius:12px;padding:8px 12px}
 summary{font-weight:800;cursor:pointer}
 details li{margin:4px 0}

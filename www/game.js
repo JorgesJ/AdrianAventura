@@ -610,6 +610,153 @@ const trees = [];
   }
 })();
 
+/* ---------- SUELO "MÁS REAL" DEL PARQUE (skill escenarios, parte C) ----------
+   El parque se dibuja en TROZOS de 256 × 256 unidades, píxel a píxel con ruido natural (como la muestra 2),
+   a la resolución de la pantalla. Los trozos se calculan aparte (Web Worker) para no frenar el juego;
+   mientras falta un trozo se ve el suelo de antes (ground). Solo se guardan los trozos cercanos. */
+function makeGroundKit(G) {
+  const { WW, WH, CX, CY, FY, LRX, LRY, ZN, SEGS, PLAZ, TS } = G;
+  const hash = (x, y) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  const fbm = (x, y, o) => { let s = 0, a = .5, f = 1, n = 0; for (let i = 0; i < o; i++) { s += a * vn(x * f + i * 17.3, y * f - i * 9.1); n += a; f *= 2.03; a *= .5; } return s / n; };
+  const mix = (a, b, t) => a + (b - a) * t, cl = (v, a, b) => v < a ? a : v > b ? b : v;
+  const ang = (x, y) => { let a = Math.atan2((y - CY) / FY, x - CX) * 57.2957795; while (a < 5) a += 360; while (a >= 365) a -= 360; return a; };
+  const zi = a => { for (let i = 0; i < ZN.length; i++) if (a >= ZN[i][0] && a < ZN[i][1]) return i; return 1; };
+  const O = [0, 0, 0], O2 = [0, 0, 0];
+  // suelo de cada zona: 0 México tierra rojiza · 1 Mediterrània arena fina · 2 Polynesia selva · 3 China césped · 4 Sésamo césped alegre · 5 Far West tierra seca
+  const SAND = [[190, 128, 86, 224, 168, 118], [228, 210, 170, 247, 233, 202], 0, 0, 0, [198, 158, 106, 228, 194, 142]];
+  const GRASS = [0, 0, [50, 124, 50, 100, 168, 70], [98, 152, 82, 146, 192, 116], [108, 184, 88, 158, 216, 124], 0];
+  function ground(m, x, y, o) {
+    const n1 = fbm(x / 80, y / 80, 3);
+    if (SAND[m]) {
+      const s = SAND[m], k = .94 + .1 * vn(x / 6, y / 6);
+      let r = mix(s[0], s[3], n1) * k, g = mix(s[1], s[4], n1) * k, b = mix(s[2], s[5], n1) * k;
+      if (m === 5) { const dry = vn(x / 22 + 40, y / 22); if (dry < .3) { const t = (.3 - dry) * 1.2; r *= 1 - t; g *= 1 - t * 1.1; b *= 1 - t * 1.25; } } // manchas secas
+      // piedrecitas sueltas (con brillo arriba a la izquierda y sombra abajo a la derecha)
+      const cx = Math.floor(x / 7), cy = Math.floor(y / 7);
+      if (hash(cx + 911, cy) > .9) {
+        const px = cx * 7 + 2 + hash(cx, cy + 7) * 3, py = cy * 7 + 2 + hash(cx + 3, cy) * 3, dx = x - px, dy = y - py, d = dx * dx / 1.7 + dy * dy;
+        if (d < 1.2) { const l = 1.05 - (dx + dy) * .12, t = 150 + hash(cx, cy) * 50; r = t * l; g = t * .93 * l; b = t * .82 * l; }
+        else if ((dx - .6) * (dx - .6) / 1.7 + (dy - .6) * (dy - .6) < 1.4) { r *= .8; g *= .8; b *= .8; }
+      }
+      o[0] = r; o[1] = g; o[2] = b; return;
+    }
+    const s = GRASS[m], blade = vn(x * 1.6, y * .45) * .6 + vn(x * 3.1 + 7, y * .9) * .4, kb = .8 + .36 * blade;
+    let r = mix(s[0], s[3], n1) * kb, g = mix(s[1], s[4], n1) * kb, b = mix(s[2], s[5], n1) * kb;
+    if (m === 2) { const soil = fbm(x / 60 + 9, y / 60, 2); if (soil < .36) { const t = cl((.36 - soil) * 5, 0, .75); r = mix(r, 104, t); g = mix(g, 80, t); b = mix(b, 56, t); } } // tierra húmeda de la selva
+    if (m === 4) { const fl = hash(Math.floor(x / 5) + 77, Math.floor(y / 5)); if (fl > .985) { const c = [[255, 214, 70], [255, 140, 170], [255, 255, 255]][Math.floor(fl * 1000) % 3]; r = c[0]; g = c[1]; b = c[2]; } } // florecitas
+    o[0] = r; o[1] = g; o[2] = b;
+  }
+  // piezas del pavimento: (w × h, filas desplazadas off) → bisel con luz arriba a la izquierda
+  function piece(x, y, w, h, off, jw, o, base, tv, joint) {
+    const row = Math.floor(y / h), so = x + (row & 1) * off, col = Math.floor(so / w), fx = so - col * w, fy = y - row * h, e = Math.min(fx, w - fx, fy, h - fy);
+    if (e < jw) { o[0] = joint[0]; o[1] = joint[1]; o[2] = joint[2]; return col * 31 + row; }
+    const tone = (hash(col * 7 + 3, row * 13 + 1) - .5) * tv, n = vn(x / 3, y / 3);
+    let k = .92 + .14 * n; if (fx < 1.4 || fy < 1.4) k *= 1.1; else if (w - fx < 1.4 || h - fy < 1.4) k *= .85;
+    o[0] = (base[0] + tone) * k; o[1] = (base[1] + tone) * k; o[2] = (base[2] + tone * .8) * k; return col * 31 + row;
+  }
+  const SES_C = [[236, 208, 130], [226, 168, 170], [150, 190, 222], [160, 204, 146], [200, 178, 222]];
+  function pave(m, x, y, o) {
+    if (m === 0) piece(x, y, 14, 14, 0, .7, o, [196, 112, 74], 26, [186, 156, 124]); // barro cocido
+    else if (m === 1) { piece(x, y, 8, 8, 4, .65, o, [206, 192, 166], 30, [124, 112, 96]); if (o[0] === 124 && hash(Math.floor(x), Math.floor(y)) < .2) { o[0] = 98; o[1] = 118; o[2] = 72; } } // adoquines claros (a veces musgo)
+    else if (m === 2) piece(x, y, 10, 9, 5, .8, o, [124, 112, 102], 34, [70, 84, 52]); // piedra volcánica
+    else if (m === 3) piece(x, y, 18, 12, 9, .8, o, [172, 172, 166], 22, [104, 104, 100]); // losas grises
+    else if (m === 4) { const id = piece(x, y, 11, 11, 0, .8, o, [0, 0, 0], 0, [120, 116, 110]); if (o[0] !== 120) { const c = SES_C[Math.floor(hash(id, 5) * 5)]; o[0] = c[0] * (.92 + .14 * vn(x / 3, y / 3)); o[1] = c[1] * (.92 + .14 * vn(x / 3, y / 3)); o[2] = c[2] * (.92 + .14 * vn(x / 3, y / 3)); } } // losetas de goma de colores
+    else { const n = fbm(x / 14, y / 14, 2), rut = 1 - .06 * cl((vn(x / 5, y / 40) - .6) * 4, 0, 1); o[0] = mix(196, 220, n) * rut; o[1] = mix(160, 186, n) * rut; o[2] = mix(112, 136, n) * rut; } // tierra pisada del oeste
+  }
+  return function tile(tx, ty, K) {
+    const N = Math.round(TS * K), D = new Uint8ClampedArray(N * N * 4), x0 = tx * TS, y0 = ty * TS, M = 50;
+    const segs = SEGS.filter(s => Math.max(s[0], s[2]) > x0 - M && Math.min(s[0], s[2]) < x0 + TS + M && Math.max(s[1], s[3]) > y0 - M && Math.min(s[1], s[3]) < y0 + TS + M);
+    const plz = PLAZ.filter(p => p[0] + p[2] + M > x0 && p[0] - p[2] - M < x0 + TS && p[1] + p[3] + M > y0 && p[1] - p[3] - M < y0 + TS);
+    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+      const x = x0 + (px + .5) / K, y = y0 + (py + .5) / K, i = (py * N + px) * 4;
+      let r, g, b;
+      if (x < 30 || y < 30 || x > WW - 30 || y > WH - 30) { const n = fbm(x / 9, y / 9, 3), e = Math.min(x, y, WW - x, WH - y); const k = (.7 + .5 * n) * (e > 24 ? 1.15 : 1); r = 44 * k; g = 96 * k; b = 36 * k; } // seto del borde
+      else {
+        // distancia al camino (negativa dentro): tramos rectos y plazas de las puertas
+        let pd = 1e9;
+        for (const s of segs) { const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy, t = cl(((x - s[0]) * dx + (y - s[1]) * dy) / L2, 0, 1), ex = x - s[0] - dx * t, ey = y - s[1] - dy * t, d = Math.sqrt(ex * ex + ey * ey) - 28; if (d < pd) pd = d; }
+        for (const p of plz) { const e = Math.hypot((x - p[0]) / p[2], (y - p[1]) / p[3]), d = (e - 1) * p[3]; if (d < pd) pd = d; }
+        const el = Math.hypot((x - CX) / LRX, (y - CY) / LRY), lu = (el - 1) * LRY; // distancia a la orilla del lago
+        let a = ang(x, y) + (fbm(x / 260, y / 260, 2) - .5) * 16; if (a < 5) a += 360; else if (a >= 365) a -= 360; const m = zi(a);
+        if (lu < 0) { // agua del lago: más honda en el centro, con reflejos suaves
+          const dep = cl(-lu / 170, 0, 1), k = .95 + .1 * fbm(x / 40, y / 40, 2), c = vn(x / 7 + y / 30, y / 7) > .8 ? 1.08 : 1;
+          r = mix(98, 28, dep) * k * c; g = mix(200, 116, dep) * k * c; b = mix(240, 182, dep) * k * c;
+          if (lu > -5) { const t = (lu + 5) / 5; r = mix(r, 70, t * .5); g = mix(g, 110, t * .5); b = mix(b, 120, t * .5); }
+        } else if (lu < 12) { // borde de piedra del lago, bloques con juntas
+          const aa = Math.atan2((y - CY) / LRY, (x - CX) / LRX), blk = Math.floor(aa * 120), fx = aa * 120 - blk, top = lu < 2 ? 1.15 : lu > 10 ? .8 : 1;
+          const t = fx < .06 ? 120 : (196 + (hash(blk, 3) - .5) * 24) * top * (.93 + .12 * vn(x / 3, y / 3)); r = t; g = t * .96; b = t * .88;
+        } else if (lu < 34 || pd < 0) { // paseo del lago y caminos
+          if (lu < 34) piece(x, y, 8, 8, 4, .65, O, [214, 200, 172], 28, [140, 126, 106]); else pave(m, x, y, O);
+          r = O[0]; g = O[1]; b = O[2];
+        } else if (pd < 5) { // bordillo con juntas cada 14 y brillo arriba
+          const seg = Math.floor((x + y) / 14), fx = (x + y) / 14 - seg, top = pd < 1.2 ? 1.12 : pd > 3.8 ? .82 : 1, t = fx < .05 ? 124 : 188 * top * (.92 + .14 * vn(x / 4, y / 4));
+          r = t; g = t * .97; b = t * .9;
+        } else {
+          ground(m, x, y, O); r = O[0]; g = O[1]; b = O[2];
+          // mezcla suave con la zona de al lado (sin líneas rectas entre zonas)
+          const z = ZN[m], d0 = a - z[0], d1 = z[1] - a;
+          if (d0 < 4 || d1 < 4) { const m2 = d0 < 4 ? (m + ZN.length - 1) % ZN.length : (m + 1) % ZN.length, w = .5 * (1 - cl(Math.min(d0, d1), 0, 4) / 4); ground(m2, x, y, O2); r = mix(r, O2[0], w); g = mix(g, O2[1], w); b = mix(b, O2[2], w); }
+          // oscurecimiento junto al bordillo y al lago (AO), con la sombra hacia abajo a la derecha
+          const ao = Math.max(pd < 14 ? (1 - (pd - 5) / 9) * .2 : 0, lu < 44 ? (1 - (lu - 34) / 10) * .16 : 0); r *= 1 - ao; g *= 1 - ao; b *= 1 - ao * 1.1;
+        }
+      }
+      const gr = (hash(Math.floor(x * K), Math.floor(y * K)) - .5) * 14;
+      D[i] = r + gr; D[i + 1] = g + gr; D[i + 2] = b + gr * .8; D[i + 3] = 255;
+    }
+    return D;
+  };
+}
+const GT = { TS: 256, cache: new Map(), queue: [], fly: new Set(), workers: [], kit: null, K: 0, frame: 0, ready: false };
+function gtInit() {
+  GT.ready = true;
+  const G = { WW, WH, CX, CY, FY, LRX: LAKE.rx, LRY: LAKE.ry, TS: GT.TS, ZN: ZONES.map(z => [z.a0, z.a1]),
+    SEGS: edges.map(([a, b]) => [nodes[a].x, nodes[a].y, nodes[b].x, nodes[b].y]),
+    PLAZ: [...PLACES.map(p => [p.door.x, p.door.y, 42, 30]), [GATE.x, GATE.y + 10, 160, 70]] };
+  try {
+    const src = `const kit=(${makeGroundKit.toString()})(${JSON.stringify(G)});onmessage=e=>{const m=e.data,d=kit(m.tx,m.ty,m.K);postMessage({key:m.key,tx:m.tx,ty:m.ty,K:m.K,d},[d.buffer]);};`;
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), n = clamp((navigator.hardwareConcurrency || 2) - 1, 1, 3);
+    for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = false; w.onmessage = e => { w.busy = false; gtDone(e.data); gtPump(); }; w.onerror = () => { GT.workers = []; GT.kit = makeGroundKit(G); }; GT.workers.push(w); }
+  } catch (e) { GT.workers = []; GT.kit = makeGroundKit(G); }
+}
+function gtDone(m) {
+  GT.fly.delete(m.key); if (m.K !== GT.K) return;
+  const N = Math.round(GT.TS * m.K), c = document.createElement('canvas'); c.width = c.height = N;
+  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.d.buffer || m.d), N, N), 0, 0);
+  GT.cache.set(m.key, { c, tx: m.tx, ty: m.ty, K: m.K, used: GT.frame });
+  // guardar solo los cercanos: como mucho ~60 MB de trozos
+  const max = Math.max(16, Math.floor(60e6 / (N * N * 4)));
+  if (GT.cache.size > max) [...GT.cache.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, GT.cache.size - max).forEach(([k]) => GT.cache.delete(k));
+}
+function gtPump() {
+  if (GT.kit) { if (GT.queue.length && !GT.busyMain) { GT.busyMain = true; setTimeout(() => { const j = GT.queue.shift(); GT.busyMain = false; if (j && j.K === GT.K && !GT.cache.has(j.key)) { gtDone({ key: j.key, tx: j.tx, ty: j.ty, K: j.K, d: GT.kit(j.tx, j.ty, j.K) }); gtPump(); } }, 30); } return; }
+  for (const w of GT.workers) { if (w.busy || !GT.queue.length) continue; const j = GT.queue.shift(); GT.fly.add(j.key); w.busy = true; w.postMessage(j); }
+}
+function drawParkGround(c, sx, sy, ex, ey) {
+  if (!GT.ready) gtInit();
+  GT.frame++;
+  const k = ZOOM * DPR, K = [.75, 1, 1.25, 1.5, 2, 2.5].reduce((a, b) => Math.abs(b - k) < Math.abs(a - k) ? b : a);
+  if (K !== GT.K) { GT.K = K; GT.queue.length = 0; }
+  const TS = GT.TS, nx = Math.ceil(WW / TS), ny = Math.ceil(WH / TS);
+  const tx0 = Math.max(0, Math.floor(sx / TS)), ty0 = Math.max(0, Math.floor(sy / TS)), tx1 = Math.min(nx - 1, Math.floor((ex - .01) / TS)), ty1 = Math.min(ny - 1, Math.floor((ey - .01) / TS));
+  const have = [], old = []; let missing = false;
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const t = GT.cache.get(K + ':' + tx + ':' + ty);
+    if (t) { t.used = GT.frame; have.push(t); continue; }
+    missing = true; let alt = null; for (const u of GT.cache.values()) if (u.tx === tx && u.ty === ty) { alt = u; break; } if (alt) { alt.used = GT.frame; old.push(alt); }
+  }
+  if (missing) c.drawImage(ground, sx * GS, sy * GS, (ex - sx) * GS, (ey - sy) * GS, sx, sy, ex - sx, ey - sy); // suelo de antes mientras llega el trozo
+  const o = 1 / K; [...old, ...have].forEach(t => c.drawImage(t.c, t.tx * TS - o * .5, t.ty * TS - o * .5, TS + o, TS + o));
+  // pedir los trozos que faltan (los de la pantalla primero, luego uno más alrededor)
+  const ccx = (sx + ex) / 2, ccy = (sy + ey) / 2, want = [];
+  for (let ty = ty0 - 1; ty <= ty1 + 1; ty++) for (let tx = tx0 - 1; tx <= tx1 + 1; tx++) {
+    if (tx < 0 || ty < 0 || tx >= nx || ty >= ny) continue; const key = K + ':' + tx + ':' + ty;
+    if (GT.cache.has(key) || GT.fly.has(key)) continue;
+    const inView = tx >= tx0 && tx <= tx1 && ty >= ty0 && ty <= ty1; want.push({ key, tx, ty, K, d: Math.hypot((tx + .5) * TS - ccx, (ty + .5) * TS - ccy) - (inView ? 1e5 : 0) });
+  }
+  GT.queue = want.sort((a, b) => a.d - b.d); if (want.length) gtPump();
+}
+
 function drawTree(c, t, time) {
   const s = t.s; c.save(); c.translate(t.x, t.y); c.scale(s, s);
   c.fillStyle = 'rgba(0,0,0,.18)'; ell(c, 4, 0, 22, 8);
@@ -1510,7 +1657,7 @@ function renderWorld(t) {
   const z = ZOOM * DPR, vw = VW / ZOOM, vh = VH / ZOOM, vx = cam.x - vw / 2, vy = cam.y - vh / 2;
   ctx.setTransform(z, 0, 0, z, -vx * z, -vy * z);
   const sx = Math.max(0, vx), sy = Math.max(0, vy), ex = Math.min(WW, vx + vw), ey = Math.min(WH, vy + vh);
-  if (ex > sx && ey > sy) ctx.drawImage(ground, sx * GS, sy * GS, (ex - sx) * GS, (ey - sy) * GS, sx, sy, ex - sx, ey - sy);
+  if (ex > sx && ey > sy) drawParkGround(ctx, sx, sy, ex, ey); // suelo por trozos (antes: ground)
   // brillos y barcos en el lago
   ctx.fillStyle = 'rgba(255,255,255,.5)';
   for (let i = 0; i < 18; i++) { const a = i * 2.4, rr2 = (i % 5) / 5 * .8; const x = CX + Math.cos(a) * LAKE.rx * rr2, y = CY + Math.sin(a) * LAKE.ry * rr2; ell(ctx, x + Math.sin(t + i) * 6, y, 8 + Math.sin(t * 2 + i) * 3, 1.5); }

@@ -84,10 +84,8 @@ details li{margin:4px 0}
 
 /* Mis datos */
 #profile{z-index:15}
-#upd{z-index:30}
 #quit{z-index:32}
 #quitCard h2{text-align:center}
-#updCard h2{text-align:center}
 #lock{z-index:40;background:rgba(0,30,50,.92)}
 #lockCard h2{text-align:center;font-size:30px;line-height:1.2;color:#e63946}
 #timerWarn{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);z-index:35;background:#fff;border:4px solid #e63946;border-radius:18px;padding:12px 22px;font-size:26px;font-weight:900;color:#e63946;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:center;pointer-events:none}

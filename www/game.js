@@ -4405,24 +4405,34 @@ function drawSwipeHint(c, x, y, u, t) {
   emoji(c, '👆', hx, y + 3 * u, 18 * u);
 }
 /* ---------- Cola del parque infantil (común a tobogán, red, tirolina, columpio y balancín) ----------
-   Fila de niños de pie a la izquierda del juego, como en las atracciones. Espera de 10 a 60 s.
-   Cada niño hace UN turno; al acabar, unos (al azar) vuelven al final de la fila y otros se van a jugar.
-   Adrian avanza en la fila; le toca cuando no queda nadie delante. Contador arriba: "faltan N" y "⏳ s".
-   Posiciones en "puestos" (0 = el primero, junto al juego; crece hacia la izquierda). */
+   Fila de niños de pie junto al juego, como en las atracciones. Espera de 10 a 60 s.
+   Cada niño hace UN turno. Al acabar sale del juego, BAJA por debajo de la fila, va por abajo hasta la altura del final
+   de la fila y, al azar, o se pone el último o se va por la izquierda (así nunca pasa por delante de los que esperan).
+   La fila siempre se ve entera: si cabe, a la izquierda del juego; si no (pantalla en vertical), da la vuelta y sigue
+   en una segunda fila delante del juego, en el césped. Contador arriba: "faltan N" y "⏳ s".
+   Posiciones de la fila en "puestos" (0 = el primero, junto al juego). Los que andan, en unidades de pantalla / cs. */
 function kidsLine(turnT, o = {}) {
   const per = o.per || 1; // niños por turno (balancín: 2)
   const turns = clamp(Math.round(rint(10, 60) / turnT), 1, o.max || 5); // turnos delante de Adrian (contando el que está jugando)
-  const kid = p => ({ L: randLook(true), p });
-  const Q = { line: [], gone: [], est: turnT, tA: 0, shown: 999 };
-  for (let i = 0; i < (turns - 1) * per; i++) Q.line.push(kid(i));
+  const Q = { line: [], walk: [], est: turnT, tA: 0, shown: 999, lay: null };
+  for (let i = 0; i < (turns - 1) * per; i++) Q.line.push({ L: randLook(true), p: i });
   Q.line.push({ me: true, L: ADRIAN, pair: o.pair || null, p: Q.line.length });
-  // pone a cada uno en su sitio (Adrian con Papá o Mamá ocupa dos puestos)
-  Q.slots = () => { let s = 0; return Q.line.map(m => { const x = s; s += m.pair ? 2 : 1; return x; }); };
-  // acaba un turno: los que han jugado se van o vuelven a la fila; entran los siguientes (o le toca a Adrian)
-  Q.next = (done = []) => {
+  Q.slots = () => { let s = 0; return Q.line.map(m => { const x = s; s += m.pair ? 2 : 1; return x; }); }; // Adrian con Papá o Mamá ocupa dos puestos
+  Q.endSlot = () => { const sl = Q.slots(); return sl.length ? sl[sl.length - 1] + (Q.line[Q.line.length - 1].pair ? 2 : 1) : 0; };
+  // dónde está el puesto p (en pantalla), según cómo se ha colocado la fila
+  Q.pos = p => {
+    const Ly = Q.lay; if (!Ly) return { x: 0, y: 0, back: false };
+    const { fx, y, cs, sp, turn, x1, y2 } = Ly;
+    if (!turn) return { x: fx - p * sp, y: y - Math.max(0, p) * 2.2 * cs * (17 * cs - sp) / (9 * cs), back: false };
+    if (p <= 1) return { x: lerp(fx, x1, Math.max(0, p)), y: lerp(y, y2, Math.max(0, p)), back: false };
+    return { x: x1 + (p - 1) * sp, y: y2, back: true }; // fila de delante: mirando hacia el juego
+  };
+  const toU = q => ({ x: (q.x - Q.lay.fx) / Q.lay.cs, y: (q.y - Q.lay.y) / Q.lay.cs }); // de pantalla a unidades
+  // acaba un turno: los que han jugado salen del juego (desde = sitio en pantalla de cada uno); entran los siguientes o le toca a Adrian
+  Q.next = (done = [], from = []) => {
     if (Q.tA > 1) Q.est = lerp(Q.est, Q.tA, .5); // aprende lo que dura de verdad un turno (para el contador)
     Q.tA = 0;
-    done.forEach(L => { if (Math.random() < .5) Q.line.push({ L, p: -1 }); else Q.gone.push({ L, p: -1 }); });
+    done.forEach((L, i) => { const u = Q.lay && from[i] ? toU(from[i]) : { x: 2, y: 0 }; Q.walk.push({ L, x: u.x, y: u.y, st: 0, back: Math.random() < .5 }); });
     if (Q.line[0] && Q.line[0].me) { Q.line.shift(); return { me: true }; }
     const kids = []; while (kids.length < per && Q.line.length && !Q.line[0].me) kids.push(Q.line.shift().L);
     if (!kids.length && Q.line[0] && Q.line[0].me) { Q.line.shift(); return { me: true }; }
@@ -4438,30 +4448,38 @@ function kidsLine(turnT, o = {}) {
     Q.tA += dt;
     const sl = Q.slots();
     Q.line.forEach((m, i) => { const d = sl[i] - m.p; m.mv = Math.abs(d) > .04; if (m.mv) m.p += Math.sign(d) * Math.min(Math.abs(d), 1.4 * dt); }); // la fila avanza andando
-    Q.gone.forEach(m => { m.p += 1.8 * dt; }); for (let i = Q.gone.length - 1; i >= 0; i--) if (Q.gone[i].p > 30) Q.gone.splice(i, 1); // se van a jugar por el parque
+    if (!Q.lay) return;
+    const { cs, fx } = Q.lay, sp = 30 * dt; // andan a 30 unidades por segundo
+    const lane = Math.min(Q.lay.turn ? 46 : 24, (VH - 14 - Q.lay.y) / cs); // camino por debajo de la fila (sin salirse de la pantalla)
+    const step = (w, tx, ty) => { const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy); w.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); if (d <= sp) { w.x = tx; w.y = ty; return true; } w.x += dx / d * sp; w.y += dy / d * sp; return false; };
+    for (let i = Q.walk.length - 1; i >= 0; i--) {
+      const w = Q.walk[i];
+      if (w.st === 0) { if (step(w, w.x, lane)) w.st = 1; } // 1) baja por debajo de la fila
+      else if (w.st === 1) { // 2) por abajo hasta la altura del final de la fila (o se va por la izquierda)
+        const tx = w.back ? toU(Q.pos(Q.endSlot())).x : -fx / cs - 40;
+        if (step(w, tx, lane)) { if (w.back) w.st = 2; else Q.walk.splice(i, 1); }
+      } else { // 3) sube y se pone el último
+        const e = Q.endSlot(), q = toU(Q.pos(e));
+        if (step(w, q.x, q.y)) { Q.line.push({ L: w.L, p: e }); Q.walk.splice(i, 1); }
+      }
+    }
   };
-  // fx, y = sitio del primero de la fila (en pantalla); los que andan van un poco por delante para no taparse
+  // fx, y = sitio del primero de la fila (en pantalla)
   Q.draw = (c, fx, y, cs, t) => {
-    // si cabe, la fila va a la izquierda del juego (apretada lo justo y un poco hacia el fondo, en perspectiva);
-    // si no cabe (pantalla en vertical), da la vuelta: el primero junto al juego y los demás en una fila delante, en el césped
     const sl0 = Q.slots(), mi = Q.line.findIndex(m => m.me), meSlot = mi < 0 ? 0 : sl0[mi] + (Q.line[mi].pair ? 1 : 0);
-    const turn = fx - 16 * cs < (meSlot + .4) * 10 * cs;
-    const want = turn ? 17 * cs : clamp((fx - 16 * cs) / Math.max(1, meSlot + .4), 8 * cs, 17 * cs);
+    const fx0 = Math.max(fx, 12 * cs); // el primero, siempre dentro de la pantalla
+    const turn = fx0 - 16 * cs < (meSlot + .4) * 10 * cs;
+    const x1 = Math.max(14 * cs, fx0 - 4 * cs);
+    const want = turn ? clamp((VW - 14 * cs - x1) / Math.max(1, meSlot), 11 * cs, 17 * cs) : clamp((fx0 - 16 * cs) / Math.max(1, meSlot + .4), 8 * cs, 17 * cs);
     Q.sp = Q.sp ? lerp(Q.sp, want, .05) : want;
-    const sp = Q.sp, x1 = Math.max(14 * cs, fx - 4 * cs), y2 = y + 26 * cs;
-    const pos = p => {
-      if (!turn) return { x: fx - p * sp, y: y - Math.max(0, p) * 2.2 * cs * (17 * cs - sp) / (9 * cs), back: false };
-      if (p <= 1) return { x: lerp(fx, x1, Math.max(0, p)), y: lerp(y, y2, Math.max(0, p)), back: false };
-      return { x: x1 + (p - 1) * sp, y: y2, back: true }; // fila de delante: mirando hacia el juego
-    };
-    const items = Q.line.map((m, i) => ({ m, i })).concat(Q.gone.map(m => ({ m, gone: true })));
-    items.forEach(it => { const q = pos(it.m.p); it.x = q.x; it.back = q.back; it.walking = it.gone || it.m.mv; it.y = q.y + (it.walking ? 6 * cs : 0); });
-    items.sort((a, b) => a.y - b.y || (turn ? 0 : b.m.p - a.m.p)); // de atrás hacia delante
-    items.forEach(({ m, gone, x, y: yy, back, walking }) => {
+    Q.lay = { fx: fx0, y, cs, sp: Q.sp, turn, x1, y2: y + 26 * cs };
+    const items = Q.line.map(m => { const q = Q.pos(m.p); return { m, x: q.x, y: q.y, back: q.back, walking: m.mv }; })
+      .concat(Q.walk.map(w => ({ m: w, x: fx0 + w.x * cs, y: y + w.y * cs, walking: true, dir: w.dir })));
+    items.sort((a, b) => a.y - b.y); // de atrás hacia delante
+    items.forEach(({ m, x, y: yy, back, walking, dir }) => {
       if (x < -30 * cs || x > VW + 30 * cs) return;
-      const fwd = back ? 'left' : 'right', bwd = back ? 'right' : 'left'; // hacia dónde está el juego
-      const face = gone ? bwd : walking ? (Q.slots()[Q.line.indexOf(m)] > m.p ? bwd : fwd) : fwd;
-      if (m.pair) { const q2 = pos(m.p + 1); drawPerson(c, q2.x, q2.y + (walking ? 6 * cs : 0), AT(m.pair, cs), t, walking, face); } // Papá o Mamá, detrás de Adrian
+      const face = dir || (back ? 'left' : 'right'); // quietos, mirando hacia el juego
+      if (m.pair) { const q2 = Q.pos(m.p + 1); drawPerson(c, q2.x, q2.y, AT(m.pair, cs), t, walking, face); } // Papá o Mamá, detrás de Adrian
       drawPerson(c, x, yy, AT(m.L, cs), t, walking, face);
       if (m.me) { c.fillStyle = '#ffd23f'; c.strokeStyle = '#7a4b00'; c.lineWidth = 1; const ay = yy - 48 * ADRIAN.s * cs + Math.sin(t * 5) * 2; poly(c, [x - 5, ay, x + 5, ay, x, ay + 7]); c.stroke(); } // flecha encima de Adrian
     });
@@ -4508,7 +4526,7 @@ function swingPlay(eq) {
       const T0 = T; T += dt;
       if (Q) Q.update(dt);
       if (ph === 'wait') { // acaba su turno al pasar por abajo y se baja; sube el siguiente de la fila
-        if (Q.tA > 9 && Math.abs(Math.sin(gt * 2.4)) < .12) { const r = Q.next([other]); if (r.me) { ph = 'play'; T = 0; sndStopAll(); speak('Ahora te toca a ti. ' + HINT, 'mama'); } else other = r.kids[0]; }
+        if (Q.tA > 9 && Math.abs(Math.sin(gt * 2.4)) < .12) { const r = Q.next([other], [{ x: VW / 2, y: VH * .86 + 2 * cs }]); if (r.me) { ph = 'play'; T = 0; sndStopAll(); speak('Ahora te toca a ti. ' + HINT, 'mama'); } else other = r.kids[0]; }
         return;
       }
       const following = ph === 'play' && fingerX != null && performance.now() / 1000 - lastMove < .18;
@@ -4729,7 +4747,7 @@ function slidePlay(eq, sl) {
   const Q = busy ? kidsLine(sl.steps * .5 + 1.3 + sl.dur + slideWalkDur(sl)) : null; // fila de niños (10-60 s)
   let other = busy ? Object.assign(slideNew(), { L: randLook(true) }) : null;
   let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
-  const me = slideNew();
+  const me = slideNew(); let G = null; // G = medidas del último dibujo (para saber por dónde sale el niño)
   let idle = 0, hintOn = !busy, nextVoice = 10, seenTop = false;
   const hintVoice = () => speak(me.ph === 'top' ? HT : HC, 'mama');
   if (busy) say('mama', KIDS_WAIT); else speak(HC, 'mama');
@@ -4746,7 +4764,7 @@ function slidePlay(eq, sl) {
       T += dt; if (Q) Q.update(dt);
       if (ph === 'wait') {
         const evo = slideKidUpdate(other, dt, sl, true);
-        if (evo === 'foot') { const r = Q.next([other.L]); if (r.me) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else other = Object.assign(slideNew(), { L: r.kids[0] }); } // un turno cada niño
+        if (evo === 'land') { const r = Q.next([other.L], [G && { x: G.P(1).x + 3 * cs, y: G.B.y + 1 * cs }]); if (r.me) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else other = Object.assign(slideNew(), { L: r.kids[0] }); } // un turno cada niño
         return;
       }
       if (ph === 'play') {
@@ -4767,7 +4785,7 @@ function slidePlay(eq, sl) {
       }
     },
     draw(c, t) {
-      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, sl.fit[0], sl.fit[1], 165); const x0 = W / 2 + 6 * cs, g = slideGeo(sl, cs, x0, y);
+      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, sl.fit[0], sl.fit[1], 165); const x0 = W / 2 + 6 * cs, g = slideGeo(sl, cs, x0, y); G = g;
       kidsBg(c, W, H, y, cs, 75);
       slideBack(c, sl, g, cs, y);
       if (other && other.ph !== 'walk') drawSlideKid(c, other, sl, g, cs, t, other.L);
@@ -4910,7 +4928,7 @@ function netPlay(eq, nt) {
   const Q = busy ? kidsLine(nt.steps * .5 + 6.3) : null; // fila de niños (10-60 s)
   let other = busy ? Object.assign(slideNew(), { L: randLook(true) }) : null;
   let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
-  const me = slideNew();
+  const me = slideNew(); let G = null;
   let idle = 0, hintOn = !busy, nextVoice = 10;
   if (busy) say('mama', KIDS_WAIT); else speak(HC, 'mama');
   const finish = () => { ph = 'end'; endT = 0; say('adrian', `${eq.name} se acabó ${eq.emoji}`); };
@@ -4924,7 +4942,7 @@ function netPlay(eq, nt) {
       T += dt; if (Q) Q.update(dt);
       if (ph === 'wait') {
         const evo = netKidUpdate(other, dt, nt, true);
-        if (evo === 'ground') { const r = Q.next([other.L]); if (r.me) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else other = Object.assign(slideNew(), { L: r.kids[0] }); } // un turno cada niño
+        if (evo === 'ground') { const r = Q.next([other.L], [G && { x: G.foot, y: G.gy + 1 * cs }]); if (r.me) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else other = Object.assign(slideNew(), { L: r.kids[0] }); } // un turno cada niño
         return;
       }
       if (ph === 'play') {
@@ -4945,7 +4963,7 @@ function netPlay(eq, nt) {
       }
     },
     draw(c, t) {
-      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, nt.fit[0], nt.fit[1], 165); const x0 = W / 2 + nt.dx * cs, g = netGeo(nt, cs, x0, y);
+      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, nt.fit[0], nt.fit[1], 165); const x0 = W / 2 + nt.dx * cs, g = netGeo(nt, cs, x0, y); G = g;
       kidsBg(c, W, H, y, cs, 75);
       netBack(c, nt, g, cs, y);
       if (other) drawNetKid(c, other, g, cs, t, other.L);
@@ -5124,7 +5142,7 @@ function zipPlay(eq, z) {
   const Q = busy ? kidsLine(z.steps * .5 + 1.3 + z.dur + 2.2 + zipBackDur(z)) : null; // fila de niños (10-60 s)
   let other = busy ? Object.assign(slideNew(), { L: randLook(true) }) : null;
   let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
-  const me = Object.assign(slideNew(), { L: ADRIAN });
+  const me = Object.assign(slideNew(), { L: ADRIAN }); let G = null;
   let idle = 0, hintOn = !busy, nextVoice = 10, seenTop = false;
   const hintVoice = () => speak(me.ph === 'top' ? HT : HC, 'mama');
   if (busy) say('mama', KIDS_WAIT); else speak(HC, 'mama');
@@ -5141,7 +5159,7 @@ function zipPlay(eq, z) {
       T += dt; if (Q) Q.update(dt);
       if (ph === 'wait') {
         const ev = zipKidUpdate(other, dt, z, true);
-        if (ev === 'foot') { const r = Q.next([other.L]); if (r.me) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else other = Object.assign(slideNew(), { L: r.kids[0] }); } // un turno cada niño
+        if (ev === 'foot') { const r = Q.next([other.L], [G && { x: G.foot, y: VH * .86 + 1 * cs }]); if (r.me) { ph = 'play'; T = 0; other = null; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else other = Object.assign(slideNew(), { L: r.kids[0] }); } // un turno cada niño
         return;
       }
       if (ph === 'play') {
@@ -5162,7 +5180,7 @@ function zipPlay(eq, z) {
       }
     },
     draw(c, t) {
-      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, z.fit[0], z.fit[1], 165); const x0 = W / 2, g = zipGeo(z, cs, x0, y);
+      const W = VW, H = VH, y = H * .86; cs = fitCs(W, H, z.fit[0], z.fit[1], 165); const x0 = W / 2, g = zipGeo(z, cs, x0, y); G = g;
       kidsBg(c, W, H, y, cs, 0);
       zipBack(c, z, g, cs, y);
       const rider = ph === 'wait' ? other : me, st = zipSeatState(rider, z, t);
@@ -5242,7 +5260,7 @@ function seesawPlay(eq, partner) {
   const HC = 'Toca la pantalla para subir';
   const busy = Math.random() < .45, nextKid = randLook(true);
   let o1 = randLook(true), o2 = randLook(true);
-  const Q = busy ? kidsLine(SAW.cyc * 5, { per: 2, pair: partner }) : null; // fila de niños (10-60 s), de dos en dos
+  const Q = busy ? kidsLine(SAW.cyc * 10, { per: 2, pair: partner, max: 3 }) : null; // fila de niños (10-60 s), de dos en dos
   let ph = busy ? 'wait' : 'play', T = 0, started = false, last = false, endT = 0, ended = false, cs = 1;
   let p = null, queued = false, idle = 0, hintOn = !busy, nextVoice = 10, wp = 0;
   if (busy) say('mama', KIDS_WAIT); else speak(HC, 'mama');
@@ -5264,7 +5282,7 @@ function seesawPlay(eq, partner) {
       T += dt; if (Q) Q.update(dt);
       if (ph === 'wait') {
         const w0 = wp; wp = (wp + dt / SAW.cyc) % 1; if (wp < w0) sfx.thump(); else sawSnd(w0, wp);
-        if (w0 > wp && Q.tA > SAW.cyc * 5) { const r = Q.next([o1, o2]); if (r.me) { ph = 'play'; T = 0; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else { o1 = r.kids[0]; o2 = r.kids[1] || randLook(true); } } // turno de cada pareja
+        if (w0 > wp && Q.tA > SAW.cyc * 10) { const r = Q.next([o1, o2], [{ x: VW / 2 - 34 * cs, y: VH * .86 + 1 * cs }, { x: VW / 2 + 46 * cs, y: VH * .86 + 1 * cs }]); if (r.me) { ph = 'play'; T = 0; hintOn = true; idle = 0; nextVoice = 10; speak('Ahora te toca a ti. ' + HC, 'mama'); } else { o1 = r.kids[0]; o2 = r.kids[1] || randLook(true); } } // turno de cada pareja
         return;
       }
       if (ph === 'play') {
@@ -5871,12 +5889,14 @@ function openProfile() {
       ${inGame ? '<button class="btn purple" data-p="clock">🕒 Cambiar la hora</button>' : ''}
       <button class="btn ${sndOn() ? 'blue' : 'ghost'}" data-p="snd">${sndOn() ? '🔊 Sonidos: sí' : '🔇 Sonidos: no'}</button>
       <button class="btn orange" data-p="timer">⏱️ Timer: ${timerOn() ? `quedan ${fmtLeft(saved.timer.left)}` : 'apagado'}</button>
+      ${isAndroid() ? `<button class="btn blue" data-p="upd">🆕 Actualizar el juego${UPD.armed ? ' · se instala sola al salir' : UPD.latest ? ' · ¡hay versión nueva!' : ''}</button>` : ''}
       ${wipe ? `<div class="info bad" style="font-size:16px">¿Borrar los nombres y el registro del hotel?</div><div class="row"><button class="btn" data-p="wipeYes">✅ Sí, borrar</button><button class="btn ghost" data-p="wipeNo">❌ No</button></div>`
         : '<button class="btn ghost" data-p="wipe" style="margin-top:14px">🗑️ Borrar mis datos</button>'}
       <button class="btn ghost" data-p="exit">Salir</button>`;
     const cb = card.querySelector('[data-p="clock"]'); if (cb) cb.onclick = () => { view = 'clock'; render(); };
     card.querySelector('[data-p="snd"]').onclick = () => { saved.sound = !sndOn(); persist(); if (!saved.sound) sndStopAll(); else sfx.bip(); render(); };
     card.querySelector('[data-p="timer"]').onclick = () => { view = 'timer'; render(); };
+    const ub = card.querySelector('[data-p="upd"]'); if (ub) ub.onclick = () => { view = 'upd'; render(); };
     card.querySelector('[data-p="exit"]').onclick = close;
     const wb = card.querySelector('[data-p="wipe"]'); if (wb) wb.onclick = () => { wipe = true; render(); };
     const wn = card.querySelector('[data-p="wipeNo"]'); if (wn) wn.onclick = () => { wipe = false; render(); };
@@ -5889,56 +5909,58 @@ function openProfile() {
     if (view === 'pin') return pinPad(card, { title: '🔒 Contraseña de Papá o Mamá', ok: () => { view = 'menu'; render(); }, back: close });
     if (view === 'clock') return renderClock();
     if (view === 'timer') return renderTimer();
+    if (view === 'upd') return updManual(card, () => { view = 'menu'; render(); });
     renderMenu();
   };
   render(); box.hidden = false; card.scrollTop = 0;
 }
 $('#btnCfg').onclick = () => openProfile();
 
-/* ---------- Actualizaciones (solo Android): al arrancar mira en GitHub si hay una versión nueva ---------- */
+/* ---------- Actualizaciones (solo Android) ----------
+   Adrian NUNCA ve las pantallas de actualizar:
+   1) Al arrancar, el juego mira en GitHub si hay una versión nueva. Si la hay y el móvil tiene Android 12 o más,
+      la descarga y la deja preparada: se instala SOLA, sin pantallas, cuando se sale del juego (o pasa a segundo plano).
+      La próxima vez que se abra, ya es la versión nueva.
+   2) Si el móvil no deja hacerlo en silencio, la actualización queda para Papá y Mamá:
+      ⚙️ Configuración → "🆕 Actualizar el juego" (con la pantalla de Android de siempre). */
 const UPD_API = 'https://api.github.com/repos/JorgesJ/AdrianAventura/releases/latest';
 const isAndroid = () => !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android');
 const updNative = (m, a) => window.Capacitor.nativePromise('Updater', m, a || {});
+const UPD = { me: null, latest: null, armed: false, checked: false };
+function updLatest() { // { me, v, url } o null
+  return Promise.all([updNative('info'), fetch(UPD_API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)]).then(([me, rel]) => {
+    UPD.me = me; UPD.checked = true;
+    const v = rel ? +String(rel.tag_name || '').replace(/\D/g, '') : 0, apk = rel && (rel.assets || []).find(a => /\.apk$/i.test(a.name));
+    UPD.latest = apk && v > +me.code ? { v, url: apk.browser_download_url } : null;
+    return UPD.latest;
+  });
+}
 function checkUpdate() {
   if (!isAndroid()) return;
-  Promise.all([updNative('info'), fetch(UPD_API, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)]).then(([me, rel]) => {
-    if (!rel || !me) return;
-    const v = +String(rel.tag_name || '').replace(/\D/g, '');
-    const apk = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
-    if (apk && v > +me.code) updAsk(apk.browser_download_url);
+  updLatest().then(nv => {
+    if (!nv || !UPD.me.canSilent) return; // sin versión nueva, o Android antiguo: queda para Configuración
+    return updNative('download', { url: nv.url }).then(() => updNative('arm')).then(r => { UPD.armed = !!(r && r.armed); });
   }).catch(() => { }); // sin internet o sin respuesta: no se dice nada
 }
-function updAsk(url) {
-  if (LOCKED) { setTimeout(() => updAsk(url), 5000); return; } // si el juego está bloqueado por el TIMER, se espera
-  const box = $('#upd'), card = $('#updCard'); box.hidden = false;
-  const close = () => { box.hidden = true; };
-  card.innerHTML = `<div class="big-emoji">🆕</div><h2>¡Hay un juego nuevo!</h2>
-    <p style="text-align:center;font-size:20px;font-weight:800">¿Quieres actualizar?</p>
-    <div class="row"><button class="btn big" data-p="yes">✅ Sí</button><button class="btn big ghost" data-p="no">❌ No</button></div>`;
-  speak('Hay un juego nuevo. ¿Quieres actualizar?', 'mama');
-  card.querySelector('[data-p="no"]').onclick = () => { speak('No', 'adrian'); close(); };
-  card.querySelector('[data-p="yes"]').onclick = () => { speak('Sí', 'adrian'); go(); };
+// botón de Configuración: actualizar a mano (con la pantalla de Android "¿Actualizar esta app?")
+function updManual(card, back) {
+  const page = (emo, h, p, btns = '') => { card.innerHTML = `<div class="big-emoji">${emo}</div><h2 style="text-align:center">${h}</h2><p style="text-align:center;font-size:17px">${p}</p>${btns}<button class="btn ghost" data-p="back">Volver</button>`; card.querySelector('[data-p="back"]').onclick = () => { waitPerm = false; back(); }; };
   let waitPerm = false;
-  function go() {
-    card.innerHTML = `<div class="big-emoji">⏳</div><h2>Descargando el juego nuevo…</h2><p style="text-align:center">Espera un poco.</p>`;
+  const go = url => {
+    page('⏳', 'Descargando el juego nuevo…', 'Espera un poco.');
     updNative('install', { url }).then(r => {
-      if (r && r.needPermission) { // la primera vez: Papá o Mamá dan permiso en Android
-        waitPerm = true;
-        card.innerHTML = `<div class="big-emoji">👨‍👩‍👦</div><h2>Papá o Mamá</h2>
-          <p style="text-align:center;font-size:18px">Activad <b>«Permitir de esta fuente»</b> y volved al juego.</p>
-          <button class="btn ghost" data-p="cancel">Cancelar</button>`;
-        card.querySelector('[data-p="cancel"]').onclick = () => { waitPerm = false; close(); };
-        return;
-      }
-      close(); // Android enseña su pantalla de "Instalar"
-    }).catch(() => {
-      card.innerHTML = `<div class="big-emoji">📶</div><h2>No se ha podido descargar</h2>
-        <p style="text-align:center">Lo probamos otro día.</p><button class="btn" data-p="ok">Cerrar</button>`;
-      card.querySelector('[data-p="ok"]').onclick = close;
-    });
-  }
-  // al volver de dar el permiso, se instala
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && waitPerm) { waitPerm = false; go(); } });
+      if (r && r.needPermission) { waitPerm = true; page('👨‍👩‍👦', 'Papá o Mamá', 'Activad <b>«Permitir de esta fuente»</b> y volved al juego.'); return; }
+      page('📲', 'Pulsa «Actualizar»', 'Android pregunta si quieres actualizar el juego.');
+    }).catch(() => page('📶', 'No se ha podido descargar', 'Mira si hay internet y prueba otra vez.'));
+  };
+  document.addEventListener('visibilitychange', function again() { if (!document.hidden && waitPerm) { waitPerm = false; document.removeEventListener('visibilitychange', again); updLatest().then(nv => nv && go(nv.url)); } });
+  page('🔎', 'Buscando versión nueva…', '');
+  updLatest().then(nv => {
+    const ver = UPD.me ? `Versión instalada: <b>${UPD.me.code}</b>` : '';
+    if (!nv) { page('✅', 'El juego está al día', ver); return; }
+    page('🆕', `Hay una versión nueva: ${nv.v}`, ver, '<button class="btn big orange" data-p="upd">⬇️ Actualizar ahora</button>');
+    card.querySelector('[data-p="upd"]').onclick = () => go(nv.url);
+  }).catch(() => page('📶', 'No se ha podido mirar', 'Mira si hay internet y prueba otra vez.'));
 }
 
 /* ---------- Botón "Atrás" de Android: pregunta "¿Salir del juego?" (Sí/No) ---------- */

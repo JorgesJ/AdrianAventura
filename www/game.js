@@ -810,7 +810,7 @@ function updateWorld(dt) {
   passTime(gm);
   // ---- zona
   const z = zoneAt(A.x, A.y);
-  if (z !== S.zone) { S.zone = z; $('#zoneName').textContent = `${z.emoji} ${z.name}`; if (S.t > 1) toast(`¡Bienvenidos a ${z.name}! ${z.emoji}`); }
+  if (z !== S.zone) { S.zone = z; $('#zoneName').textContent = `${z.emoji} ${z.name}`; if (S.t > 1) { toast(`¡Bienvenidos a ${z.name}! ${z.emoji}`); const zs = S.zoneSaid || (S.zoneSaid = {}); if (S.t - (zs[z.name] ?? -99) > 30) { zs[z.name] = S.t; speak(`¡Bienvenidos a ${z.name}!`, 'mama'); } } }
   // ---- lugar cercano
   nearPlace = null; let bd = 1e9;
   PLACES.forEach(p => { const d = Math.hypot(A.x - p.door.x, A.y - p.door.y); const dx = (A.x - p.x) / p.r, dy = (A.y - p.y) / (p.r * .55); if ((d < 70 || dx * dx + dy * dy < 1.6) && d < bd) { bd = d; nearPlace = p; } });
@@ -997,17 +997,19 @@ function openPlace(p, quiet) {
   if (p.type === 'hotel') return enterHotel();
   if (p.type === 'wc') {
     const msg = S.bladder < 15 ? 'Ahora no quiero hacer pipí' : S.bladder > 80 ? 'Tengo mucho pipí' : 'Vamos ahora y pipí se acabó';
+    // ganas de pipí con palabras y gotitas (no en %): pocas / algunas / muchas
+    const gw = S.bladder < 35 ? { t: 'Pocas ganas de pipí', d: '💧' } : S.bladder <= 80 ? { t: 'Algunas ganas de pipí', d: '💧💧' } : { t: 'Muchas ganas de pipí', d: '💧💧💧' };
     showPanel(`<div class="big-emoji">🚻</div><h2>Servicios</h2><span class="zone-tag" style="background:#26a69a">${z.name}</span>
-      <div class="info ${S.bladder > 80 ? 'bad' : ''}">🚽 Ganas de ir al baño: <b>${Math.round(S.bladder)}%</b><br>Adrian: “${msg}” <button data-act="hear" title="Escuchar" style="border:none;background:#fff;border-radius:50%;width:40px;height:40px;font-size:22px;vertical-align:middle;box-shadow:0 2px 4px rgba(0,0,0,.2)">🔊</button></div>
+      <div class="info ${S.bladder > 80 ? 'bad' : ''}">🚽 <b>${gw.t}</b> ${gw.d}<br>Adrian: “${msg}” <button data-act="hear" title="Escuchar" style="border:none;background:#fff;border-radius:50%;width:40px;height:40px;font-size:22px;vertical-align:middle;box-shadow:0 2px 4px rgba(0,0,0,.2)">🔊</button></div>
       <button class="btn" data-act="wc">🚽 Ir al servicio</button><button class="btn ghost" data-act="close">Volver al parque</button>`);
-    bindPanel({ wc: () => startWC(p), hear: () => speak(msg, 'adrian') });
-    speak(msg, 'adrian'); return;
+    bindPanel({ wc: () => startWC(p), hear: () => { speak(gw.t, 'mama'); speak(msg, 'adrian'); } });
+    speak(gw.t, 'mama'); speak(msg, 'adrian'); return;
   }
   if (p.type === 'food') return restaurant(p);
   // kioscos (el dinero o la barriga ya no impiden comprar)
   const items = p.menu.map((m, i) => `<button data-i="${i}"><span class="e">${m.e}</span>${m.n}<br><span class="p">${m.p} €</span></button>`).join('');
   showPanel(`<div class="big-emoji">${p.emoji}</div><h2>${p.name}</h2><span class="zone-tag" style="background:#b5452b">${z.name}</span>
-    <div class="info">💶 Dinero: <b>${S.money} €</b> · 🍔 Barriga: <b>${Math.round(S.full)}%</b></div>
+    <div class="info">🍔 Barriga: <b>${Math.round(S.full)}%</b></div>
     <div class="menu">${items}</div><p class="small">Las bebidas dan ganas de ir al baño 😉</p>
     <button class="btn blue" data-act="refill">🎒 Llenar la mochila</button>
     <button class="btn ghost" data-act="close">Volver al parque</button>`);
@@ -6011,8 +6013,8 @@ const HEIGHTS = [1.00, 1.10, 1.20, 1.30, 1.40, 1.50];
   $('#btnStart').onclick = () => {
     $('#title').hidden = true; $('#title').classList.remove('show'); hudEl.hidden = false;
     newDay(); S.zone = null;
-    setTimeout(() => { say('papa', `¡Bienvenido a PortAventura, ${kidName()}!`); setTimeout(() => S && say('adrian', '¡Bien! 🎉'), 1800); }, 500);
-    toast('Arrastra para mirar · Toca dos veces para andar', 4000);
+    setTimeout(() => { say('papa', `¡Bienvenido a PortAventura, ${kidName()}!`); setTimeout(() => { if (!S) return; say('adrian', '¡Bien! 🎉'); speak('Arrastra para mirar. Toca dos veces para andar.', 'mama'); }, 1800); }, 500);
+    toast('Arrastra para mirar · Toca dos veces para andar', 9000); // se ve mientras Mamá lo dice
   };
 })();
 
